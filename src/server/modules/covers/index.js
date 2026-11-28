@@ -21,6 +21,36 @@ async function stream(path,params={}) {
   }
 }
 const genreRu={Horror:'Ужасы',Drama:'Драма',Comedy:'Комедия',Action:'Боевик',Thriller:'Триллер',Romance:'Мелодрама',Adventure:'Приключения','Sci-Fi':'Фантастика',Fantasy:'Фэнтези',Mystery:'Детектив',Animation:'Анимация',Crime:'Криминал',Documentary:'Документальный'};
+// Translate public catalog text only; never send account or viewing data.
+const isRussian = value => /[а-яё]/i.test(value||'');
+async function russianOverview(value) {
+  if (!value || isRussian(value)) return value;
+  // MyMemory accepts at most 500 UTF-8 bytes per request.
+  const chunks=[]; let part='';
+  for (const word of value.split(/\s+/)) {
+    if (Buffer.byteLength(word)>450) return '';
+    if (Buffer.byteLength(part+' '+word)>450) { chunks.push(part); part=''; }
+    part+=(part?' ':'')+word;
+  }
+  if(part) chunks.push(part);
+  try {
+    const translated=await Promise.all(chunks.map(async q=>{
+      const url=new URL('https://api.mymemory.translated.net/get');
+      url.search=new URLSearchParams({q,langpair:'en|ru'});
+      const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5000)});
+      if(!response.ok) throw Error('translation unavailable');
+      const data=await response.json(), result=data?.responseData?.translatedText;
+      if(Number(data.responseStatus)!==200 || typeof result!=='string' || !isRussian(result)) throw Error('translation unavailable');
+      return result;
+    }));
+    return translated.join(' ').slice(0,4000);
+  } catch { return ''; }
+}
+async function localizeFilm(film) {
+  const original=film.overview_original||film.overview||'';
+  const overview=await russianOverview(original);
+  return {...film,overview,overview_original:original,overview_language:overview?'ru':null};
+}
 function catalogFilm(m) {
   const id=m?.imdb_id||m?.id;
   if(!imdbId(id))return null;
@@ -38,7 +68,7 @@ async function movieDetails(id){
   const m=result?.meta, film=catalogFilm(m);
   ensure(film?.id===id,404,'Фильм не найден.');
   const runtime=Number(result?.facts?.runtimeMinutes||parseInt(m.runtime,10));
-  return {...film,year:film.release_year,genres:(Array.isArray(m.genres)?m.genres:[]).filter(g=>typeof g==='string').map(g=>genreRu[g]||text(g,60)),runtime:Number.isInteger(runtime)&&runtime>0?runtime:null,overview:typeof m.description==='string'?m.description.slice(0,2500):''};
+  return localizeFilm({...film,year:film.release_year,genres:(Array.isArray(m.genres)?m.genres:[]).filter(g=>typeof g==='string').map(g=>genreRu[g]||text(g,60)),runtime:Number.isInteger(runtime)&&runtime>0?runtime:null,overview:typeof m.description==='string'?m.description.slice(0,2500):''});
 }
 
 export async function withHistoryCovers(rows,canEdit=false) {
@@ -101,12 +131,20 @@ export function mountFilmCovers(app,io) {
     const name=text(req.query.title,120);
     ensure(name.length>=2,400,'Название фильма неизвестно.');
     const year=String(req.query.year||'');
-    const {rows:cached}=await query(`SELECT metadata FROM film_metadata_cache WHERE lower(title)=lower($1) AND ($2='' OR release_year::text=$2) ORDER BY updated_at DESC LIMIT 2`,[name,year]);
-    if(cached.length===1)return res.json({film:cached[0].metadata});
+    const {rows:cached}=await query(`SELECT title,release_year,metadata FROM film_metadata_cache WHERE lower(title)=lower($1) AND ($2='' OR release_year::text=$2) ORDER BY updated_at DESC LIMIT 2`,[name,year]);
+    if(cached.length===1){
+      const row=cached[0];
+      if(row.metadata.overview_language==='ru' || isRussian(row.metadata.overview)) return res.json({film:row.metadata});
+      const film=await localizeFilm(row.metadata);
+      if(film.overview_language==='ru') await query(`UPDATE film_metadata_cache SET metadata=$3,updated_at=now() WHERE title=$1 AND release_year=$2 AND metadata=$4::jsonb`,[row.title,row.release_year,JSON.stringify(film),JSON.stringify(row.metadata)]);
+      return res.json({film});
+    }
     if(cached.length>1)return res.json({film:null});
     const matches=(await searchMovies(name)).filter(m=>!year||String(m.release_year)===year);
     if(matches.length!==1)return res.json({film:null});
-    res.json({film:await movieDetails(matches[0].id)});
+    const film=await movieDetails(matches[0].id);
+    if(film.overview_language==='ru') await query(`INSERT INTO film_metadata_cache(title,release_year,metadata) VALUES($1,$2,$3) ON CONFLICT(title,release_year) DO NOTHING`,[name,film.release_year||0,JSON.stringify(film)]);
+    res.json({film});
   }));
   app.get('/api/watch-history/:id/cover-search',requireUser(async (req,res)=>{
     await editableWatch(req);
