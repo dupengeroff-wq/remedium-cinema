@@ -656,6 +656,29 @@
     return content;
   }
 
+  function filmDetails(item,actions=null,back=null){
+    const title=displayMovieTitle(item)||'Без названия';
+    const content=el('div',null,'film-details');
+    const poster=historyPoster(item);poster.classList.add('film-details-poster');
+    const info=el('div',null,'film-details-info');
+    const meta=el('p',item.release_year?String(item.release_year):'Год неизвестен','film-details-meta');
+    const overview=el('p','Загружаем сведения о фильме…','film-details-overview');
+    overview.setAttribute('role','status');
+    const state={completed:'Просмотрен',interrupted:'Прерван',running:'Идёт'}[item.status];
+    info.append(meta,el('h3','Описание'),overview,el('p',[state,'Учтено: '+duration(item.credited_seconds)].filter(Boolean).join(' · '),'muted'));
+    const controls=el('div',null,'film-details-actions');
+    if(actions&&item.can_edit_cover)controls.append(button('Изменить обложку',()=>actions.edit(item)));
+    if(back)controls.append(button('Назад к истории',back));
+    info.append(controls);content.append(poster,info);showModal(title,content);
+    if(title==='Без названия'){overview.textContent='Укажи название фильма, чтобы найти описание.';return;}
+    api('/api/film-details?title='+encodeURIComponent(title)+(item.release_year?'&year='+encodeURIComponent(item.release_year):''))
+      .then(({film})=>{if(!content.isConnected)return;if(!film){overview.textContent='Сведения о фильме пока недоступны.';return;}
+        meta.textContent=[film.year||item.release_year, ...(film.genres||[]),film.runtime?Math.floor(film.runtime/60)+' ч '+film.runtime%60+' мин':null].filter(Boolean).join(' · ')||'Сведения недоступны';
+        overview.textContent=film.overview||'Описание отсутствует в каталоге.';
+        info.append(el('small','Данные о фильме: TMDB','muted'));
+      }).catch(()=>{if(content.isConnected)overview.textContent='Не удалось загрузить сведения о фильме.';});
+  }
+
   function historyList(items,actions=null,load=null,onUpdate=null) {
     const list=el('div',null,'history-list');
     if(!items.length) list.append(empty('Пока нет просмотров.'));
@@ -702,7 +725,9 @@
       if(item.pairRating){
         info.append(el('span','Вместе: '+decimalRating(item.pairRating.average)+' / 10 · Ты '+item.pairRating.own+' · Партнёр '+item.pairRating.partner,'rating-history-badge'));
       }
-      row.append(historyPoster(item),info);
+      const posterButton=button('',()=>{const previous=detail.lastElementChild;const heading=detail.firstElementChild?.textContent||'История просмотров';filmDetails(item,actions,()=>showModal(heading,previous));});
+      posterButton.classList.add('film-poster-button');posterButton.setAttribute('aria-label','О фильме: '+(displayMovieTitle(item)||'Без названия'));posterButton.append(historyPoster(item));
+      row.append(posterButton,info);
       list.append(row);
     }
     if(load)bindHistoryUpdates(list,items,load,(rows,value)=>{
@@ -787,22 +812,16 @@
     header.append(title,all);
     const gallery=el('div',null,'profile-history-gallery');
     function makeTile(item){
-      const editable=options&&item.can_edit_cover;
       const label=displayMovieTitle(item)||'Обложка просмотра';
-      const tile=editable?button('',()=>actions.edit(item)):el('div');
+      const tile=button('',()=>filmDetails(item,actions));
       tile.className='profile-history-tile';
       tile.append(historyPoster(item));
       const caption=el('div',null,'stage5-history-caption');
       caption.append(el('strong',label),el('span',duration(item.credited_seconds),'muted'));
       if(options&&item.rating?.score!=null)caption.append(el('span','Оценка '+decimalRating(item.rating.score)+' / 10','rating-history-badge'));
       tile.append(caption);
-      if(editable){
-        tile.setAttribute('aria-haspopup','dialog');
-        tile.setAttribute('aria-label',(item.poster_key?'Изменить обложку: ':'Добавить обложку: ')+label);
-      }else{
-        tile.setAttribute('role','img');
-        tile.setAttribute('aria-label',label);
-      }
+      tile.setAttribute('aria-haspopup','dialog');
+      tile.setAttribute('aria-label','О фильме: '+label);
       return tile;
     }
     const draw=rows=>{
