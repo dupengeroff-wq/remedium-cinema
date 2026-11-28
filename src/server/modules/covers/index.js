@@ -92,6 +92,25 @@ export function mountFilmCovers(app,io) {
     [req.params.id,req.user.id]);
     ensure(rowCount,404,'Просмотр не найден.');
   }
+  // Read-only film metadata; no watch records or personal data are sent to TMDB.
+  app.get('/api/film-details',requireUser(async (req,res)=>{
+    rate(req);
+    const name=text(req.query.title,120);
+    ensure(name.length>=2,400,'Название фильма неизвестно.');
+    if(!catalogSearchAvailable()) return res.json({film:null});
+    const year=String(req.query.year||'');
+    const normalize=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
+    const result=await tmdb('search/movie',{query:name,include_adult:'false',...(/^\d{4}$/.test(year)?{year}:{})});
+    const matches=(Array.isArray(result?.results)?result.results:[]).filter(m=>
+      [m.title,m.original_title].some(t=>normalize(t)===normalize(name)) &&
+      (!/^\d{4}$/.test(year)||String(m.release_date||'').startsWith(year+'-')) && Number.isSafeInteger(m.id)&&m.id>0);
+    if(matches.length!==1)return res.json({film:null});
+    const m=await tmdb('movie/'+matches[0].id,{});
+    res.json({film:{year:/^\d{4}-/.test(m.release_date||'')?m.release_date.slice(0,4):null,
+      genres:Array.isArray(m.genres)?m.genres.map(g=>text(g.name,60)).filter(Boolean):[],
+      runtime:Number.isInteger(m.runtime)&&m.runtime>0?m.runtime:null,
+      overview:typeof m.overview==='string'?m.overview.slice(0,2500):''}});
+  }));
   app.get('/api/watch-history/:id/cover-search',requireUser(async (req,res)=>{
     await editableWatch(req);
     const name=text(req.query.title,120);
