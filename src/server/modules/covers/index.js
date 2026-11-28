@@ -23,34 +23,25 @@ async function stream(path,params={}) {
 const genreRu={Horror:'Ужасы',Drama:'Драма',Comedy:'Комедия',Action:'Боевик',Thriller:'Триллер',Romance:'Мелодрама',Adventure:'Приключения','Sci-Fi':'Фантастика',Fantasy:'Фэнтези',Mystery:'Детектив',Animation:'Анимация',Crime:'Криминал',Documentary:'Документальный'};
 // Translate public catalog text only; never send account or viewing data.
 const isRussian = value => /[а-яё]/i.test(value||'');
+const localDescriptions = new Map([
+  ['tt36586020', 'Восьмилетняя Бела живёт в семье, где родители переживают трудности в отношениях. Однажды из её шкафа появляется зловещая сущность, которую девочка называет «Чужой мамой». Со временем она становится всё более опасной для Белы и её семьи.']
+]);
 async function russianOverview(value) {
   if (!value || isRussian(value)) return value;
-  // MyMemory accepts at most 500 UTF-8 bytes per request.
-  const chunks=[]; let part='';
-  for (const word of value.split(/\s+/)) {
-    if (Buffer.byteLength(word)>450) return '';
-    if (Buffer.byteLength(part+' '+word)>450) { chunks.push(part); part=''; }
-    part+=(part?' ':'')+word;
-  }
-  if(part) chunks.push(part);
+  const url=new URL('https://translate.googleapis.com/translate_a/single');
+  url.search=new URLSearchParams({client:'gtx',sl:'auto',tl:'ru',dt:'t',q:value.slice(0,4000)});
   try {
-    const translated=await Promise.all(chunks.map(async q=>{
-      const url=new URL('https://api.mymemory.translated.net/get');
-      url.search=new URLSearchParams({q,langpair:'en|ru'});
-      const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5000)});
-      if(!response.ok) throw Error('translation unavailable');
-      const data=await response.json(), result=data?.responseData?.translatedText;
-      if(Number(data.responseStatus)!==200 || typeof result!=='string' || !isRussian(result)) throw Error('translation unavailable');
-      return result;
-    }));
-    return translated.join(' ').slice(0,4000);
+    const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6000)});
+    if(!response.ok) return '';
+    const data=await response.json();
+    const result=Array.isArray(data?.[0])?data[0].map(part=>Array.isArray(part)&&typeof part[0]==='string'?part[0]:'').join(''):'';
+    return isRussian(result)?result.slice(0,4000):'';
   } catch { return ''; }
 }
 async function localizeFilm(film) {
   const original=film.overview_original||film.overview||'';
-  const translated=await russianOverview(original);
-  const overview=translated||original;
-  return {...film,overview,overview_original:original,overview_language:translated?'ru':null};
+  const translated=localDescriptions.get(film.id)||await russianOverview(original);
+  return {...film,overview:translated||original,overview_original:original,overview_language:translated?'ru':null};
 }
 function catalogFilm(m) {
   const id=m?.imdb_id||m?.id;
