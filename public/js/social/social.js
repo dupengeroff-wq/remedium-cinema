@@ -371,7 +371,7 @@
     const initialTitle=displayMovieTitle(item);
     const title=field('Название фильма','title',{value:initialTitle,maxLength:120,required:true});
     const searchForm=el('form',null,'history-cover-form');
-    const search=el('button','Найти обложку','btn');
+    const search=el('button','Найти фильм','btn');
     search.type='submit';
     searchForm.append(title.group,search);
     const manualForm=el('form',null,'history-cover-form');
@@ -413,8 +413,8 @@
 
     function showFilms(films) {
       results.replaceChildren(...films.map(film=>filmRow(film,button('Выбрать',()=>{
-        const confirm=button('Подтвердить обложку',()=>{
-          const values=film.id?{filmId:film.id}:{poster:film.poster_key,title:film.title};
+        const confirm=button('Подтвердить фильм',()=>{
+          const values=film.id?{filmId:film.id,title:title.input.value.trim()}:{poster:film.poster_key,title:film.title};
           save(values,confirm);
         },true);
         results.replaceChildren(filmRow(film,confirm),button('Назад к результатам',()=>showFilms(films)));
@@ -429,11 +429,11 @@
       const request=new AbortController();
       searchRequest=request;
       search.disabled=true;
-      status.textContent='Ищем обложки…';
+      status.textContent='Ищем фильм…';
       results.replaceChildren();
       const custom=personalCatalogCover(name);
       try {
-        const signal=AbortSignal.any([request.signal,AbortSignal.timeout(12000)]);
+        const signal=AbortSignal.any([request.signal,AbortSignal.timeout(18000)]);
         const {films}=await api(base+'/cover-search?title='+encodeURIComponent(name),{signal});
         if(request!==searchRequest||!isOpen())return;
         const candidates=custom?[custom,...films.filter(film=>film.poster_key!==custom.poster_key)]:films;
@@ -453,6 +453,11 @@
         }
       }
     };
+    let searchTimer;
+    title.input.addEventListener('input',()=>{
+      clearTimeout(searchTimer);searchRequest?.abort();results.replaceChildren();
+      if(title.input.value.trim().length>=2)searchTimer=setTimeout(()=>{if(isOpen())searchForm.requestSubmit();},650);
+    });
     manualForm.onsubmit=event=>{
       event.preventDefault();
       const values={};
@@ -464,20 +469,8 @@
       save(values,saveManual);
     };
     editor.append(button('Назад к истории',back),searchForm,results,manualForm,status);
-    if(options.searchAvailable||item.release_year){
-      const credits=el('details',null,'profile-more-stats');
-      const logo=el('img',null,'tmdb-attribution-logo');
-      logo.src='https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg';
-      logo.alt='TMDB';
-      logo.loading='lazy';
-      const attribution=link('','https://www.themoviedb.org','');
-      attribution.append(logo);
-      credits.append(el('summary','Источник данных'),attribution,
-        empty('This product uses the TMDB API but is not endorsed or certified by TMDB.'));
-      editor.append(credits);
-    }
     showModal('Обложка фильма',editor);
-    cancelCoverSearch=()=>searchRequest?.abort();
+    cancelCoverSearch=()=>{clearTimeout(searchTimer);searchRequest?.abort();};
     title.input.focus();
   }
 
@@ -675,7 +668,7 @@
       .then(({film})=>{if(!content.isConnected)return;if(!film){overview.textContent='Сведения о фильме пока недоступны.';return;}
         meta.textContent=[film.year||item.release_year, ...(film.genres||[]),film.runtime?Math.floor(film.runtime/60)+' ч '+film.runtime%60+' мин':null].filter(Boolean).join(' · ')||'Сведения недоступны';
         overview.textContent=film.overview||'Описание отсутствует в каталоге.';
-        info.append(el('small','Данные о фильме: TMDB','muted'));
+        info.append(el('small','Данные о фильме: StreamX','muted'));
       }).catch(()=>{if(content.isConnected)overview.textContent='Не удалось загрузить сведения о фильме.';});
   }
 
