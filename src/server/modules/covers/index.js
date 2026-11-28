@@ -48,8 +48,9 @@ async function russianOverview(value) {
 }
 async function localizeFilm(film) {
   const original=film.overview_original||film.overview||'';
-  const overview=await russianOverview(original);
-  return {...film,overview,overview_original:original,overview_language:overview?'ru':null};
+  const translated=await russianOverview(original);
+  const overview=translated||original;
+  return {...film,overview,overview_original:original,overview_language:translated?'ru':null};
 }
 function catalogFilm(m) {
   const id=m?.imdb_id||m?.id;
@@ -134,7 +135,12 @@ export function mountFilmCovers(app,io) {
     const {rows:cached}=await query(`SELECT title,release_year,metadata FROM film_metadata_cache WHERE lower(title)=lower($1) AND ($2='' OR release_year::text=$2) ORDER BY updated_at DESC LIMIT 2`,[name,year]);
     if(cached.length===1){
       const row=cached[0];
-      if(row.metadata.overview_language==='ru' || isRussian(row.metadata.overview)) return res.json({film:row.metadata});
+      if (!row.metadata.overview && !row.metadata.overview_original && imdbId(row.metadata.id)) {
+        const film=await movieDetails(row.metadata.id);
+        if(film.overview) await query(`UPDATE film_metadata_cache SET metadata=$3,updated_at=now() WHERE title=$1 AND release_year=$2 AND metadata=$4::jsonb`,[row.title,row.release_year,JSON.stringify(film),JSON.stringify(row.metadata)]);
+        return res.json({film});
+      }
+      if(row.metadata.overview && (row.metadata.overview_language==='ru' || isRussian(row.metadata.overview))) return res.json({film:row.metadata});
       const film=await localizeFilm(row.metadata);
       if(film.overview_language==='ru') await query(`UPDATE film_metadata_cache SET metadata=$3,updated_at=now() WHERE title=$1 AND release_year=$2 AND metadata=$4::jsonb`,[row.title,row.release_year,JSON.stringify(film),JSON.stringify(row.metadata)]);
       return res.json({film});
