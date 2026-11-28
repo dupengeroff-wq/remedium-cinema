@@ -6,35 +6,39 @@ import {catalogPoster,knownMovieTitle,movieKey,posterUrl,providerVideoId,youtube
 import {videoDetails} from '../watch/source-details.js';
 import {parseMedia} from '../playback/media.js';
 
-export function catalogSearchAvailable() {
-  return Boolean(process.env.TMDB_READ_TOKEN?.trim());
-}
-
-async function tmdb(path,params) {
-  const token=process.env.TMDB_READ_TOKEN?.trim();
-  ensure(token,503,'Поиск по каталогу недоступен. Можно сохранить обложку по ссылке.');
-  const url=new URL('https://api.themoviedb.org/3/'+path);
-  url.search=new URLSearchParams({language:'ru-RU',...params});
+export function catalogSearchAvailable() { return true; }
+const imdbId = value => typeof value==='string' && /^tt[0-9]{7,12}$/.test(value);
+async function stream(path,params={}) {
+  const url=new URL('https://api.streamx.qzz.io/'+path);
+  url.search=new URLSearchParams(params);
   try {
-    const response=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},
-      redirect:'error',signal:AbortSignal.timeout(7000)});
-    ensure(response.ok,502,'Каталог фильмов временно недоступен. Попробуй позже.');
+    const response=await fetch(url,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(7000)});
+    ensure(response.ok,502,'Каталог фильмов временно недоступен.');
     return await response.json();
   } catch(error) {
     if(error instanceof HttpError) throw error;
     throw new HttpError(502,'Каталог фильмов временно недоступен. Попробуй позже.');
   }
 }
-
-function catalogFilm(movie) {
-  if(!Number.isSafeInteger(movie?.id)||movie.id<1||!/^\/[a-z0-9_-]+\.(?:jpg|png)$/i.test(movie.poster_path||'')) return null;
-  const title=text(movie.title,120);
-  if(!title) return null;
-  const year=/^(\d{4})-\d\d-\d\d$/.exec(movie.release_date||'')?.[1];
-  const releaseYear=Number(year);
-  return {id:movie.id,title,
-    release_year:releaseYear>=1888&&releaseYear<=2200?releaseYear:null,
-    poster_key:'https://image.tmdb.org/t/p/w500'+movie.poster_path};
+const genreRu={Horror:'Ужасы',Drama:'Драма',Comedy:'Комедия',Action:'Боевик',Thriller:'Триллер',Romance:'Мелодрама',Adventure:'Приключения','Sci-Fi':'Фантастика',Fantasy:'Фэнтези',Mystery:'Детектив',Animation:'Анимация',Crime:'Криминал',Documentary:'Документальный'};
+function catalogFilm(m) {
+  const id=m?.imdb_id||m?.id;
+  if(!imdbId(id))return null;
+  const title=text(m.name,120), year=Number(m.year||m.releaseInfo);
+  if(!title)return null;
+  return {id,title,release_year:Number.isInteger(year)&&year>=1888&&year<=2200?year:null,
+    poster_key:posterUrl(m.poster)||'https://api.streamx.qzz.io/img/poster/medium/'+id+'/img'};
+}
+async function searchMovies(name){
+  const result=await stream('search',{q:name,type:'movie'});
+  return (Array.isArray(result?.metas)?result.metas:[]).map(catalogFilm).filter(Boolean).slice(0,8);
+}
+async function movieDetails(id){
+  const result=await stream('meta/movie/'+id);
+  const m=result?.meta, film=catalogFilm(m);
+  ensure(film?.id===id,404,'Фильм не найден.');
+  const runtime=Number(result?.facts?.runtimeMinutes||parseInt(m.runtime,10));
+  return {...film,year:film.release_year,genres:(Array.isArray(m.genres)?m.genres:[]).filter(g=>typeof g==='string').map(g=>genreRu[g]||text(g,60)),runtime:Number.isInteger(runtime)&&runtime>0?runtime:null,overview:typeof m.description==='string'?m.description.slice(0,2500):''};
 }
 
 export async function withHistoryCovers(rows,canEdit=false) {
@@ -92,35 +96,23 @@ export function mountFilmCovers(app,io) {
     [req.params.id,req.user.id]);
     ensure(rowCount,404,'Просмотр не найден.');
   }
-  // Read-only film metadata; no watch records or personal data are sent to TMDB.
   app.get('/api/film-details',requireUser(async (req,res)=>{
     rate(req);
     const name=text(req.query.title,120);
     ensure(name.length>=2,400,'Название фильма неизвестно.');
-    if(!catalogSearchAvailable()) return res.json({film:null});
     const year=String(req.query.year||'');
-    const normalize=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
-    const result=await tmdb('search/movie',{query:name,include_adult:'false',...(/^\d{4}$/.test(year)?{year}:{})});
-    const matches=(Array.isArray(result?.results)?result.results:[]).filter(m=>
-      [m.title,m.original_title].some(t=>normalize(t)===normalize(name)) &&
-      (!/^\d{4}$/.test(year)||String(m.release_date||'').startsWith(year+'-')) && Number.isSafeInteger(m.id)&&m.id>0);
+    const {rows:cached}=await query(`SELECT metadata FROM film_metadata_cache WHERE lower(title)=lower($1) AND ($2='' OR release_year::text=$2) ORDER BY updated_at DESC LIMIT 2`,[name,year]);
+    if(cached.length===1)return res.json({film:cached[0].metadata});
+    if(cached.length>1)return res.json({film:null});
+    const matches=(await searchMovies(name)).filter(m=>!year||String(m.release_year)===year);
     if(matches.length!==1)return res.json({film:null});
-    const m=await tmdb('movie/'+matches[0].id,{});
-    res.json({film:{year:/^\d{4}-/.test(m.release_date||'')?m.release_date.slice(0,4):null,
-      genres:Array.isArray(m.genres)?m.genres.map(g=>text(g.name,60)).filter(Boolean):[],
-      runtime:Number.isInteger(m.runtime)&&m.runtime>0?m.runtime:null,
-      overview:typeof m.overview==='string'?m.overview.slice(0,2500):''}});
+    res.json({film:await movieDetails(matches[0].id)});
   }));
   app.get('/api/watch-history/:id/cover-search',requireUser(async (req,res)=>{
     await editableWatch(req);
     const name=text(req.query.title,120);
     ensure(name.length>=2,400,'Введи название фильма.');
-    const local=catalogPoster(name);
-    if(local) return res.json({films:[{title:name,poster_key:local}]});
-    if(!catalogSearchAvailable()) return res.json({films:[]});
-    const result=await tmdb('search/movie',{query:name,include_adult:'false'});
-    const films=Array.isArray(result?.results)?result.results.map(catalogFilm).filter(Boolean).slice(0,8):[];
-    res.json({films});
+    res.json({films:await searchMovies(name)});
   }));
   app.patch('/api/watch-history/:id/cover',requireUser(async (req,res)=>{
     await editableWatch(req);
@@ -130,10 +122,12 @@ export function mountFilmCovers(app,io) {
     const updateCover=filmId!==undefined||Object.hasOwn(body,'poster');
     let poster=null,title=null,year=null;
     if(filmId!==undefined){
-      ensure(Number.isSafeInteger(filmId)&&filmId>0,400,'Выбери фильм из результатов поиска.');
-      const film=catalogFilm(await tmdb('movie/'+filmId));
+      ensure(imdbId(filmId),400,'Выбери фильм из результатов поиска.');
+      const film=await movieDetails(filmId);
       ensure(film?.id===filmId,404,'Достоверная обложка этого фильма недоступна.');
       ({poster_key:poster,title,release_year:year}=film);
+      title=text(body.title,120)||title;
+      await query(`INSERT INTO film_metadata_cache(title,release_year,metadata) VALUES($1,$2,$3) ON CONFLICT(title,release_year) DO UPDATE SET metadata=excluded.metadata,updated_at=now()`,[title,year||0,JSON.stringify(film)]);
     } else {
       if(updateCover){
         ensure(typeof body.poster==='string',400,'Укажи ссылку или очисти поле.');
