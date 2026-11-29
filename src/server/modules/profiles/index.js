@@ -155,7 +155,7 @@ export function mountProfiles(app,io) {
     const identity=person(row);
     const crown=profileCrown(row);
     if(crown) identity.crown=crown;
-    const presence=self || privacy.presence===true ? {online:online(id)} : {};
+    const presence=self || privacy.presence===true ? {online:online(id),lastSeenAt:(await query('SELECT max(last_seen_at) AS last_seen_at FROM auth_sessions WHERE user_id=$1',[id])).rows[0].last_seen_at} : {};
     const relationshipStatus=relationType(relation,req.user.id);
     if(!self && privacy.hideProfile===true){
       return res.json({person:{...identity,...presence},self,preview,
