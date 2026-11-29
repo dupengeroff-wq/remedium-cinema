@@ -1,3 +1,4 @@
+import {query} from '../db/pool.js';
 import {parseMedia} from '../modules/playback/media.js';
 import {authFor,sessionActive} from '../modules/auth/index.js';
 import {HttpError,sameOrigin,uuid} from '../http/helpers.js';
@@ -30,6 +31,8 @@ const {roomQueues,inRoomOrder}=createRoomQueue();
 const leaseTimer=setInterval(()=>{
   const active=[...rooms.values()].filter(r=>r.users.size).map(r=>r.id);
   const onlineUsers=[...new Set([...io.sockets.sockets.values()].map(socket=>socket.data.auth.id))];
+  const sessions=[...new Set([...io.sockets.sockets.values()].map(socket=>socket.data.auth.session_id))];
+  if(sessions.length) query(`UPDATE auth_sessions SET last_seen_at=now() WHERE id=ANY($1::uuid[]) AND revoked_at IS NULL AND expires_at>now()`,[sessions]).catch(error=>console.warn('Presence:',error.code||error.name));
   maintainChatLeases(active,onlineUsers).catch(error=>console.warn('Chat expiry:',error.code||error.name));
 },5*60*1000);
 leaseTimer.unref();
@@ -72,6 +75,8 @@ io.on('connection', socket => {
   const rate = new Map();
   let joining = false;
   let checking;
+  const touchPresence=()=>query('UPDATE auth_sessions SET last_seen_at=now() WHERE id=$1 AND revoked_at IS NULL AND expires_at>now()',[socket.data.auth.session_id]).catch(error=>console.warn('Presence:',error.code||error.name));
+  touchPresence();
   socket.join('user:'+socket.data.auth.id);
   socket.join('session:'+socket.data.auth.session_id);
   const profile=socket.handshake.auth?.historyProfile;
@@ -403,6 +408,7 @@ io.on('connection', socket => {
   });
 
   socket.on('disconnect', () => {
+    touchPresence();
     clearTimeout(expiry);
     leave(socket);
   });
