@@ -842,6 +842,19 @@
     return control;
   }
 
+  function lastVisitLabel(value, now=new Date()) {
+    if(!value) return 'Не в сети';
+    const visit=new Date(value);
+    if(!Number.isFinite(visit.getTime())) return 'Не в сети';
+    const minutes=Math.max(0,Math.floor((now-visit)/60000));
+    if(minutes<1) return 'Последний визит: только что';
+    if(minutes<60) return 'Последний визит: '+minutes+' мин. назад';
+    const time=visit.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    if(visit.toDateString()===now.toDateString()) return 'Последний визит: сегодня в '+time;
+    const yesterday=new Date(now); yesterday.setDate(yesterday.getDate()-1);
+    if(visit.toDateString()===yesterday.toDateString()) return 'Последний визит: вчера в '+time;
+    return 'Последний визит: '+visit.toLocaleDateString('ru-RU',{day:'numeric',month:'long',...(visit.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})});
+  }
   async function renderProfile(historyView=null) {
     const render=++profileRender;
     const id=profileId||viewer.id;
@@ -880,14 +893,14 @@
     heart.append(icon('heart'));
     name.append(heart);
     info.append(name,el('p','@'+person.login,'muted'));
-    if(person.registeredAt) info.append(el('p','С '+new Date(person.registeredAt).toLocaleDateString('ru-RU',{dateStyle:'long'}),'muted'));
     if(Object.hasOwn(person,'online') || data.self){
       const connected=data.self ? socket?.connected : person.online;
-      const presence=el('p',connected?'В сети':'Не в сети','connection-state');
+      const presence=el('p',connected?'В сети':lastVisitLabel(person.lastSeenAt),'connection-state');
       presence.classList.toggle('is-online',Boolean(connected));
       if(data.self)presence.id='ownProfilePresence';
       info.append(presence);
     }
+    if(person.registeredAt) info.append(el('p','С '+new Date(person.registeredAt).toLocaleDateString('ru-RU',{dateStyle:'long'}),'muted'));
     if(!data.self&&Number.isInteger(data.friendCount)){
       info.append(el('p','Друзья · '+data.friendCount,'muted'));
     }
@@ -1125,7 +1138,7 @@
     ],body=>api('/api/profile',{method:'PATCH',body}),redraw));
     const toggles={watchTime:'Время просмотра',films:'Количество фильмов',sessions:'Количество сеансов',
       shared:'Совместная статистика',registration:'Дата регистрации',history:'История просмотров',
-      friends:'Общие друзья',presence:'Статус присутствия',hideStats:'Скрыть всю статистику',hideProfile:'Скрыть профиль целиком'};
+      friends:'Общие друзья',presence:'Статус присутствия и последний визит',hideStats:'Скрыть всю статистику',hideProfile:'Скрыть профиль целиком'};
     const inputs={};
     const controls=Object.entries(toggles).map(([key,label])=>{
       const row=el('label',label,'privacy-row');
