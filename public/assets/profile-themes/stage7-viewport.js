@@ -12,6 +12,7 @@
   }
   const properties=['--rc-visible-height','--rc-visible-width','--rc-visible-top','--rc-visible-left','--rc-visible-bottom','--rc-visible-right','--cinema-visible-height','--chat-viewport'];
   let queued=0,previousHeight=null;
+  const mobile=window.matchMedia("(max-width: 1024px) and (pointer: coarse)");
   const vv=window.visualViewport;
   const editable=node=>node?.matches?.('textarea,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]),[contenteditable="true"]');
   function update(){
@@ -19,12 +20,15 @@
     const geometry=measure(vv,window.innerHeight,window.innerWidth);
     if(!geometry){
       for(const prop of properties)root.style.removeProperty(prop);
-      previousHeight=null;delete root.dataset.viewportShort;
+      previousHeight=null;delete root.dataset.viewportShort;root.removeAttribute("data-direct-keyboard");
       return;
     }
     const composer=document.activeElement?.closest?.('.direct-compose,.chatinput');
     const stream=composer?.closest('.direct-room,#cinemaChat')?.querySelector('.direct-stream,.messages');
     const wasAtBottom=stream&&stream.scrollHeight-stream.clientHeight-stream.scrollTop<75;
+    const direct=!!composer?.closest('.dialogs-layout.open .direct-room');
+    const keyboard=mobile.matches && direct && editable(document.activeElement);
+    root.toggleAttribute('data-direct-keyboard',keyboard);
     const shrank=previousHeight!==null&&previousHeight-geometry.height>12;
     const changed=previousHeight!==geometry.height;
     const values=[geometry.height,geometry.width,geometry.top,geometry.left,geometry.bottom,geometry.right,geometry.height,geometry.height];
@@ -35,9 +39,9 @@
     previousHeight=geometry.height;
     // Keep the compose area reachable without scrolling the page on every
     // visualViewport scroll or forcing a reader off older chat messages.
-    if(changed&&composer&&editable(document.activeElement)){
-      if(wasAtBottom&&stream)stream.scrollTop=stream.scrollHeight;
-      if(shrank){
+    if((changed||keyboard)&&composer&&editable(document.activeElement)){
+      if(wasAtBottom&&stream)requestAnimationFrame(()=>{if(stream.isConnected)stream.scrollTop=stream.scrollHeight;});
+      if(shrank&&!keyboard){
         const r=composer.getBoundingClientRect();
         if((r.bottom>geometry.top+geometry.height-8||r.top<geometry.top+8)&&typeof composer.scrollIntoView==='function')
           composer.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
@@ -45,6 +49,8 @@
     }
   }
   function schedule(){if(!queued)queued=requestAnimationFrame(update);}
+  document.addEventListener('focusin',schedule);
+  document.addEventListener('focusout',schedule);
   if(vv){
     vv.addEventListener('resize',schedule,{passive:true});
     vv.addEventListener('scroll',schedule,{passive:true});

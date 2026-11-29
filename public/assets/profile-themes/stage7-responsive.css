@@ -142,3 +142,27 @@ html #playerShell.is-fullscreen :is(video,.embed iframe){object-fit:contain}
 }
 /* Never force landscape, disable zoom or stretch artwork. The approved
    backdrop rules keep their crop and original image. */
+
+/* Direct messages: anchor the entire conversation to Safari's visible viewport.
+   Shared geometry, independent of theme. Only while editing on touch devices. */
+@media (max-width:1024px) and (pointer:coarse){
+ html[data-direct-keyboard] body.social-page #socialMain .dialogs-layout.open{
+  position:fixed!important;inset:auto!important;
+  top:var(--rc-visible-top,0px)!important;
+  left:calc(var(--rc-visible-left,0px) + max(12px,env(safe-area-inset-left)))!important;
+  width:calc(var(--rc-visible-width,100vw) - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)))!important;
+  height:var(--rc-visible-height,100dvh)!important;max-height:none!important;
+  max-width:none!important;min-height:0!important;margin:0!important;
+  padding:0!important;display:flex!important;flex-direction:column;overflow:hidden!important;z-index:50;
+ }
+ html[data-direct-keyboard] body.social-page #socialMain .dialogs-layout.open .dialog-list{display:none!important}
+ html[data-direct-keyboard] body.social-page #socialMain .dialogs-layout.open .direct-room{
+  display:flex!important;flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:hidden!important;padding:8px 10px!important;
+ }
+ html[data-direct-keyboard] body.social-page #socialMain .direct-stream{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ html[data-direct-keyboard] body.social-page #socialMain .direct-compose{flex:none;padding-bottom:0!important;margin-top:4px}
+ html[data-direct-keyboard] body.social-page #socialMain .direct-room .form-status{flex:none;margin:0}
+ html body.social-page #socialMain .direct-compose textarea.field{font-size:16px!important}
+ html body.social-page #socialMain .direct-compose textarea.field:focus-visible{outline:2px solid var(--rc-focus,#f5f5f5);outline-offset:-2px;box-shadow:none!important}
+}
