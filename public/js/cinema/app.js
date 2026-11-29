@@ -1541,18 +1541,8 @@ function winnerPosition(spin) {
 function finishRoulette(spin) {
   if (activeRoulette !== spin) return;
   spin.finished = true;
-  clearTimeout(spin.startTimer);clearTimeout(spin.finishTimer);
+  clearTimeout(spin.loadTimer);clearTimeout(spin.startTimer);clearTimeout(spin.finishTimer);
   const track = $('rouletteTrack');
-  if (spin.guestReveal) {
-    spin.guestReveal = false;
-    const card = document.createElement('div');
-    card.className = 'roulette-card';
-    if (spin.winnerImage) card.append(spin.winnerImage);
-    card.append(safeText('span', spin.winner.name));
-    track.replaceChildren(card);
-    track.style.filter = '';
-    spin.cardIndex = 0;
-  }
   track.style.filter = '';
   track.classList.remove('spinning');
   track.style.transition = 'none';
@@ -1563,13 +1553,15 @@ function finishRoulette(spin) {
 }
 
 function animateRoulette(spin) {
-  if (!$('rouletteStage').clientWidth || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement?.dataset.glassQuality==='light') return;
+  if (!$('rouletteStage').clientWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const elapsed = Math.max(0, serverNow() - spin.startedAt);
   if (elapsed >= spin.duration) return;
   const track = $('rouletteTrack');
   const position = winnerPosition(spin);
   const target = 'translateX(' + -position + 'px)';
+  if (spin.animation && spin.target === target && spin.animation.playState === 'running') return;
   spin.animation?.cancel();
+  spin.target = target;
   if (typeof track.animate === 'function') {
     spin.animation = track.animate([{transform: 'translateX(0)'}, {transform: target}], {
       duration: spin.duration, easing: spinEase, fill: 'both'
@@ -1586,7 +1578,8 @@ function animateRoulette(spin) {
 
 function stopRouletteMotion(){
   const spin=activeRoulette;
-  if(!spin||spin.finished||!(document.documentElement.dataset.glassQuality==='light'||matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+  if(!spin||spin.finished)return;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){refreshRouletteView();return;}
   spin.animation?.cancel();spin.animation=null;
   const track=$('rouletteTrack');track.style.transition='none';track.style.transform='translateX(0)';
 }
@@ -1627,66 +1620,51 @@ function rouletteEntries(candidates) {
   return entries;
 }
 
-function winningImageFailed(spin,image) {
-  image.remove();
-  if(activeRoulette!==spin)return;
-  spin.coversUnavailable=true;
-  if(spin.finished)finishRoulette(spin);
-}
-
 function buildRouletteCards(spin, cards, finished) {
   const track = $('rouletteTrack');
   track.replaceChildren();
+  const pending = [];
   for (const [index,item] of cards.entries()) {
     const card = document.createElement('div');
     card.className = 'roulette-card';
     const source = posterSource(item.poster);
+    const placeholder = safeText('span', '✦');
+    placeholder.style.cssText = 'height:115px;display:grid;place-items:center;font-size:24px;opacity:.45';
+    card.append(placeholder);
     if (source) {
       const image = document.createElement('img');
       image.alt = '';
       image.loading = 'eager';
       image.decoding = 'async';
       image.referrerPolicy = 'no-referrer';
-      image.onerror=()=>{if(index===spin.cardIndex)winningImageFailed(spin,image);else image.remove()};
-      card.append(image);
-      image.src=source;
+      pending.push(new Promise(resolve => {
+        image.onerror = () => {
+          if (activeRoulette === spin && index === spin.cardIndex) spin.coversUnavailable = true;
+          resolve();
+        };
+        image.onload = async () => {
+          try { if (image.decode) await image.decode(); } catch {}
+          if (activeRoulette === spin && image.naturalWidth) placeholder.replaceWith(image);
+          resolve();
+        };
+        image.src = source;
+      }));
     }
     card.append(safeText('span', item.name));
     track.append(card);
   }
-  spin.ready=true;
-  if(finished)finishRoulette(spin);else scheduleRoulette(spin);
-}
-
-function buildBlurredRoulette(spin, cardCount) {
-  const track = $('rouletteTrack');
-  track.replaceChildren();
-  track.style.filter = 'blur(8px)';
-  for (let index = 0; index < cardCount; index++) {
-    const card = document.createElement('div');
-    card.className = 'roulette-card';
-    card.style.background = index % 2
-      ? 'linear-gradient(145deg, #484052, #211d2d)'
-      : 'linear-gradient(145deg, #524536, #292235)';
-    track.append(card);
+  const markReady = () => {
+    if (activeRoulette !== spin || spin.ready || spin.finished) return;
+    clearTimeout(spin.loadTimer);
+    spin.ready = true;
+    if (finished || (spin.startedAt !== null && serverNow() >= spin.startedAt + spin.duration)) finishRoulette(spin);
+    else scheduleRoulette(spin);
+  };
+  if (finished) markReady();
+  else {
+    spin.loadTimer = setTimeout(markReady, 700);
+    Promise.allSettled(pending).then(markReady);
   }
-  spin.guestReveal = true;
-  const source = posterSource(spin.winner.poster);
-  if (source) {
-    const image = document.createElement('img');
-    image.alt = '';
-    image.loading = 'eager';
-    image.decoding = 'async';
-    image.referrerPolicy = 'no-referrer';
-    image.onerror = () => {
-      spin.winnerImage = null;
-      winningImageFailed(spin,image);
-    };
-    spin.winnerImage = image;
-    image.src = source;
-  }
-  spin.ready = true;
-  scheduleRoulette(spin);
 }
 
 function renderRoulette(data) {
@@ -1716,8 +1694,7 @@ function renderRoulette(data) {
     $('cinemaMenuUpdate').hidden = $('roulettePanel').open;
   }
   renderRouletteButton();
-  if (!isHost && !finished) buildBlurredRoulette(spin, data.cards.length);
-  else buildRouletteCards(spin, finished ? [winner] : data.cards, finished);
+  buildRouletteCards(spin, finished ? [winner] : data.cards, finished);
 }
 
 function refreshRouletteView() {
@@ -1734,7 +1711,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRou
 $('rouletteSpin').onclick = async () => {
   if (!inRoom) return toast('Сначала войди в комнату');
   if (spinRequested || (activeRoulette && !activeRoulette.finished)) return;
-  const candidates = watchItems.filter(item => item.status === 'no' || item.status === 'none').slice(0, 180);
+  const seen = new Set();
+  const candidates = watchItems.filter(item => {
+    if (item.status !== 'no' && item.status !== 'none') return false;
+    const key = item.name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru');
+    if (!key || seen.has(key)) return false;
+    seen.add(key); return true;
+  }).slice(0, 180);
   if (!candidates.length) return toast('Нет фильмов в планах или без отметки');
   const entries = rouletteEntries(candidates);
   spinRequested = true;
