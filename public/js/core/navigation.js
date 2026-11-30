@@ -208,6 +208,7 @@
     pageState.setAccount(user);
     if(user&&onProfile&&(!location.pathname.split('/')[2]||location.pathname.split('/')[2]===user.id))CinemaAppearance.prepare(user.theme);
     paintPage();
+    window.CinemaReturnWelcome?.setUser(user);
     account.hidden=!user;
     const name=user?.nickname||'';
     nickname.textContent=name;
