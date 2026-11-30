@@ -84,3 +84,20 @@ body.cinema-open .wrap,body.cinema-open .layout,body.cinema-open .stage{transfor
 .finish-movie-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:18px}
 .finish-movie-actions .btn{min-height:44px;padding-inline:8px}
 #finishMovieStatus:not(:empty){margin-top:10px}
+
+/* Cinema chat update: only the portrait chat grows; other blocks flow below. */
+@media (max-width:899px) and (orientation:portrait) {
+ html .cinema-page #cinemaChat.chat:not([hidden]) {height:clamp(410px,64svh,680px)!important;}
+}
+#cinemaChat .chathead h2{min-width:0;margin:0}
+#askPause{flex:0 0 44px;min-width:44px;min-height:44px;color:inherit}
+#cinemaChat [hidden],#pauseNotice[hidden]{display:none!important}
+#roomTyping,.room-chat-event{font-size:11px;color:inherit;opacity:.72;text-align:center;overflow-wrap:anywhere}
+#roomTyping{padding:5px 12px;text-align:left}
+#replyPreview{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--border);font-size:12px}
+#replyText{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cancelReply{background:none;color:inherit;border:0;min-width:44px;min-height:44px;font-size:20px}
+#cinemaChat .room-reply{display:block;max-width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:5px 8px;min-height:30px;margin-bottom:4px;border-inline-start:2px solid currentColor;opacity:.85}
+#pauseNotice{position:absolute;z-index:40;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;padding:9px 14px;border:1px solid #ffffff30;border-radius:12px;background:#090909c9;color:#fff;text-align:center;font-size:clamp(12px,2.4vw,16px);pointer-events:none;overflow-wrap:anywhere;animation:room-notice-in .2s ease-out}
+@keyframes room-notice-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#pauseNotice{animation:none}}
