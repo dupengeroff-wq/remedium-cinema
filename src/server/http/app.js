@@ -7,7 +7,6 @@ import {mountAvatars} from '../modules/avatars/index.js';
 import {mountRatings} from '../modules/ratings/index.js';
 import {mountFilmCovers} from '../modules/covers/index.js';
 
-import {mountAchievements} from '../modules/achievements/index.js';
 
 export function registerHttp(app,io,express) {
 app.use((_, res, next) => {
@@ -33,7 +32,6 @@ mountMessages(app,io);
 mountAvatars(app);
 mountFilmCovers(app,io);
 mountRatings(app,io);
-mountAchievements(app);
 app.use(apiErrors);
 app.get('/health',(_,res)=>res.json({ok:true}));
 app.get('/ready',async (_,res)=>{
