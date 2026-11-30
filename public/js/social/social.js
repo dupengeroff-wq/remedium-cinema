@@ -344,7 +344,7 @@
     if(source){
       const img=el('img');
       img.alt='';
-      img.loading='lazy';img.decoding='async';
+      img.loading='eager';img.decoding='async';
       img.referrerPolicy='no-referrer';
       img.src=source;
       img.onerror=()=>{poster.textContent='✦'};
@@ -903,7 +903,7 @@
             backStatus.textContent='Получено';tile.classList.add('is-claiming');
             status.textContent=`Получено ${result.cards.filter(x=>x.earned).length} из ${result.cards.length}`;
             if(result.cards.some(x=>x.available&&!cards.find(y=>y.id===x.id)?.available))setTimeout(()=>{if(active())openAchievements();},1000);
-          }catch{if(active())status.textContent='Не удалось получить достижение. Нажми ещё раз.';}finally{tile.disabled=false;}
+          }catch(error){if(active())status.textContent=error.message||'Не удалось получить достижение.';}finally{tile.disabled=false;}
           return;
         }
         const flipped=tile.classList.toggle('is-flipped');
@@ -919,7 +919,7 @@
       const front=el('span',null,'achievement-front');
       const back=el('span',null,'achievement-back');
       back.setAttribute('aria-hidden','true');
-      const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='lazy';img.decoding='async';
+      const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='eager';img.decoding='async';
       front.append(img);
       
       const backStatus=el('span',unavailable?'Прогресс недоступен':earned?(c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):'Получено по статистике'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`);back.append(el('strong',c.name),el('span',condition(c)),backStatus,el('span','Нажми, чтобы перевернуть','achievement-hint'));
