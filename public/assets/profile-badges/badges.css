@@ -4,7 +4,7 @@
 
 /* Mobile badge labels and appearance dialog close button */
 #socialDialog:has(.profile-theme-picker) .dialog-close {
-  top: 5px; right: 12px; width: 44px; min-width: 44px; min-height: 44px;
+  top: calc(clamp(14px, 4vw, 21px) + 1px); right: clamp(14px, 4vw, 21px); width: 44px; height: 44px; min-width: 44px; min-height: 44px;
   padding: 0; z-index: 2;
 }
 #socialDialog:has(.profile-theme-picker) .rc-appearance-tabs { margin-top: 9px; }
@@ -21,3 +21,7 @@
   #socialDialog .rc-badge-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   #socialDialog .rc-badge-grid button { font-size: 11px; }
 }
+
+/* Align the title and close button on the same centerline. */
+#socialDialog:has(.profile-theme-picker) #socialDialogTitle { min-height: 44px; }
+#socialDialog:has(.profile-theme-picker) .dialog-close { top: clamp(14px, 4vw, 21px); box-sizing: border-box; margin: 0; display: grid; place-items: center; }
