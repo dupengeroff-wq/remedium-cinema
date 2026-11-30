@@ -20,7 +20,7 @@ export function publicMessage(room, message) {
   return {
     id: message.id, name: message.name, author: publicId(room, message.author),
     isHost: !!message.isHost, badge: message.badge, text: message.text, at: message.at,
-    reactions: publicReactions(room, message.reactions)
+    reply: message.reply || null, reactions: publicReactions(room, message.reactions)
   };
 }
 

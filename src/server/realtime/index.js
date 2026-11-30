@@ -39,11 +39,20 @@ const leaseTimer=setInterval(()=>{
 },5*60*1000);
 leaseTimer.unref();
 
+function roomEvent(room,text,kind='event') {
+  const event={room:room.id,chatId:room.chatId,id:uid(),kind,text,at:Date.now()};
+  io.to(channel(room.id)).emit('room-chat-event',event);
+}
 function leave(socket) {
   tracker.forget(socket);
   const room=roomFor(socket);
   if(!room) return;
+  const departing=room.users.get(socket.id);
   room.users.delete(socket.id);
+  if(departing&&! [...room.users.values()].some(u=>u.accountId===departing.accountId)){
+    roomEvent(room,departing.name+' покинул(а) кинозал');
+  }
+  socket.to(channel(room.id)).emit('room-typing',{room:room.id,chatId:room.chatId,id:socket.id,active:false});
   socket.data.room=null;
   socket.leave(channel(room.id));
   if(!room.users.size){
@@ -170,10 +179,12 @@ io.on('connection', socket => {
         if(socket.data.room!==room.id) leave(socket);
         socket.data.room=room.id;
         socket.join(channel(room.id));
+        const firstPresence=![...room.users.values()].some(u=>u.accountId===auth.id);
         room.users.set(socket.id,{socket,name:auth.nickname,token,isHost,accountId:auth.id});
         reply({ok:true,id:publicId(room,token),isHost,
           state:{...sharedState(room,true),poll:publicPoll(room.poll,token)},inbox:inbox(room,token),history:roomHistory(room)});
         broadcast(room);
+        if(firstPresence)roomEvent(room,auth.nickname+' присоединился(ась) к кинозалу');
       });
     } finally { joining=false; }
   });
@@ -237,6 +248,7 @@ io.on('connection', socket => {
       saveSoon(room);
       await flushSaves();
       broadcast(room,true);
+      roomEvent(room,'Совместный просмотр завершён');
     })().finally(()=>{room.finishing=null});
     await room.finishing;
     reply({ok:true});
@@ -263,6 +275,7 @@ io.on('connection', socket => {
     room.updated = Date.now();
     room.syncVersion++;
     socket.to(channel(room.id)).emit('sync', playbackState(room, seek));
+    if(changed)roomEvent(room,room.playing?(room.historyRecorded?'Просмотр продолжен':member(socket).name+' начал(а) просмотр фильма'):'Просмотр приостановлен');
     if (room.playing && !room.historyRecorded) {
       recordPlayback(room);
       saveSoon(room);
@@ -277,6 +290,23 @@ io.on('connection', socket => {
     if (member(socket)) socket.emit('sync', playbackState(roomFor(socket)));
   });
 
+  onSession('room-typing',4,(payload,reply,fail)=>{
+    const room=roomFor(socket),user=member(socket);
+    if(payload?.chatId!==room.chatId||typeof payload.active!=='boolean')return fail('Чат изменился');
+    socket.to(channel(room.id)).emit('room-typing',{room:room.id,chatId:room.chatId,id:socket.id,author:publicId(room,user.token),name:user.name,active:payload.active});
+    reply({ok:true});
+  });
+  onSession('pause-request',2,(payload,reply,fail)=>{
+    const room=roomFor(socket),user=member(socket);
+    if(user.isHost||!room.media||!room.playing||payload?.chatId!==room.chatId||payload?.mediaId!==room.mediaId)return fail('Запрос сейчас недоступен');
+    const hosts=[...room.users.values()].filter(u=>u.isHost);
+    if(!hosts.length)return fail('Владелец не в сети');
+    if(room.pauseRequestAt&&Date.now()-room.pauseRequestAt<60000)return fail('Повтори запрос через минуту');
+    room.pauseRequestAt=Date.now();
+    const text=user.name+' просит сделать паузу';
+    roomEvent(room,text,'pause');
+    reply({ok:true});
+  });
   onSession('chat',8,async (payload,reply,fail)=>{
     const room=roomFor(socket),user=member(socket);
     if(payload?.room!==room.id||payload.chatId!==room.chatId)return fail('Чат зала обновился. Напиши сообщение заново.');
@@ -284,7 +314,9 @@ io.on('connection', socket => {
     if(!text||!isToken(payload.id))return fail('Сообщение не отправлено');
     const message=await changeChat(room,messages=>{
       if(messages.some(item=>item.author===user.token&&item.clientId===payload.id))return null;
-      const item={id:uid(),clientId:payload.id,name:user.name,author:user.token,isHost:user.isHost,
+      const target=payload.replyTo?messages.find(item=>item.id===payload.replyTo):null;
+      if(payload.replyTo&&!target)throw new HttpError(404,'Исходное сообщение недоступно');
+      const item={reply:target?{id:target.id,name:target.name,text:target.text.slice(0,200)}:null,id:uid(),clientId:payload.id,name:user.name,author:user.token,isHost:user.isHost,
         badge:user.isHost?'👑':room.badges[user.token]||'🎀',text,at:Date.now(),reactions:{}};
       messages.push(item);
       return item;
