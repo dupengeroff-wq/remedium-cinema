@@ -553,6 +553,7 @@ $('load').onclick = async () => {
 };
 
 function showMedia(m, recovery = null){
+  hidePauseNotice();
   const g=++generation;
   mediaReady=false;pendingSync=recovery;pendingSeek=null;
   guestPlayback=isHost?null:recovery;
@@ -901,6 +902,7 @@ function updateTimeline(){
   $('elapsed').textContent=formatTime(t);$('duration').textContent=formatTime(d);
   $('progress').max=d||100;$('progress').value=Math.min(d||100,t);
   window.CinemaUI.setPlaying(playing);
+  if(!$('pauseNotice').hidden){if(playing)noticeWasPlaying=true;else if(noticeWasPlaying)hidePauseNotice();}
   updateVkRecovery();
 }
 function seekTo(t){
@@ -1011,7 +1013,7 @@ function selectReply(msg){
   replyTarget=msg||null;
   $('replyPreview').hidden=!msg;
   $('replyText').textContent=msg?'↳ '+msg.name+': '+msg.text:'';
-  if(msg)$('message').focus();
+  if(msg)$('message').focus({preventScroll:true});
 }
 $('cancelReply').onclick=()=>selectReply(null);
 function stopTyping(){clearTimeout(typingStop);if(typingSent&&socket.connected&&inRoom)socket.emit('room-typing',{chatId,active:false});typingSent=0;}
@@ -1031,10 +1033,12 @@ socket.on('room-typing',v=>{
 });
 let noticeAudio;
 function unlockNoticeAudio(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;noticeAudio ||= new Audio();noticeAudio.resume().catch(()=>{});}catch{}}
-document.addEventListener('pointerdown',unlockNoticeAudio,{once:true});
+document.addEventListener('pointerdown',unlockNoticeAudio);
+function hidePauseNotice(){clearTimeout(noticeTimer);$('pauseNotice').hidden=true;}
+let noticeWasPlaying=false;
 function showPauseNotice(text){
-  const n=$('pauseNotice');n.textContent=text;n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},5000);
-  try{if(noticeAudio?.state==='running'){const o=noticeAudio.createOscillator(),g=noticeAudio.createGain(),t=noticeAudio.currentTime;o.frequency.value=660;g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(noticeAudio.destination);o.start(t);o.stop(t+.23);}}catch{}
+  const n=$('pauseNotice');n.textContent=text;n.hidden=false;noticeWasPlaying=getPlaying();clearTimeout(noticeTimer);noticeTimer=setTimeout(hidePauseNotice,30000);
+  try{if(noticeAudio?.state==='running'){const o=noticeAudio.createOscillator(),g=noticeAudio.createGain(),t=noticeAudio.currentTime;o.frequency.value=740;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.65);o.connect(g);g.connect(noticeAudio.destination);o.start(t);o.stop(t+.66);}}catch{}
 }
 function updatePauseButton(){const b=$('askPause');b.hidden=!inRoom||isHost||!mediaId||roomPeople<2||!guestPlayback?.playing;b.disabled=pausePending;}
 $('askPause').onclick=async()=>{if(pausePending)return;pausePending=true;updatePauseButton();try{const r=await request('pause-request',{chatId,mediaId});if(!r.ok)toast(r.error||'Запрос не отправлен');}finally{pausePending=false;updatePauseButton();}};
@@ -1042,7 +1046,7 @@ socket.on('room-chat-event',v=>{
   if(!inRoom||v.room!==room||v.chatId!==chatId||eventIds.has(v.id))return;
   eventIds.add(v.id);if(eventIds.size>250)eventIds.delete(eventIds.values().next().value);
   roomEvents.push(v);if(roomEvents.length>100)roomEvents.shift();appendRoomEvent(v);const events=$('messages').querySelectorAll('.room-chat-event');if(events.length>100)events[0].remove();
-  if(v.kind==='pause'&&isHost)showPauseNotice(v.text);
+  if(v.kind==='pause'&&isHost&&v.mediaId===mediaId)showPauseNotice(v.text);
 });
 function appendRoomEvent(v){const list=$('messages');list.querySelector('.empty')?.remove();list.append(RC.el('div',v.text,'room-chat-event'));list.scrollTop=list.scrollHeight;}
 function messageBubble(msg){
@@ -1074,7 +1078,7 @@ function messageBubble(msg){
   bubble.addEventListener('click',e=>{if(swiped){e.stopImmediatePropagation();swiped=false}},true);
   return bubble;
 }
-function appendMessage(msg){const list=$('messages');list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg));if(msg.reply){const quote=RC.button('↳ '+msg.reply.name+': '+msg.reply.text,()=>{const target=[...list.children].find(n=>n.dataset.messageId===msg.reply.id);if(target)target.scrollIntoView({block:'center'});else toast('Исходное сообщение вне истории чата')});quote.classList.add('room-reply');content.append(quote);}content.append(bubble,reactionRow,time);row.append(content);list.append(row);list.scrollTop=list.scrollHeight}
+function appendMessage(msg){const list=$('messages');list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg));if(msg.reply){const quote=RC.button('↳ '+msg.reply.name+': '+msg.reply.text,()=>{const target=[...list.children].find(n=>n.dataset.messageId===msg.reply.id);if(target)list.scrollTop+=target.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+target.clientHeight/2;else toast('Исходное сообщение вне истории чата')});quote.classList.add('room-reply');content.append(quote);}content.append(bubble,reactionRow,time);row.append(content);list.append(row);list.scrollTop=list.scrollHeight}
 function renderAllMessages(){
   hideReactions();
   const list=$('messages');
