@@ -1,3 +1,4 @@
+import {touchReturnActivity} from '../modules/auth/return-welcome.js';
 import {query} from '../db/pool.js';
 import {parseMedia} from '../modules/playback/media.js';
 import {authFor,sessionActive} from '../modules/auth/index.js';
@@ -33,6 +34,7 @@ const leaseTimer=setInterval(()=>{
   const onlineUsers=[...new Set([...io.sockets.sockets.values()].map(socket=>socket.data.auth.id))];
   const sessions=[...new Set([...io.sockets.sockets.values()].map(socket=>socket.data.auth.session_id))];
   if(sessions.length) query(`UPDATE auth_sessions SET last_seen_at=now() WHERE id=ANY($1::uuid[]) AND revoked_at IS NULL AND expires_at>now()`,[sessions]).catch(error=>console.warn('Presence:',error.code||error.name));
+  touchReturnActivity({query},onlineUsers).catch(error=>console.warn('Return activity:',error.code||error.name));
   maintainChatLeases(active,onlineUsers).catch(error=>console.warn('Chat expiry:',error.code||error.name));
 },5*60*1000);
 leaseTimer.unref();
@@ -409,6 +411,8 @@ io.on('connection', socket => {
 
   socket.on('disconnect', () => {
     touchPresence();
+    if(new Date(socket.data.auth.expires_at).getTime()>Date.now())
+      query('SELECT 1 FROM auth_sessions WHERE id=$1 AND revoked_at IS NULL AND expires_at>now()',[socket.data.auth.session_id]).then(result=>{if(result.rowCount)return touchReturnActivity({query},[socket.data.auth.id],true)}).catch(()=>{});
     clearTimeout(expiry);
     leave(socket);
   });
