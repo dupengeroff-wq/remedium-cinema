@@ -10,6 +10,7 @@
   const entries=[
     {label:'Главная',href:'/',icon:'home',id:'cinemaLandingLink'},
     {label:'Мой профиль',href:'/profile',icon:'profile'},
+    {label:'Достижения',href:'/profile?achievements=1',icon:'trophy'},
     {label:'Друзья',href:'/friends',icon:'friends'},
     {label:'Сообщения',href:'/messages',icon:'send',id:'cinemaMessagesLink',badge:'directUnread'},
     {label:'Отправить послание',panel:'send-wish',icon:'mail-plus',id:'wishOpen'},
@@ -22,6 +23,7 @@
     logout:'M10 4H5v16h5 M9 12h12 M16 7l5 5-5 5',
     home:'M3 10.5 12 3l9 7.5 M5 9.5V21h14V9.5 M10 21v-6h4v6',
     profile:'M15.2 8a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0ZM5 20v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V20',
+    trophy:'M7 3h10v7a5 5 0 0 1-10 0V3M7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 15v5M8 21h8',
     friends:'M14 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM4 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M17 5a3 3 0 0 1 0 6m3 4a4 4 0 0 1 2 4v1',
     vote:'M20.8 8.7a4.5 4.5 0 0 0-7.7-3.2L12 6.6l-1.1-1.1a4.5 4.5 0 0 0-6.4 6.4l7.5 7.5 7.5-7.5a4.5 4.5 0 0 0 1.3-3.2Z',
     roulette:'M3 6h2c5 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c1.4 0 2.5-.8 3.5-2.2m7-7.7C16.3 6.7 17.5 6 19 6h2m-3-3 3 3-3 3',
