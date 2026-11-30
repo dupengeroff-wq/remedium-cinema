@@ -13,8 +13,7 @@ export const migrationFiles = Object.freeze([
   '010_zero_two.sql',
   '011_default_profile_theme.sql',
   '012_film_ratings.sql',
-  '013_film_metadata_cache.sql',
-  '014_achievements.sql'
+  '013_film_metadata_cache.sql'
 ]);
 // HTTP startup/readiness must never apply DDL implicitly.
 export async function assertSchemaReady(getPool) {
@@ -25,8 +24,7 @@ export async function assertSchemaReady(getPool) {
     throw error;
   }
   const applied=new Set(result.rows.map(row=>row.name));
-  // Achievements are optional; missing migration must not disable authentication.
-  const missing=migrationFiles.filter(name=>name!=='014_achievements.sql'&&!applied.has(name));
+  const missing=migrationFiles.filter(name=>!applied.has(name));
   if(missing.length)throw new Error('Schema migrations pending: '+missing.join(', '));
 }
 export function migrationAllowed(env) {
