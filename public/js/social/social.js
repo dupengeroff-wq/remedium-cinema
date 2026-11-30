@@ -881,22 +881,33 @@
     if(!active())return;
     const grid=el('div',null,'achievement-grid');
     status.textContent=unavailable?'Карточки доступны, но сервер не вернул личный прогресс.':`Получено ${cards.filter(c=>c.earnedAt).length} из ${cards.length}`;
-    if(unavailable)root.append(button('Повторить загрузку прогресса',openAchievements));
+    const plural=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
     const format=(c,n)=>c.metric==='seconds'||c.metric==='pairSeconds'?`${Number((n/3600).toFixed(2))} ч`:String(n);
-    const draw=()=>showModal('Достижения',root);
+    const condition=c=>{
+      const n=c.target, hours=n/3600;
+      const count=(forms)=>`${n} ${plural(n,forms)}`;
+      const time=`${hours} ${plural(hours,['час','часа','часов'])}`;
+      return ({films:()=>`Посмотреть ${count(['фильм','фильма','фильмов'])}.`,seconds:()=>`Накопить ${time} просмотра.`,shared:()=>`Провести ${count(['совместный сеанс','совместных сеанса','совместных сеансов'])}.`,roulette:()=>`Посмотреть ${count(['фильм','фильма','фильмов'])} из кинорулетки.`,ratings:()=>`Оценить ${count(['фильм','фильма','фильмов'])}.`,friends:()=>`Добавить ${count(['друга','друзей','друзей'])}.`,night:()=>`Провести ${count(['ночной сеанс','ночных сеанса','ночных сеансов'])}.`,pairSeconds:()=>`Накопить ${time} просмотра с одним другом.`,days:()=>`Смотреть фильмы в течение ${n} разных дней.`,all:()=>`Получить все ${n} остальных достижений.`}[c.metric]||(()=>`Цель: ${n}`))();
+    };
     for(const c of cards){
       const tile=button('',()=>{
-        const info=el('div',null,'achievement-info');
-        const art=tile.querySelector('img').cloneNode();
-        if(!unavailable&&!c.earnedAt)art.classList.add('achievement-locked-art');
-        info.append(art,el('h3',c.name),el('p',`Условие: ${format(c,c.target)} ${c.metric.toLowerCase().includes('seconds')?'просмотра':c.unit}`));
-        info.append(el('p',unavailable?'Статус получения неизвестен':c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`));
-        info.append(button('К коллекции',draw));showModal(c.name,info);
+        const flipped=tile.classList.toggle('is-flipped');
+        tile.setAttribute('aria-pressed',String(flipped));
+        front.setAttribute('aria-hidden',String(flipped));
+        back.setAttribute('aria-hidden',String(!flipped));
       });
       tile.className='achievement-tile'+(!unavailable&&!c.earnedAt?' is-locked':'');
-      tile.setAttribute('aria-label',c.name+(unavailable?' — статус неизвестен':c.earnedAt?' — получено':' — закрыто'));
+      tile.setAttribute('aria-label',c.name+' — показать или скрыть условия');
+      tile.setAttribute('aria-pressed','false');
+      const inner=el('span',null,'achievement-flip');
+      const front=el('span',null,'achievement-front');
+      const back=el('span',null,'achievement-back');
+      back.setAttribute('aria-hidden','true');
       const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='lazy';img.decoding='async';
-      tile.append(img);if(!c.earnedAt)tile.append(el('span',unavailable?'Статус неизвестен':'Закрыто','achievement-lock'));grid.append(tile);
+      front.append(img);
+      if(!c.earnedAt)front.append(el('span',unavailable?'Статус неизвестен':'Закрыто','achievement-lock'));
+      back.append(el('strong',c.name),el('span',condition(c)),el('span',unavailable?'Прогресс недоступен':c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`),el('span','Нажми, чтобы перевернуть','achievement-hint'));
+      inner.append(front,back);tile.append(inner);grid.append(tile);
     }
     root.append(grid);
   }
