@@ -40,7 +40,7 @@ const leaseTimer=setInterval(()=>{
 leaseTimer.unref();
 
 function roomEvent(room,text,kind='event') {
-  const event={room:room.id,chatId:room.chatId,id:uid(),kind,text,at:Date.now()};
+  const event={room:room.id,chatId:room.chatId,id:uid(),kind,text,mediaId:room.mediaId,at:Date.now()};
   io.to(channel(room.id)).emit('room-chat-event',event);
 }
 function leave(socket) {
