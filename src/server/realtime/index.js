@@ -7,7 +7,7 @@ import {ownRoom,getRoomRecord,admitGuest,newInvite,saveRoom} from '../modules/ro
 import {openChat,changeChat,maintainChatLeases} from '../modules/room-chat/index.js';
 import {createWatchTracker} from '../modules/watch/tracker.js';
 import {catalogPoster,posterUrl,sourcePoster} from '../modules/watch/media.js';
-import {maxRooms,maxConnections,spinDuration,winnerIndex,badges,reactions,uid,clean,isRecord,isRoom,isToken,channel} from '../config/room.js';
+import {maxRooms,maxConnections,spinDuration,winnerIndex,reactions,uid,clean,isRecord,isRoom,isToken,channel} from '../config/room.js';
 import {createRoomState,currentTime,snapshotRoom} from './room-state.js';
 import {createRoomPersistence} from './room-persistence.js';
 import {createRoomQueue} from './room-queue.js';
@@ -322,18 +322,6 @@ io.on('connection', socket => {
       return item;
     });
     if(message)io.to(channel(room.id)).emit('chat',{room:room.id,chatId:room.chatId,...publicMessage(room,message)});
-    reply({ok:true});
-  });
-
-  onSession('set-badge',6,async (badge,reply,fail)=>{
-    const user=member(socket),room=roomFor(socket);
-    if(user.isHost||!badges.has(badge))return fail('Недоступный значок');
-    await changeChat(room,messages=>{
-      for(const item of messages)if(item.author===user.token)item.badge=badge;
-    });
-    room.badges[user.token]=badge;
-    broadcast(room,true);
-    saveSoon(room);
     reply({ok:true});
   });
 
