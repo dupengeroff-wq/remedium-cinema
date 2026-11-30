@@ -10,3 +10,9 @@ html body .achievement-grid .achievement-flip {position:absolute!important;inset
 html body .achievement-grid .achievement-front,html body .achievement-grid .achievement-back {position:absolute!important;inset:0!important;width:100%;height:100%;box-sizing:border-box;}
 html body .achievement-grid .achievement-front img {width:100%;height:100%;display:block!important;object-fit:contain;}
 .achievement-back{background:#14161d!important}.achievement-state{font-size:12px!important}.achievement-claim-dot{pointer-events:none}
+.achievement-card-frame{position:relative;min-width:0;width:100%;isolation:isolate}
+html body .achievement-grid .achievement-card-frame > button.achievement-tile{display:block!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;position:relative!important;padding:0!important;overflow:visible!important;pointer-events:auto!important;touch-action:manipulation}
+html body .achievement-grid .achievement-flip,html body .achievement-grid .achievement-front,html body .achievement-grid .achievement-back{pointer-events:none!important}
+html body .achievement-grid button.achievement-claim-dot{position:absolute!important;top:0!important;right:0!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;animation:none!important;pointer-events:auto!important;touch-action:manipulation;z-index:10!important;transform:none!important}
+.achievement-claim-dot::after{content:'';position:absolute;top:9px;right:9px;width:13px;height:13px;border-radius:50%;background:#ff3535;box-shadow:0 0 10px #ff3535;animation:achievement-pulse 1.5s infinite;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.achievement-claim-dot::after{animation:none}}
