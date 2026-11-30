@@ -880,7 +880,7 @@
     }
     if(!active())return;
     const grid=el('div',null,'achievement-grid');
-    status.textContent=unavailable?'Карточки доступны, но сервер не вернул личный прогресс.':`Получено ${cards.filter(c=>c.earnedAt).length} из ${cards.length}`;
+    status.textContent=unavailable?'Карточки доступны, но сервер не вернул личный прогресс.':`Получено ${cards.filter(c=>c.earned||c.earnedAt).length} из ${cards.length}`;
     const plural=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
     const format=(c,n)=>c.metric==='seconds'||c.metric==='pairSeconds'?`${Number((n/3600).toFixed(2))} ч`:String(n);
     const condition=c=>{
@@ -896,7 +896,8 @@
         front.setAttribute('aria-hidden',String(flipped));
         back.setAttribute('aria-hidden',String(!flipped));
       });
-      tile.className='achievement-tile'+(!unavailable&&!c.earnedAt?' is-locked':'');
+      const earned=!unavailable&&Boolean(c.earned||c.earnedAt);
+      tile.className='achievement-tile'+(!earned?' is-locked':'');
       tile.setAttribute('aria-label',c.name+' — показать или скрыть условия');
       tile.setAttribute('aria-pressed','false');
       const inner=el('span',null,'achievement-flip');
@@ -905,9 +906,9 @@
       back.setAttribute('aria-hidden','true');
       const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='lazy';img.decoding='async';
       front.append(img);
-      if(!c.earnedAt)front.append(el('span',unavailable?'Статус неизвестен':'Закрыто','achievement-lock'));
-      back.append(el('strong',c.name),el('span',condition(c)),el('span',unavailable?'Прогресс недоступен':c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`),el('span','Нажми, чтобы перевернуть','achievement-hint'));
-      inner.append(front,back);tile.append(inner);grid.append(tile);
+      
+      back.append(el('strong',c.name),el('span',condition(c)),el('span',unavailable?'Прогресс недоступен':earned?(c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):'Получено по статистике'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`),el('span','Нажми, чтобы перевернуть','achievement-hint'));
+      inner.append(front,back);tile.append(inner);const item=el('div',null,'achievement-item');item.append(el('span',earned?'✓ Получено':unavailable?'Статус неизвестен':'🔒 Не получено','achievement-state'+(earned?' is-earned':'')),tile);grid.append(item);
     }
     root.append(grid);
   }
