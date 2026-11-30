@@ -16,3 +16,24 @@ html body .achievement-grid .achievement-flip,html body .achievement-grid .achie
 html body .achievement-grid button.achievement-claim-dot{position:absolute!important;top:0!important;right:0!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;animation:none!important;pointer-events:auto!important;touch-action:manipulation;z-index:10!important;transform:none!important}
 .achievement-claim-dot::after{content:'';position:absolute;top:9px;right:9px;width:13px;height:13px;border-radius:50%;background:#ff3535;box-shadow:0 0 10px #ff3535;animation:achievement-pulse 1.5s infinite;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.achievement-claim-dot::after{animation:none}}
+
+/* Reward marker belongs to the card, not the gallery or viewport. */
+.achievement-tile > .achievement-claim-dot{position:absolute!important;top:3%!important;right:5%!important;width:13px!important;height:13px!important;min-width:0!important;min-height:0!important;z-index:5;pointer-events:none!important;background:#ff354b!important;border-radius:50%;animation:achievement-pulse 1.5s infinite!important}
+.achievement-tile > .achievement-claim-dot::after{content:none!important}.achievement-claim-dot[hidden]{display:none!important}
+.achievement-gallery{background:linear-gradient(105deg,#120910,#3c1426,#170a13,#301221);background-size:300% 100%;animation:achievement-gradient 14s ease-in-out infinite alternate;border-radius:14px;padding:10px}
+@keyframes achievement-gradient{from{background-position:0% 50%}to{background-position:100% 50%}}
+html body dialog.achievement-reward{position:fixed!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;padding:0!important;background:transparent!important;color:#fff;overflow:auto;box-sizing:border-box}
+.achievement-reward::backdrop{background:rgba(7,3,8,.88);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.achievement-reward-scene{position:relative;isolation:isolate;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px;box-sizing:border-box;overflow:hidden;text-align:center}
+.achievement-reward-picture{position:relative;width:min(48vw,240px,32dvh);aspect-ratio:2/3;border-radius:9% / 6%;overflow:hidden;box-shadow:0 0 24px #ff779b,0 0 65px #d72d6480;animation:achievement-reveal 1.1s cubic-bezier(.15,.8,.25,1) both;z-index:1}
+.achievement-reward-picture img{display:block;width:100%;height:100%;object-fit:contain;clip-path:inset(1% round 8% / 5%)}
+.achievement-reward-shine{position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#fff9 49%,transparent 68%);animation:achievement-shine 1s .35s both;pointer-events:none}
+.achievement-reward-ring{position:absolute;left:50%;top:50%;width:min(85vw,400px);aspect-ratio:1;border-radius:50%;border:2px solid #ff779b;box-shadow:0 0 24px #ff477d,inset 0 0 25px #ff477d;background:radial-gradient(circle,#ff447c30,transparent 68%);animation:achievement-ring 1.8s ease-out both;z-index:-1}
+.achievement-reward-particles{position:absolute;left:50%;top:50%;pointer-events:none;z-index:0}.achievement-reward-particles i{position:absolute;width:5px;height:5px;background:#ffd2e0;border-radius:50%;box-shadow:0 0 8px #ff779b;animation:achievement-spark 1.4s var(--delay) both}
+.achievement-reward-title,.achievement-reward-name,.achievement-reward-scene>button{position:relative;z-index:2;animation:achievement-text .6s .55s both}.achievement-reward-title{font-size:clamp(20px,5vw,30px);margin:0}.achievement-reward-name{margin:0}.achievement-reward-scene>button{padding:12px 26px;border:1px solid #d46b90;border-radius:12px;background:#391426;color:#fff}
+@keyframes achievement-reveal{0%{opacity:0;transform:perspective(700px) scale(.25) rotateY(-65deg)}60%{opacity:1;transform:perspective(700px) scale(1.08) rotateY(8deg)}100%{opacity:1;transform:none}}
+@keyframes achievement-shine{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@keyframes achievement-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}40%{opacity:1}100%{opacity:.15;transform:translate(-50%,-50%) scale(1.2)}}
+@keyframes achievement-spark{0%{opacity:0;transform:scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
+@keyframes achievement-text{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.achievement-gallery,.achievement-tile>.achievement-claim-dot,.achievement-reward-scene *{animation:none!important}.achievement-reward-ring,.achievement-reward-particles,.achievement-reward-shine{display:none}}
