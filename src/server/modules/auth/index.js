@@ -4,6 +4,7 @@ import argon2 from 'argon2';
 import {query,transaction} from '../../db/pool.js';
 import {ensure,HttpError,limiter,text,uuid,wrap} from '../../http/helpers.js';
 import {legacyCredentials} from './legacy.js';
+import {touchReturnActivity,claimReturnWelcome} from './return-welcome.js';
 import {createSessionTouch} from './session-touch.js';
 
 const cookie = '__Host-rc-session';
@@ -50,10 +51,12 @@ export async function authFor(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const {rows:[row]} = await query(`
-    SELECT u.id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at
+    SELECT u.id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
     FROM auth_sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()`,[hashToken(token)]);
   if (!row) return null;
+  if (!row.welcome_last_active_at || Date.now()-new Date(row.welcome_last_active_at).getTime()>=300000)
+    await touchReturnActivity({query},[row.id]);
   sessionTouch.touch(row);
   return row;
 }
@@ -76,6 +79,7 @@ async function issueSession(req,res,user) {
   await transaction(async client=>{
     const {rowCount}=await client.query('SELECT 1 FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[user.id,user.password_hash]);
     ensure(rowCount,409,'Пароль изменился. Войди с актуальным паролем.');
+    await touchReturnActivity(client,[user.id],true);
     await client.query('INSERT INTO auth_sessions(id,user_id,token_hash,user_agent,expires_at) VALUES ($1,$2,$3,$4,$5)',
       [crypto.randomUUID(),user.id,hashToken(token),text(req.headers['user-agent'],200),new Date(Date.now()+ttl)]);
   });
@@ -122,6 +126,11 @@ export function mountAuth(app,revokeSocket) {
   app.get('/api/auth/me',wrap(async (req,res)=>{
     const user=await authFor(req);
     res.json({user:user?publicUser(user):null});
+  }));
+
+  app.post('/api/auth/return-welcome',requireUser(async (req,res)=>{
+    const days=await claimReturnWelcome({query},req.user.id);
+    res.json({days,userId:req.user.id,nickname:req.user.nickname});
   }));
 
   app.post('/api/auth/register',wrap(async (req,res)=>{
