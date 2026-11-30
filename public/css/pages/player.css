@@ -122,3 +122,6 @@ html .cinema-page #cinemaChat .chat-status{flex-wrap:nowrap;gap:4px}
 #cinemaChat .chatinput{flex:0 0 64px;box-sizing:border-box;align-items:center}
 #cinemaChat .messages{scroll-behavior:auto!important;min-block-size:0;overflow-anchor:none}
 #pauseNotice{z-index:100;box-sizing:border-box;font-size:clamp(19px,4vw,36px);background:#17090f99;border:1px solid #e65368;box-shadow:0 0 18px #e6536855;text-shadow:0 1px 5px #000;line-height:1.35}
+
+/* Compact pause request button. */
+html #cinemaChat .chat-status #askPause:not([hidden]){box-sizing:border-box;flex:0 0 34px;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;border:1px solid rgba(255,255,255,.19)!important;border-radius:9px;background:rgba(255,255,255,.055)!important;color:#f5f5f5!important;box-shadow:none!important;text-shadow:none!important;font-size:16px;padding:0}
