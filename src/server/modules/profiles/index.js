@@ -8,7 +8,7 @@ import {ensure,pair,text,uuid} from '../../http/helpers.js';
 import {profileThemes,displayTheme,themePreference,profileCrown} from './appearance.js';
 
 export const person = row => ({
-  id:row.id,login:row.login,nickname:row.nickname,avatar:row.avatar_key?'/api/avatars/'+row.id:null
+  id:row.id,publicId:row.public_id==null?null:String(row.public_id).padStart(3,'0'),login:row.login,nickname:row.nickname,avatar:row.avatar_key?'/api/avatars/'+row.id:null
 });
 
 export async function relationship(a,b,db={query},lock=false) {
@@ -122,7 +122,7 @@ async function sharedHistoryRows(a,b,limit=50) {
 }
 
 async function profileInfo(id) {
-  const {rows:[row]}=await query(`SELECT u.id,u.login,u.nickname,u.role,u.avatar_key,u.bio,u.created_at,
+  const {rows:[row]}=await query(`SELECT u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.bio,u.created_at,
     u.friend_code,u.profile_theme,u.profile_badge,u.profile_badges_enabled,p.settings FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1`,[id]);
   ensure(row,404,'Профиль не найден.');
   return {row,privacy:{...defaultPrivacy,...row.settings}};
@@ -144,7 +144,7 @@ export function mountProfiles(app,io) {
   app.patch('/api/profile/badge',requireUser(async (req,res)=>{
     const badge=req.body?.badge;
     ensure(badge===null||badgeKeys.includes(badge),400,'Недопустимый значок.');
-    const {rows}=await query(`UPDATE users SET profile_badge=$2 WHERE id=$1 AND role<>'creator' AND ($2::text IS NULL OR profile_badges_enabled=true) RETURNING profile_badge`,[req.user.id,badge]);
+    const {rows}=await query(`UPDATE users SET profile_badge=$2 WHERE id=$1 AND ($2::text IS NULL OR profile_badges_enabled=true) RETURNING profile_badge`,[req.user.id,badge]);
     ensure(rows.length,403,'Коллекция недоступна.');
     res.json({badge:rows[0].profile_badge});
   }));
@@ -214,7 +214,7 @@ export function mountProfiles(app,io) {
       canSeeFriends,...(canSeeFriends?{friendCount:Number(friends.count)}:{}),personal,personalHidden,shared,sharedTotal,
       historyHidden:!canSeeHistory,history,mutualFriends
     };
-    if(self){result.badges={enabled:canChooseBadge(row),selected:row.profile_badge,creator:row.role==='creator'};result.privacy=privacy;result.friendCode=row.friend_code;result.themeKey=themePreference(row.profile_theme).themeKey}
+    if(self){result.badges={enabled:canChooseBadge(row),selected:row.profile_badge,creator:false};result.privacy=privacy;result.friendCode=row.friend_code;result.themeKey=themePreference(row.profile_theme).themeKey}
     if(self){result.coverEditor={searchAvailable:catalogSearchAvailable()};result.ratingSummary=ratingSummary;}
     res.json(result);
   }));
@@ -281,11 +281,11 @@ export function mountProfiles(app,io) {
 
   app.get('/api/people',requireUser(async (req,res)=>{
     const q=text(req.query.q,80).normalize('NFKC').toLowerCase();
-    ensure(q.length>=2,400,'Введи хотя бы два символа.');
-    const {rows}=await query(`SELECT u.id,u.login,u.nickname,u.role,u.avatar_key,f.status,f.requester_id FROM users u
+    ensure(q.length>=2||/^\d$/.test(q),400,'Введи хотя бы два символа.');
+    const {rows}=await query(`SELECT u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,f.status,f.requester_id FROM users u
       LEFT JOIN friendships f ON f.user_a_id=least($1::uuid,u.id) AND f.user_b_id=greatest($1::uuid,u.id)
-      WHERE u.id<>$1 AND (left(u.login,char_length($2))=$2 OR u.friend_code=$2)
-      ORDER BY (u.login=$2 OR u.friend_code=$2) DESC,u.login LIMIT 20`,[req.user.id,q]);
+      WHERE u.id<>$1 AND (left(u.login,char_length($2))=$2 OR u.friend_code=$2 OR u.public_id::text=regexp_replace($2,'^0+',''))
+      ORDER BY (u.login=$2 OR u.friend_code=$2 OR u.public_id::text=regexp_replace($2,'^0+','')) DESC,u.login LIMIT 20`,[req.user.id,q]);
     res.json({people:rows.map(row=>({...person(row),relationship:relationType(row.status?row:null,req.user.id)}))});
   }));
 
