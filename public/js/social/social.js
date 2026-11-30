@@ -908,6 +908,7 @@
     heart.append(icon('heart'));
     name.append(heart);
     info.append(name,el('p','@'+person.login,'muted'));
+    if(person.publicId)info.append(el('p','ID: '+person.publicId,'muted'));
     if(Object.hasOwn(person,'online') || data.self){
       const connected=data.self ? socket?.connected : person.online;
       const presence=el('p',connected?'В сети':lastVisitLabel(person.lastSeenAt),'connection-state');
@@ -1261,8 +1262,8 @@
     const search=el('form',null,'inline-tools');
     search.method='get';
     const input=el('input',null,'field');
-    input.placeholder='Логин или код друга';
-    input.setAttribute('aria-label','Логин или код друга');
+    input.placeholder='Логин, ID или код друга';
+    input.setAttribute('aria-label','Логин, ID или код друга');
     const go=el('button','Найти','btn primary');go.type='submit';
     search.append(input,go);
     const results=el('div',null,'person-list');
