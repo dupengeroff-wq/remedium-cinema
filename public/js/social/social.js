@@ -855,111 +855,6 @@
     if(visit.toDateString()===yesterday.toDateString()) return 'Последний визит: вчера в '+time;
     return 'Последний визит: '+visit.toLocaleDateString('ru-RU',{day:'numeric',month:'long',...(visit.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})});
   }
-  let achievementAutoOpened=false;
-  let achievementRequest=0;
-  async function openAchievements() {
-    if(!viewer || !displayedProfile?.self || displayedProfile.preview)return;
-    const request=++achievementRequest, owner=viewer.id, generation=accountGeneration;
-    const root=el('div',null,'achievement-gallery');
-    const status=el('p','Загружаем коллекцию…','muted');
-    status.setAttribute('role','status');root.append(status);
-    showModal('Достижения',root);
-    const active=()=>request===achievementRequest && viewer?.id===owner && accountGeneration===generation && modal.open && detail.contains(root);
-    let cards, unavailable=false;
-    try {
-      const result=await api('/api/profile/achievements',{method:'POST',body:{}});
-      if(!Array.isArray(result.cards)||result.cards.length!==30)throw new Error('Неполный ответ сервера');
-      cards=result.cards;
-    } catch(error) {
-      if(!active())return;
-      if(error.status===401){status.textContent='Войди в аккаунт повторно.';return;}
-      unavailable=true;
-      status.textContent='Прогресс временно недоступен. Загружаем изображения…';
-      try { const result=await api('/assets/achievements/catalog.json'); if(!Array.isArray(result)||result.length!==30)throw new Error(); cards=result; }
-      catch { if(active()){status.textContent='Не удалось загрузить коллекцию.';root.append(button('Повторить',openAchievements));}return; }
-    }
-    if(!active())return;
-    const grid=el('div',null,'achievement-grid');
-    status.textContent=unavailable?'Карточки доступны, но сервер не вернул личный прогресс.':`Получено ${cards.filter(c=>c.earned||c.earnedAt).length} из ${cards.length}`;
-    const plural=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
-    const format=(c,n)=>c.metric==='seconds'||c.metric==='pairSeconds'?`${Number((n/3600).toFixed(2))} ч`:String(n);
-    const condition=c=>{
-      const n=c.target, hours=n/3600;
-      const count=(forms)=>`${n} ${plural(n,forms)}`;
-      const time=`${hours} ${plural(hours,['час','часа','часов'])}`;
-      return ({films:()=>`Посмотреть ${count(['фильм','фильма','фильмов'])}.`,seconds:()=>`Накопить ${time} просмотра.`,shared:()=>`Провести ${count(['совместный сеанс','совместных сеанса','совместных сеансов'])}.`,roulette:()=>`Посмотреть ${count(['фильм','фильма','фильмов'])} из кинорулетки.`,ratings:()=>`Оценить ${count(['фильм','фильма','фильмов'])}.`,friends:()=>`Добавить ${count(['друга','друзей','друзей'])}.`,night:()=>`Провести ${count(['ночной сеанс','ночных сеанса','ночных сеансов'])}.`,pairSeconds:()=>`Накопить ${time} просмотра с одним другом.`,days:()=>`Смотреть фильмы в течение ${n} разных дней.`,all:()=>`Получить все ${n} остальных достижений.`}[c.metric]||(()=>`Цель: ${n}`))();
-    };
-    let claiming=false;
-    function revealReward(c,img){
-      const overlay=el('dialog',null,'achievement-reward');
-      overlay.setAttribute('aria-label','Получение достижения');
-      const scene=el('div',null,'achievement-reward-scene');
-      const ring=el('div',null,'achievement-reward-ring');
-      const particles=el('div',null,'achievement-reward-particles');
-      for(let i=0;i<28;i++){const spark=el('i');const a=i*2.39996;const r=90+i%7*18;spark.style.setProperty('--x',Math.cos(a)*r+'px');spark.style.setProperty('--y',Math.sin(a)*r+'px');spark.style.setProperty('--delay',i%5*35+'ms');particles.append(spark);}
-      const picture=el('div',null,'achievement-reward-picture');const copy=img.cloneNode(true);picture.append(copy,el('span',null,'achievement-reward-shine'));
-      const title=el('h2','Получение достижения…','achievement-reward-title');
-      const message=el('p','Сохраняем в коллекцию…','achievement-reward-name');
-      const next=button('Продолжить',()=>overlay.close());next.disabled=true;
-      scene.append(ring,particles,title,picture,el('strong',c.name,'achievement-reward-name'),message,next);
-      overlay.append(scene);document.body.append(overlay);
-      overlay.addEventListener('cancel',e=>e.preventDefault());
-      overlay.addEventListener('close',()=>overlay.remove(),{once:true});
-      overlay.showModal();
-      return {success(){title.textContent='Достижение получено';message.textContent='Добавлено в твою коллекцию';next.disabled=false;},failure(error){title.textContent='Не удалось сохранить';message.textContent=error;next.disabled=false;}};
-    }
-    for(const c of cards){
-      const tile=document.createElement('button');
-      tile.type='button';
-      tile.addEventListener('click',()=>{
-        if(!unavailable&&c.available&&!c.earned&&!c.earnedAt){void claim();return;}
-        const flipped=tile.classList.toggle('is-flipped');
-        tile.setAttribute('aria-pressed',String(flipped));
-        front.setAttribute('aria-hidden',String(flipped));
-        back.setAttribute('aria-hidden',String(!flipped));
-      });
-      const claim=async()=>{
-        if(unavailable||!c.available||c.earned||c.earnedAt||claiming)return;
-        claiming=true;tile.disabled=true;dot.hidden=true;
-        let reward;
-        try{
-          reward=revealReward(c,img);
-          const result=await api('/api/profile/achievements',{method:'POST',body:{claimId:Number(c.id)}});
-          const received=result.cards?.find(x=>Number(x.id)===Number(c.id));
-          if(!received?.earned&&!received?.earnedAt)throw new Error('Сервер не подтвердил получение достижения.');
-          Object.assign(c,received);tile.classList.remove('is-available','is-locked');dot.remove();tile.setAttribute('aria-label',c.name+' — показать или скрыть условия');state.textContent='✓ Получено';state.classList.add('is-earned');
-          backStatus.textContent='Получено';
-          status.textContent=`Получено ${result.cards.filter(x=>x.earned||x.earnedAt).length} из ${result.cards.length}`;
-          reward.success();
-        }catch(error){const message=error.message||'Не удалось получить достижение.';reward?.failure(message);if(active()){state.textContent=message;state.setAttribute('role','alert');}}finally{claiming=false;tile.disabled=false;if(!c.earned&&!c.earnedAt)dot.hidden=false;}
-
-      };
-      const earned=!unavailable&&Boolean(c.earned||c.earnedAt);
-      tile.className='achievement-tile'+(!earned&&!c.available?' is-locked':'')+(c.available&&!unavailable?' is-available':'');
-      tile.setAttribute('aria-label',c.name+(c.available&&!earned&&!unavailable?' — забрать достижение':' — показать или скрыть условия'));
-      tile.setAttribute('aria-pressed','false');
-      const inner=el('span',null,'achievement-flip');
-      const front=el('span',null,'achievement-front');
-      const back=el('span',null,'achievement-back');
-      back.setAttribute('aria-hidden','true');
-      const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='eager';img.decoding='async';
-      front.append(img);
-      
-      const backStatus=el('span',unavailable?'Прогресс недоступен':earned?(c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):'Получено по статистике'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`);back.append(el('strong',c.name),el('span',condition(c)),backStatus,el('span','Нажми, чтобы перевернуть','achievement-hint'));
-      inner.append(front,back);tile.append(inner);
-      const item=el('div',null,'achievement-item');
-      const state=el('span',earned?'✓ Получено':unavailable?'Статус неизвестен':c.available?'Можно забрать':'🔒 Не получено','achievement-state'+(earned?' is-earned':''));
-      const frame=el('div',null,'achievement-card-frame');frame.append(tile);
-      const dot=el('span',null,'achievement-claim-dot');dot.setAttribute('aria-hidden','true');
-      if(c.available&&!unavailable&&!earned)tile.append(dot);
-      item.append(state,frame);grid.append(item);
-    }
-    root.append(grid);
-  }
-  function achievementSection() {
-    const section=el('section',null,'profile-section achievement-section');
-    section.append(profileHeading('Достижения'),button('Открыть коллекцию',openAchievements));return section;
-  }
 
   async function renderProfile(historyView=null) {
     const render=++profileRender;
@@ -1139,7 +1034,6 @@
       if(data.sharedTotal?.sessions)shared.append(profileStats(data.sharedTotal,true));
       profile.append(shared);
     }
-    if(data.self&&!data.preview)profile.append(achievementSection(data));
     if(data.historyHidden){profile.append(empty('История просмотров скрыта'));}
     else if(data.history!==null){
       const loadPage=(offset,filters={},read=api)=>read(profileHistoryPath(id,query,offset,filters,data.self));
@@ -1147,10 +1041,6 @@
     }
     document.body.classList.add('profile-page');
     main.replaceChildren(profile);
-    if(options.get('achievements')==='1'&&data.self&&!data.preview&&!achievementAutoOpened){
-      achievementAutoOpened=true;
-      openAchievements();
-    }
     if(options.get('edit')==='1'&&data.self&&!modal.open) settings(data);
   }
 
@@ -1533,7 +1423,7 @@
     const old=socket;socket=null;old?.disconnect();
     disposeMessageView?.();disposeMessageView=null;
     directRefresh=refreshDialogList=friendRefresh=null;
-    displayedProfile=null;viewer=user;achievementAutoOpened=false;
+    displayedProfile=null;viewer=user;
     main.replaceChildren(empty('Загружаем…'));
     const onProfile=segment[0]==='profile';
     const current=io({autoConnect:false,auth:{accountId:user.id,...(onProfile?{historyProfile:segment[1]||user.id}:{})}});
