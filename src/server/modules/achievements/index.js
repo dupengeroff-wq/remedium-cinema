@@ -19,8 +19,8 @@ export function mountAchievements(app){
     (SELECT count(*) FROM film_ratings WHERE user_id=$1 AND score IS NOT NULL) AS ratings,
     (SELECT count(*) FROM friendships WHERE $1 IN (user_a_id,user_b_id) AND status='accepted') AS friends`,[id]);
    const {rows:[schema]}=await db.query("SELECT to_regclass('user_achievements') IS NOT NULL AS available");
-   if(!schema.available)throw new Error('Achievement migration required');
-   const read=async()=>new Map((await db.query('SELECT achievement_id,earned_at FROM user_achievements WHERE user_id=$1',[id])).rows.map(r=>[r.achievement_id,r.earned_at]));
+   if(!schema.available&&claim!==undefined)return null;
+   const read=async()=>!schema.available?new Map():new Map((await db.query('SELECT achievement_id,earned_at FROM user_achievements WHERE user_id=$1',[id])).rows.map(r=>[r.achievement_id,r.earned_at]));
    let earned=await read();
    const progress=c=>c.metric==='roulette'?null:c.metric==='all'?catalog.slice(0,29).filter(x=>earned.has(x.id)).length:Math.min(c.target,Number(m[c.metric]));
    const eligible=c=>progress(c)!==null&&progress(c)>=c.target;
@@ -35,6 +35,7 @@ export function mountAchievements(app){
    console.warn('Achievements error:', error.code || error.name);
    return res.status(503).json({error: 'Коллекция временно недоступна.'});
   }
+  if(cards===null)return res.status(503).json({error:'Не установлена миграция 014.'});
   res.json({cards});
  }));
 }
