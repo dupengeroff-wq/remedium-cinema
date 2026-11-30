@@ -34,8 +34,6 @@ let vkPauseTime = null, vkRestoring = false;
 let vkRecommendationsDismissed = false;
 let chatAttempt = null, sendingChat = null;
 const playerScripts = new Map();
-let badge = '🎀';
-const BADGES = ['🎀', '🐈', '🦊', '💖', '🐒'];
 const REACTIONS = ['🔥', '🥹', '😍', '🤤', '❤️'];
 const params = new URLSearchParams(location.search);
 const sessionStorageFallback = new Map();
@@ -515,8 +513,6 @@ video.addEventListener('webkitbeginfullscreen',()=>finishDialog.close());
 function updateHost() {
   const canControl = inRoom && isHost;
   document.body.classList.toggle('guest-view', !isHost);
-  $('myBadge').classList.toggle('hidden', isHost);
-  $('myBadge').textContent = badge;
   $('roomInviteActions').hidden = !isHost;
   $('movieSetup').hidden = !isHost;
   $('invite').disabled = !canControl || inviting;
@@ -939,28 +935,7 @@ $('sound').onclick=()=>{
 $('soundPrompt').onclick=resumeLocalPlayback;
 function isMine(msg){return !!selfPublicId&&msg.author===selfPublicId}
 function badgeFor(msg){return msg.isHost?'👑':msg.badge||'🎀'}
-function openBadgePicker(){
-  $('pickerTitle').textContent='Твой космический знак';
-  $('pickerHint').textContent='Нажми, чтобы заменить бантик';
-  const choices=$('pickerChoices');
-  choices.replaceChildren();
-  for(const emoji of BADGES){
-    const option=RC.button(emoji,async ()=>{
-      closePicker();
-      const result=await request('set-badge',emoji);
-      if(!result.ok)toast(result.error||'Не удалось изменить значок');
-    });
-    option.className='choice';
-    choices.append(option);
-  }
-  $('pickerOverlay').classList.remove('hidden');
-}
-$('myBadge').onclick=()=>{if(!isHost)openBadgePicker()};
-function closePicker(){$('pickerOverlay').classList.add('hidden')}
-$('pickerClose').onclick=closePicker;
-$('pickerOverlay').onclick=event=>{if(event.target===$('pickerOverlay'))closePicker()};
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closePicker()});
-function nameElement(msg){const stack=document.createElement('div');stack.className='name-stack';const badgeEl=document.createElement(!msg.isHost&&isMine(msg)?'button':'span');badgeEl.className='badge-icon'+(!msg.isHost&&isMine(msg)?' editable':'');badgeEl.textContent=badgeFor(msg);if(badgeEl.tagName==='BUTTON'){badgeEl.type='button';badgeEl.title='Изменить значок';badgeEl.onclick=openBadgePicker}stack.append(badgeEl);const name=document.createElement('span');name.className='msgname';name.textContent=msg.name;stack.append(name);return stack}
+function nameElement(msg){const stack=document.createElement('div');stack.className='name-stack';const badgeEl=document.createElement('span');badgeEl.className='badge-icon';badgeEl.textContent=badgeFor(msg);stack.append(badgeEl);const name=document.createElement('span');name.className='msgname';name.textContent=msg.name;stack.append(name);return stack}
 function renderReactions(msg,container){container.replaceChildren();for(const emoji of REACTIONS){const tokens=msg.reactions?.[emoji]||[];if(!tokens.length)continue;const b=document.createElement('button');b.type='button';b.className='reaction-pill'+(tokens.includes(selfPublicId)?' mine':'');b.textContent=emoji+' '+tokens.length;b.title='Изменить реакцию';b.onclick=()=>request('react',{id:msg.id,emoji}).then(res=>{if(!res.ok)toast(res.error||'Не удалось поставить реакцию')});container.append(b)}}
 let reactionPanel=null,reactionAnchor=null;
 function hideReactions(restore=false){
@@ -1162,7 +1137,6 @@ function applyRoomState(state, joinedNow = false) {
   roomPeople=users.length;
   const me = users.find(user => user.id === selfPublicId);
   isHost = !!me?.isHost;
-  badge = me?.badge || '🎀';
   $('online').textContent = users.length + ' онлайн';
   $('online').classList.toggle('is-online',users.length>0);
   $('twinStars').classList.toggle('connected', users.length >= 2);
