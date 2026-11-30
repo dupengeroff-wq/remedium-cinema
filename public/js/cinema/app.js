@@ -539,6 +539,7 @@ function updateHost() {
   $('full').disabled = !media;
   $('message').disabled = !inRoom;
   $('send').disabled = !inRoom || !!sendingChat;
+  updatePauseButton();
   syncVideoControls();
   refreshSoundButton();
   updateVkRecovery();
@@ -983,6 +984,7 @@ function showReactions(anchor,msg){
     option.setAttribute('aria-pressed',String(!!msg.reactions?.[emoji]?.includes(selfPublicId)));
     reactionPanel.append(option);
   }
+  const replyAction=RC.button("↩",()=>{hideReactions();selectReply(msg)});replyAction.title="Ответить";replyAction.setAttribute("aria-label","Ответить");reactionPanel.append(replyAction);
   document.body.append(reactionPanel);
   const box=anchor.getBoundingClientRect(),panel=reactionPanel.getBoundingClientRect();
   const v=window.visualViewport,top=v?.offsetTop||0,left=v?.offsetLeft||0;
@@ -1003,6 +1005,46 @@ document.addEventListener('focusin',event=>{
 window.addEventListener('resize',()=>hideReactions());
 window.visualViewport?.addEventListener('resize',()=>hideReactions());
 document.addEventListener('scroll',()=>hideReactions(),{capture:true,passive:true});
+let replyTarget=null,typingSent=0,typingStop,noticeTimer,pausePending=false,roomPeople=0;
+const typingPeers=new Map(),eventIds=new Set(),roomEvents=[];
+function selectReply(msg){
+  replyTarget=msg||null;
+  $('replyPreview').hidden=!msg;
+  $('replyText').textContent=msg?'↳ '+msg.name+': '+msg.text:'';
+  if(msg)$('message').focus();
+}
+$('cancelReply').onclick=()=>selectReply(null);
+function stopTyping(){clearTimeout(typingStop);if(typingSent&&socket.connected&&inRoom)socket.emit('room-typing',{chatId,active:false});typingSent=0;}
+$('message').addEventListener('input',()=>{
+  if(!inRoom||!chatId)return;
+  if(!$('message').value.trim())return stopTyping();
+  if(Date.now()-typingSent>1200){typingSent=Date.now();socket.emit('room-typing',{chatId,active:true});}
+  clearTimeout(typingStop);typingStop=setTimeout(stopTyping,1800);
+});
+function renderTyping(){const names=[...new Set([...typingPeers.values()].map(v=>v.name))];$('roomTyping').hidden=!names.length;$('roomTyping').textContent=names.join(', ')+(names.length===1?' печатает…':' печатают…');}
+function clearTyping(){for(const v of typingPeers.values())clearTimeout(v.timer);typingPeers.clear();renderTyping();}
+socket.on('room-typing',v=>{
+  if(!inRoom||v.room!==room||v.chatId!==chatId||v.author===selfPublicId)return;
+  clearTimeout(typingPeers.get(v.id)?.timer);typingPeers.delete(v.id);
+  if(v.active)typingPeers.set(v.id,{name:v.name,timer:setTimeout(()=>{typingPeers.delete(v.id);renderTyping()},3500)});
+  renderTyping();
+});
+let noticeAudio;
+function unlockNoticeAudio(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;noticeAudio ||= new Audio();noticeAudio.resume().catch(()=>{});}catch{}}
+document.addEventListener('pointerdown',unlockNoticeAudio,{once:true});
+function showPauseNotice(text){
+  const n=$('pauseNotice');n.textContent=text;n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},5000);
+  try{if(noticeAudio?.state==='running'){const o=noticeAudio.createOscillator(),g=noticeAudio.createGain(),t=noticeAudio.currentTime;o.frequency.value=660;g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(noticeAudio.destination);o.start(t);o.stop(t+.23);}}catch{}
+}
+function updatePauseButton(){const b=$('askPause');b.hidden=!inRoom||isHost||!mediaId||roomPeople<2||!guestPlayback?.playing;b.disabled=pausePending;}
+$('askPause').onclick=async()=>{if(pausePending)return;pausePending=true;updatePauseButton();try{const r=await request('pause-request',{chatId,mediaId});if(!r.ok)toast(r.error||'Запрос не отправлен');}finally{pausePending=false;updatePauseButton();}};
+socket.on('room-chat-event',v=>{
+  if(!inRoom||v.room!==room||v.chatId!==chatId||eventIds.has(v.id))return;
+  eventIds.add(v.id);if(eventIds.size>250)eventIds.delete(eventIds.values().next().value);
+  roomEvents.push(v);if(roomEvents.length>100)roomEvents.shift();appendRoomEvent(v);const events=$('messages').querySelectorAll('.room-chat-event');if(events.length>100)events[0].remove();
+  if(v.kind==='pause'&&isHost)showPauseNotice(v.text);
+});
+function appendRoomEvent(v){const list=$('messages');list.querySelector('.empty')?.remove();list.append(RC.el('div',v.text,'room-chat-event'));list.scrollTop=list.scrollHeight;}
 function messageBubble(msg){
   const bubble=RC.el('div',null,'bubble');
   // Construct links as DOM nodes so message text never becomes markup.
@@ -1026,18 +1068,23 @@ function messageBubble(msg){
       event.preventDefault();showReactions(bubble,msg);
     }
   });
+  let start=null,swiped=false;
+  bubble.addEventListener('touchstart',e=>{start=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;swiped=false},{passive:true});
+  bubble.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0];if(Math.abs(t.clientX-start.x)>55&&Math.abs(t.clientY-start.y)<30){swiped=true;selectReply(msg)}start=null},{passive:true});
+  bubble.addEventListener('click',e=>{if(swiped){e.stopImmediatePropagation();swiped=false}},true);
   return bubble;
 }
-function appendMessage(msg){const list=$('messages');list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg),bubble,reactionRow,time);row.append(content);list.append(row);list.scrollTop=list.scrollHeight}
+function appendMessage(msg){const list=$('messages');list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg));if(msg.reply){const quote=RC.button('↳ '+msg.reply.name+': '+msg.reply.text,()=>{const target=[...list.children].find(n=>n.dataset.messageId===msg.reply.id);if(target)target.scrollIntoView({block:'center'});else toast('Исходное сообщение вне истории чата')});quote.classList.add('room-reply');content.append(quote);}content.append(bubble,reactionRow,time);row.append(content);list.append(row);list.scrollTop=list.scrollHeight}
 function renderAllMessages(){
   hideReactions();
   const list=$('messages');
   list.replaceChildren();
-  for(const msg of messages)appendMessage(msg);
-  if(!messages.length)list.append(RC.el('div','Чат очищается после завершения сеанса или смены видео.','empty'));
+  for(const item of [...messages,...roomEvents].sort((a,b)=>a.at-b.at)){if(item.kind)appendRoomEvent(item);else appendMessage(item);}
+  if(!messages.length&&!roomEvents.length)list.append(RC.el('div','Чат очищается после завершения сеанса или смены видео.','empty'));
 }
 
 function resetChat(nextId=null) {
+  stopTyping();clearTyping();selectReply(null);eventIds.clear();roomEvents.length=0;clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
   chatId=nextId;
   messages=[];
   chatAttempt=sendingChat=null;
@@ -1051,8 +1098,8 @@ $('chatForm').onsubmit = async event => {
   const text = input.value.trim();
   if (!text || sendingChat) return;
   if (!inRoom || !socket.connected || !chatId) return toast('Дождись подключения чата');
-  if (!chatAttempt || chatAttempt.chatId !== chatId || chatAttempt.text !== text) {
-    chatAttempt = {room, chatId, text, id: randomKey()};
+  if (!chatAttempt || chatAttempt.chatId !== chatId || chatAttempt.text !== text || chatAttempt.replyTo !== (replyTarget?.id||null)) {
+    chatAttempt = {room, chatId, text, replyTo:replyTarget?.id||null,id: randomKey()};
   }
   const attempt = chatAttempt;
   sendingChat = attempt;
@@ -1062,7 +1109,7 @@ $('chatForm').onsubmit = async event => {
   sendingChat = null;
   updateHost();
   if (result.ok) {
-    if (input.value.trim() === text) input.value = '';
+    if (input.value.trim() === text) {input.value = '';stopTyping();if((replyTarget?.id||null)===attempt.replyTo)selectReply(null);}
     if (chatAttempt === attempt) chatAttempt = null;
   } else {
     toast(result.error || 'Сообщение осталось в поле. Отправь ещё раз.');
@@ -1075,7 +1122,7 @@ socket.on('chat', message => {
   appendMessage(message);
   if (messages.length > 250) {
     messages.shift();
-    $('messages').firstElementChild?.remove();
+    $('messages').querySelector('.msg')?.remove();
   }
 });
 
@@ -1105,6 +1152,7 @@ function applyRoomState(state, joinedNow = false) {
   if (!inRoom || state?.room !== room) return;
   if(chatId!==state.chatId)resetChat(state.chatId);
   const users = state.users || [];
+  roomPeople=users.length;
   const me = users.find(user => user.id === selfPublicId);
   isHost = !!me?.isHost;
   badge = me?.badge || '🎀';
@@ -1126,6 +1174,7 @@ function applyRoomState(state, joinedNow = false) {
     renderAllMessages();
   }
   if (media && (changed || joinedNow || (!isHost && state.version > syncVersion))) applySync(state);
+  updatePauseButton();
   if (currentCinemaPoll?.id !== state.poll?.id) pollDraft = null;
   currentCinemaPoll = state.poll || null;
   renderCinemaPoll();
@@ -1134,11 +1183,11 @@ function applyRoomState(state, joinedNow = false) {
 
 socket.on('room-state', state => applyRoomState(state));
 socket.on('sync', snapshot => {
-  if (!isHost) applySync(snapshot);
+  if (!isHost) {applySync(snapshot);updatePauseButton();}
 });
 socket.on('connect',()=>{reconnect.connected();enterRoom();});
 socket.on('disconnect',reason=>{
-  inRoom=false;
+  inRoom=false;stopTyping();clearTyping();clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
   hideReactions();
   clearPlaybackAttempt();
   joinFlight=0;clearEntryNotice();
