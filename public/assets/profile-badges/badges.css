@@ -1,3 +1,23 @@
 .rc-profile-badge{width:1.15em;height:1.15em;object-fit:contain;display:inline-block;vertical-align:middle;flex:none;margin-inline: .2em;filter:drop-shadow(0 0 3px #a82d4855)}
 .rc-badge-settings{min-width:0;display:grid;gap:12px}.rc-badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:8px}.rc-badge-grid button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 4px;white-space:normal;overflow-wrap:anywhere;font-size:12px;min-height:84px}.rc-badge-grid .rc-profile-badge{width:38px;height:38px}.rc-badge-grid button[aria-pressed=true]{outline:2px solid #e86a80;outline-offset:-2px}
 .rc-appearance-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.rc-appearance-tabs button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}.rc-theme-pane[hidden],.rc-badge-settings[hidden]{display:none!important}.rc-badge-preview{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid currentColor;border-radius:16px;background:rgba(0,0,0,.2);min-width:0}.rc-badge-preview .social-avatar{flex:none;width:64px;height:64px}.rc-badge-preview-info{min-width:0;display:grid;gap:5px}.rc-badge-preview-name{font-size:clamp(18px,5vw,25px);overflow-wrap:anywhere}.rc-badge-preview-name .rc-profile-badge{width:1.6em;height:1.6em}.rc-badge-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.rc-badge-grid button{font-size:clamp(9px,2.7vw,12px);min-height:84px;padding:6px 2px}.rc-badge-grid .rc-profile-badge{width:min(100%,64px);height:auto;aspect-ratio:1}.rc-badge-save{width:100%;min-height:44px}.rc-badge-settings h3,.rc-badge-settings p{margin:0}.rc-badge-settings button{touch-action:manipulation}@media(max-width:350px){.rc-badge-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Mobile badge labels and appearance dialog close button */
+#socialDialog:has(.profile-theme-picker) .dialog-close {
+  top: 5px; right: 12px; width: 44px; min-width: 44px; min-height: 44px;
+  padding: 0; z-index: 2;
+}
+#socialDialog:has(.profile-theme-picker) .rc-appearance-tabs { margin-top: 9px; }
+#socialDialog .rc-badge-grid { grid-auto-rows: 1fr; }
+#socialDialog .rc-badge-grid button {
+  display: flex; flex-direction: column; justify-content: flex-start;
+  align-items: center; gap: 5px; padding: 7px 2px;
+  font-size: 11px; line-height: 1.25; letter-spacing: -0.2px;
+  white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none;
+  min-height: 100px;
+}
+#socialDialog .rc-badge-grid .rc-profile-badge { width: min(100%, 52px); height: auto; aspect-ratio: 1; flex: none; }
+@media (max-width: 440px) {
+  #socialDialog .rc-badge-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #socialDialog .rc-badge-grid button { font-size: 11px; }
+}
