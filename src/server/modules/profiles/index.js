@@ -1,3 +1,4 @@
+import {badgeKeys,canChooseBadge,visibleBadge} from './badges.js';
 import {query} from '../../db/pool.js';
 import {defaultPrivacy,requireUser,publicUser} from '../auth/index.js';
 import {catalogSearchAvailable,withHistoryCovers} from '../covers/index.js';
@@ -122,7 +123,7 @@ async function sharedHistoryRows(a,b,limit=50) {
 
 async function profileInfo(id) {
   const {rows:[row]}=await query(`SELECT u.id,u.login,u.nickname,u.role,u.avatar_key,u.bio,u.created_at,
-    u.friend_code,u.profile_theme,p.settings FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1`,[id]);
+    u.friend_code,u.profile_theme,u.profile_badge,u.profile_badges_enabled,p.settings FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1`,[id]);
   ensure(row,404,'Профиль не найден.');
   return {row,privacy:{...defaultPrivacy,...row.settings}};
 }
@@ -140,6 +141,13 @@ async function friendsList(id, mutualWith=null) {
 
 export function mountProfiles(app,io) {
   const online=id=>io.sockets.adapter.rooms.get('user:'+id)?.size>0;
+  app.patch('/api/profile/badge',requireUser(async (req,res)=>{
+    const badge=req.body?.badge;
+    ensure(badge===null||badgeKeys.includes(badge),400,'Недопустимый значок.');
+    const {rows}=await query(`UPDATE users SET profile_badge=$2 WHERE id=$1 AND role<>'creator' AND ($2::text IS NULL OR profile_badges_enabled=true) RETURNING profile_badge`,[req.user.id,badge]);
+    ensure(rows.length,403,'Коллекция недоступна.');
+    res.json({badge:rows[0].profile_badge});
+  }));
   app.get('/api/profiles/:id',requireUser(async (req,res)=>{
     const id=req.params.id;
     ensure(uuid(id),404,'Профиль не найден.');
@@ -153,6 +161,7 @@ export function mountProfiles(app,io) {
       ensure(uuid(friend) && (await relationship(id,friend))?.status==='accepted',404,'Друг не найден.');
     }
     const identity=person(row);
+    identity.badge=visibleBadge(row);
     const crown=profileCrown(row);
     if(crown) identity.crown=crown;
     const presence=self || privacy.presence===true ? {online:online(id),lastSeenAt:(await query('SELECT max(last_seen_at) AS last_seen_at FROM auth_sessions WHERE user_id=$1',[id])).rows[0].last_seen_at} : {};
@@ -205,7 +214,7 @@ export function mountProfiles(app,io) {
       canSeeFriends,...(canSeeFriends?{friendCount:Number(friends.count)}:{}),personal,personalHidden,shared,sharedTotal,
       historyHidden:!canSeeHistory,history,mutualFriends
     };
-    if(self){result.privacy=privacy;result.friendCode=row.friend_code;result.themeKey=themePreference(row.profile_theme).themeKey}
+    if(self){result.badges={enabled:canChooseBadge(row),selected:row.profile_badge,creator:row.role==='creator'};result.privacy=privacy;result.friendCode=row.friend_code;result.themeKey=themePreference(row.profile_theme).themeKey}
     if(self){result.coverEditor={searchAvailable:catalogSearchAvailable()};result.ratingSummary=ratingSummary;}
     res.json(result);
   }));
