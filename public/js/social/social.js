@@ -855,37 +855,54 @@
     if(visit.toDateString()===yesterday.toDateString()) return 'Последний визит: вчера в '+time;
     return 'Последний визит: '+visit.toLocaleDateString('ru-RU',{day:'numeric',month:'long',...(visit.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})});
   }
-  function achievementSection(data) {
+  let achievementAutoOpened=false;
+  let achievementRequest=0;
+  async function openAchievements() {
+    if(!viewer || !displayedProfile?.self || displayedProfile.preview)return;
+    const request=++achievementRequest, owner=viewer.id, generation=accountGeneration;
+    const root=el('div',null,'achievement-gallery');
+    const status=el('p','Загружаем коллекцию…','muted');
+    status.setAttribute('role','status');root.append(status);
+    showModal('Достижения',root);
+    const active=()=>request===achievementRequest && viewer?.id===owner && accountGeneration===generation && modal.open && detail.contains(root);
+    let cards, unavailable=false;
+    try {
+      const result=await api('/api/profile/achievements',{method:'POST',body:{}});
+      if(!Array.isArray(result.cards)||result.cards.length!==30)throw new Error('Неполный ответ сервера');
+      cards=result.cards;
+    } catch(error) {
+      if(!active())return;
+      if(error.status===401){status.textContent='Войди в аккаунт повторно.';return;}
+      unavailable=true;
+      status.textContent='Прогресс временно недоступен. Загружаем изображения…';
+      try { const result=await api('/assets/achievements/catalog.json'); if(!Array.isArray(result)||result.length!==30)throw new Error(); cards=result; }
+      catch { if(active()){status.textContent='Не удалось загрузить коллекцию.';root.append(button('Повторить',openAchievements));}return; }
+    }
+    if(!active())return;
+    const grid=el('div',null,'achievement-grid');
+    status.textContent=unavailable?'Карточки доступны, но сервер не вернул личный прогресс.':`Получено ${cards.filter(c=>c.earnedAt).length} из ${cards.length}`;
+    if(unavailable)root.append(button('Повторить загрузку прогресса',openAchievements));
+    const format=(c,n)=>c.metric==='seconds'||c.metric==='pairSeconds'?`${Number((n/3600).toFixed(2))} ч`:String(n);
+    const draw=()=>showModal('Достижения',root);
+    for(const c of cards){
+      const tile=button('',()=>{
+        const info=el('div',null,'achievement-info');
+        const art=tile.querySelector('img').cloneNode();
+        if(!unavailable&&!c.earnedAt)art.classList.add('achievement-locked-art');
+        info.append(art,el('h3',c.name),el('p',`Условие: ${format(c,c.target)} ${c.metric.toLowerCase().includes('seconds')?'просмотра':c.unit}`));
+        info.append(el('p',unavailable?'Статус получения неизвестен':c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`));
+        info.append(button('К коллекции',draw));showModal(c.name,info);
+      });
+      tile.className='achievement-tile'+(!unavailable&&!c.earnedAt?' is-locked':'');
+      tile.setAttribute('aria-label',c.name+(unavailable?' — статус неизвестен':c.earnedAt?' — получено':' — закрыто'));
+      const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='lazy';img.decoding='async';
+      tile.append(img);if(!c.earnedAt)tile.append(el('span',unavailable?'Статус неизвестен':'Закрыто','achievement-lock'));grid.append(tile);
+    }
+    root.append(grid);
+  }
+  function achievementSection() {
     const section=el('section',null,'profile-section achievement-section');
-    const open=button('Открыть коллекцию',async()=>{
-      open.disabled=true;
-      try {
-        const {cards}=await api('/api/profile/achievements',{method:'POST',body:{}});
-        if(displayedProfile!==data||!viewer)return;
-        const root=el('div',null,'achievement-gallery');
-        const grid=el('div',null,'achievement-grid');
-        const summary=el('p',`Получено ${cards.filter(c=>c.earnedAt).length} из ${cards.length}`,'muted');
-        const format=(c,n)=>c.metric==='seconds'||c.metric==='pairSeconds'?`${Number((n/3600).toFixed(2))} ч`:String(n);
-        const draw=()=>showModal('Достижения',root);
-        for(const c of cards){
-          const tile=button('',()=>{
-            const info=el('div',null,'achievement-info');
-            const art=tile.querySelector('img').cloneNode();
-            if(!c.earnedAt)art.classList.add('achievement-locked-art');
-            info.append(art,el('h3',c.name),el('p',`Условие: ${format(c,c.target)} ${c.metric.toLowerCase().includes('seconds')?'просмотра':c.unit}`));
-            info.append(el('p',c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):c.progress===null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`));
-            info.append(button('К коллекции',draw));showModal(c.name,info);
-          });
-          tile.className='achievement-tile'+(c.earnedAt?'':' is-locked');
-          tile.setAttribute('aria-label',c.name+(c.earnedAt?' — получено':' — закрыто'));
-          const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='lazy';img.decoding='async';
-          tile.append(img);if(!c.earnedAt)tile.append(el('span','Закрыто','achievement-lock'));grid.append(tile);
-        }
-        root.append(summary,grid);draw();
-      }catch(error){if(displayedProfile===data)showModal('Достижения',empty(error.message||'Коллекция недоступна.'));}
-      finally{open.disabled=false;}
-    });
-    section.append(profileHeading('Достижения'),open);return section;
+    section.append(profileHeading('Достижения'),button('Открыть коллекцию',openAchievements));return section;
   }
 
   async function renderProfile(historyView=null) {
@@ -1074,6 +1091,10 @@
     }
     document.body.classList.add('profile-page');
     main.replaceChildren(profile);
+    if(options.get('achievements')==='1'&&data.self&&!data.preview&&!achievementAutoOpened){
+      achievementAutoOpened=true;
+      openAchievements();
+    }
     if(options.get('edit')==='1'&&data.self&&!modal.open) settings(data);
   }
 
@@ -1456,7 +1477,7 @@
     const old=socket;socket=null;old?.disconnect();
     disposeMessageView?.();disposeMessageView=null;
     directRefresh=refreshDialogList=friendRefresh=null;
-    displayedProfile=null;viewer=user;
+    displayedProfile=null;viewer=user;achievementAutoOpened=false;
     main.replaceChildren(empty('Загружаем…'));
     const onProfile=segment[0]==='profile';
     const current=io({autoConnect:false,auth:{accountId:user.id,...(onProfile?{historyProfile:segment[1]||user.id}:{})}});
