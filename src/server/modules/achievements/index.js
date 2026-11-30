@@ -4,6 +4,8 @@ import {catalog} from './catalog.js';
 export function mountAchievements(app){
  app.post('/api/profile/achievements',requireUser(async(req,res)=>{
   const id=req.user.id;
+  const claim=req.body?.claimId;
+  if(claim!==undefined&&(!Number.isInteger(claim)||claim<1||claim>30))return res.status(400).json({error:"Некорректное достижение"});
   let cards;
   try { cards=await transaction(async db=>{
    await db.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[id]);
@@ -17,18 +19,17 @@ export function mountAchievements(app){
     (SELECT count(*) FROM film_ratings WHERE user_id=$1 AND score IS NOT NULL) AS ratings,
     (SELECT count(*) FROM friendships WHERE $1 IN (user_a_id,user_b_id) AND status='accepted') AS friends`,[id]);
    const {rows:[schema]}=await db.query("SELECT to_regclass('user_achievements') IS NOT NULL AS available");
-   if(!schema.available){
-    const qualifies=c=>c.metric!=='all'&&c.metric!=='roulette'&&Number(m[c.metric])>=c.target;
-    const count=catalog.slice(0,29).filter(qualifies).length;
-    return catalog.map(c=>({...c,progress:c.metric==='roulette'?null:c.metric==='all'?count:Math.min(c.target,Number(m[c.metric])),earned:c.metric==='all'?count===29:qualifies(c),earnedAt:null}));
-   }
+   if(!schema.available)throw new Error('Achievement migration required');
    const read=async()=>new Map((await db.query('SELECT achievement_id,earned_at FROM user_achievements WHERE user_id=$1',[id])).rows.map(r=>[r.achievement_id,r.earned_at]));
    let earned=await read();
-   const eligible=catalog.filter(c=>c.metric!=='all'&&c.metric!=='roulette'&&Number(m[c.metric])>=c.target&&!earned.has(c.id)).map(c=>c.id);
-   if(eligible.length)await db.query('INSERT INTO user_achievements(user_id,achievement_id) SELECT $1,unnest($2::smallint[]) ON CONFLICT DO NOTHING',[id,eligible]);
-   earned=await read();
-   if(catalog.slice(0,29).every(c=>earned.has(c.id))){await db.query('INSERT INTO user_achievements(user_id,achievement_id) VALUES($1,30) ON CONFLICT DO NOTHING',[id]);earned=await read();}
-   return catalog.map(c=>({...c,progress:c.metric==='roulette'?null:c.metric==='all'?catalog.slice(0,29).filter(x=>earned.has(x.id)).length:Math.min(c.target,Number(m[c.metric])),earned:earned.has(c.id),earnedAt:earned.get(c.id)||null}));
+   const progress=c=>c.metric==='roulette'?null:c.metric==='all'?catalog.slice(0,29).filter(x=>earned.has(x.id)).length:Math.min(c.target,Number(m[c.metric]));
+   const eligible=c=>progress(c)!==null&&progress(c)>=c.target;
+   if(claim!==undefined&&!earned.has(claim)){
+    const card=catalog.find(c=>c.id===claim);
+    if(card&&eligible(card))await db.query('INSERT INTO user_achievements(user_id,achievement_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[id,claim]);
+    earned=await read();
+   }
+   return catalog.map(c=>({...c,progress:progress(c),available:!earned.has(c.id)&&eligible(c),earned:earned.has(c.id),earnedAt:earned.get(c.id)||null}));
   });
   } catch (error) {
    console.warn('Achievements error:', error.code || error.name);
