@@ -4,7 +4,8 @@ import {catalog} from './catalog.js';
 export function mountAchievements(app){
  app.post('/api/profile/achievements',requireUser(async(req,res)=>{
   const id=req.user.id;
-  const cards=await transaction(async db=>{
+  let cards;
+  try { cards=await transaction(async db=>{
    await db.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[id]);
    const {rows:[m]}=await db.query(`SELECT
     (SELECT count(DISTINCT w.movie_id) FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id WHERE p.user_id=$1 AND p.credited_seconds>0) AS films,
@@ -23,6 +24,10 @@ export function mountAchievements(app){
    if(catalog.slice(0,29).every(c=>earned.has(c.id))){await db.query('INSERT INTO user_achievements(user_id,achievement_id) VALUES($1,30) ON CONFLICT DO NOTHING',[id]);earned=await read();}
    return catalog.map(c=>({...c,progress:c.metric==='roulette'?null:c.metric==='all'?catalog.slice(0,29).filter(x=>earned.has(x.id)).length:Math.min(c.target,Number(m[c.metric])),earnedAt:earned.get(c.id)||null}));
   });
+  } catch (error) {
+   console.warn('Achievements error:', error.code || error.name);
+   return res.status(503).json({error: 'Коллекция временно недоступна.'});
+  }
   res.json({cards});
  }));
 }
