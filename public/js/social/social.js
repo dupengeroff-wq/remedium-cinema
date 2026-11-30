@@ -892,16 +892,21 @@
     let claiming=false;
     function revealReward(c,img){
       const overlay=el('dialog',null,'achievement-reward');
-      overlay.setAttribute('aria-label','Достижение получено');
+      overlay.setAttribute('aria-label','Получение достижения');
       const scene=el('div',null,'achievement-reward-scene');
       const ring=el('div',null,'achievement-reward-ring');
       const particles=el('div',null,'achievement-reward-particles');
       for(let i=0;i<28;i++){const spark=el('i');const a=i*2.39996;const r=90+i%7*18;spark.style.setProperty('--x',Math.cos(a)*r+'px');spark.style.setProperty('--y',Math.sin(a)*r+'px');spark.style.setProperty('--delay',i%5*35+'ms');particles.append(spark);}
       const picture=el('div',null,'achievement-reward-picture');const copy=img.cloneNode(true);picture.append(copy,el('span',null,'achievement-reward-shine'));
-      const next=button('Продолжить',()=>overlay.close());
-      scene.append(ring,particles,el('h2','Достижение получено','achievement-reward-title'),picture,el('strong',c.name,'achievement-reward-name'),el('p','Добавлено в твою коллекцию','achievement-reward-name'),next);
+      const title=el('h2','Получение достижения…','achievement-reward-title');
+      const message=el('p','Сохраняем в коллекцию…','achievement-reward-name');
+      const next=button('Продолжить',()=>overlay.close());next.disabled=true;
+      scene.append(ring,particles,title,picture,el('strong',c.name,'achievement-reward-name'),message,next);
       overlay.append(scene);document.body.append(overlay);
-      return new Promise(resolve=>{overlay.addEventListener('close',()=>{overlay.remove();resolve();},{once:true});overlay.showModal();});
+      overlay.addEventListener('cancel',e=>e.preventDefault());
+      overlay.addEventListener('close',()=>overlay.remove(),{once:true});
+      overlay.showModal();
+      return {success(){title.textContent='Достижение получено';message.textContent='Добавлено в твою коллекцию';next.disabled=false;},failure(error){title.textContent='Не удалось сохранить';message.textContent=error;next.disabled=false;}};
     }
     for(const c of cards){
       const tile=document.createElement('button');
@@ -916,17 +921,18 @@
       const claim=async()=>{
         if(unavailable||!c.available||c.earned||c.earnedAt||claiming)return;
         claiming=true;tile.disabled=true;dot.hidden=true;
+        let reward;
         try{
+          reward=revealReward(c,img);
           const result=await api('/api/profile/achievements',{method:'POST',body:{claimId:Number(c.id)}});
-          if(!active())return;
           const received=result.cards?.find(x=>Number(x.id)===Number(c.id));
-          if(!received?.earned)throw new Error('Не удалось сохранить достижение.');
+          if(!received?.earned&&!received?.earnedAt)throw new Error('Сервер не подтвердил получение достижения.');
           Object.assign(c,received);tile.classList.remove('is-available','is-locked');dot.remove();tile.setAttribute('aria-label',c.name+' — показать или скрыть условия');state.textContent='✓ Получено';state.classList.add('is-earned');
-          backStatus.textContent='Получено';tile.classList.add('is-claiming');
-          status.textContent=`Достижение получено! ${result.cards.filter(x=>x.earned).length} из ${result.cards.length}`;
-          await revealReward(c,img);
-          if(active())await openAchievements();
-        }catch(error){if(active())status.textContent=error.message||'Не удалось получить достижение.';}finally{claiming=false;tile.disabled=false;if(!c.earned&&!c.earnedAt)dot.hidden=false;}
+          backStatus.textContent='Получено';
+          status.textContent=`Получено ${result.cards.filter(x=>x.earned||x.earnedAt).length} из ${result.cards.length}`;
+          reward.success();
+        }catch(error){const message=error.message||'Не удалось получить достижение.';reward?.failure(message);if(active()){state.textContent=message;state.setAttribute('role','alert');}}finally{claiming=false;tile.disabled=false;if(!c.earned&&!c.earnedAt)dot.hidden=false;}
+
       };
       const earned=!unavailable&&Boolean(c.earned||c.earnedAt);
       tile.className='achievement-tile'+(!earned&&!c.available?' is-locked':'')+(c.available&&!unavailable?' is-available':'');
