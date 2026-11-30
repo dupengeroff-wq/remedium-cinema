@@ -253,7 +253,19 @@
     const qualityToggle=el('input');qualityToggle.type='checkbox';qualityToggle.checked=CinemaAppearance.quality()==='light';
     qualityToggle.onchange=()=>CinemaAppearance.setGlassQuality(qualityToggle.checked?'light':'full');
     qualityLabel.append(qualityToggle);
-    picker.append(el('p','Выберите тему для своего профиля','profile-theme-description'),grid,status,qualityLabel);
+    const tabs=el('div',null,'rc-appearance-tabs');
+    const themes=el('div',null,'rc-theme-pane');
+    themes.append(el('p','Выберите тему для своего профиля','profile-theme-description'),grid,status,qualityLabel);
+    const badges=badgeSettings(data);
+    const themeTab=button('Темы',()=>switchTab(false));
+    const badgeTab=button('Значки',()=>switchTab(true));
+    function switchTab(showBadges){
+      if(saving)return;
+      themes.hidden=showBadges;badges.hidden=!showBadges;
+      themeTab.setAttribute('aria-pressed',String(!showBadges));
+      badgeTab.setAttribute('aria-pressed',String(showBadges));
+    }
+    tabs.append(themeTab,badgeTab);picker.append(tabs,themes,badges);
     let saving=false;
     const choices=Object.entries(profileThemes).map(([theme,label])=>{
       const chosen=theme===(data.theme||'none');
@@ -309,7 +321,8 @@
       choices[Math.max(0,Math.min(choices.length-1,target))].focus();
     });
     grid.append(...choices);
-    showModal('Выбор темы профиля',picker);
+    switchTab(false);
+    showModal('Оформление профиля',picker);
     const selected=choices.find(choice=>choice.getAttribute('aria-pressed')==='true');
     if(selected){
       grid.scrollLeft=selected.offsetLeft-(grid.clientWidth-selected.offsetWidth)/2;
@@ -889,6 +902,7 @@
       crown.append(icon(person.crown));
       name.append(crown);
     }
+    const specialBadge=badgeImage(person.badge);if(specialBadge)name.append(specialBadge);
     const heart=el('span',null,'profile-name-heart');
     heart.setAttribute('aria-hidden','true');
     heart.append(icon('heart'));
@@ -1129,6 +1143,51 @@
     return box;
   }
 
+  const badgeCatalog=Object.freeze({"crown": "Премиум", "infinity": "Верный зритель", "film": "Киноман", "star": "Исследователь", "hourglass": "Ценитель времени", "rings": "Партнёр", "heart": "Романтик", "lotus": "Эстет", "moon": "Ночной зритель", "feather": "Коллекционер", "planet": "Космонавт", "flame": "Легенда", "creator": "Создатель"});
+  function badgeImage(key) {
+    if(!Object.hasOwn(badgeCatalog,key))return null;
+    const img=el('img',null,'rc-profile-badge');img.src='/assets/profile-badges/'+key+(key==='creator'?'.svg':'.png');img.alt=badgeCatalog[key];img.title=badgeCatalog[key];return img;
+  }
+  function badgeSettings(data) {
+    const box=el('section',null,'rc-badge-settings');
+    const person=data.person;
+    let selected=data.badges?.selected??null;
+    const creator=!!data.badges?.creator, enabled=!!data.badges?.enabled;
+    const preview=el('div',null,'rc-badge-preview');
+    const info=el('div',null,'rc-badge-preview-info');
+    const name=el('strong',person.nickname,'rc-badge-preview-name');
+    info.append(name,el('span','@'+person.login,'muted'));
+    preview.append(avatar(person,true),info);
+    const grid=el('div',null,'rc-badge-grid');
+    const status=el('p',null,'form-status');status.setAttribute('role','status');
+    const controls=[];
+    const save=button('Сохранить',async()=>{
+      save.disabled=true;controls.forEach(b=>b.disabled=true);status.textContent='Сохраняем…';
+      try {
+        await api('/api/profile/badge',{method:'PATCH',body:{badge:selected}});
+        if(displayedProfile===data&&viewer?.id===person.id){
+          if(box.isConnected&&modal.open)modal.close();
+          await renderProfile();
+        }
+      }catch(error){status.textContent=error.message;controls.forEach(b=>b.disabled=!enabled);save.disabled=false;}
+    });
+    save.classList.add('rc-badge-save');
+    function update(){
+      name.replaceChildren(document.createTextNode(person.nickname));
+      const img=badgeImage(creator?'creator':selected);if(img)name.append(img);
+      controls.forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.badge||null)===selected)));
+      save.disabled=!enabled||creator||selected===(data.badges?.selected??null);
+    }
+    box.append(el('p','Предпросмотр профиля','muted'),preview,el('h3','Выбор значка'));
+    if(creator){box.append(el('p','Эксклюзивный значок создателя'));update();return box;}
+    if(!enabled)box.append(el('p','Коллекция доступна с Premium.','muted'));
+    for(const key of Object.keys(badgeCatalog).filter(k=>k!=='creator')){
+      const b=button(badgeCatalog[key],()=>{selected=key;update()});
+      b.dataset.badge=key;b.prepend(badgeImage(key));b.disabled=!enabled;controls.push(b);grid.append(b);
+    }
+    const hide=button('Без значка',()=>{selected=null;update()});hide.dataset.badge='';hide.disabled=!enabled;controls.push(hide);
+    box.append(grid,hide,status,save);update();return box;
+  }
   function settings(data) {
     const root=el('div',null,'profile-settings');
     const redraw=async()=>{await renderProfile();modal.close()};
