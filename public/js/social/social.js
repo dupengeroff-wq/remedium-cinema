@@ -890,14 +890,29 @@
       return ({films:()=>`Посмотреть ${count(['фильм','фильма','фильмов'])}.`,seconds:()=>`Накопить ${time} просмотра.`,shared:()=>`Провести ${count(['совместный сеанс','совместных сеанса','совместных сеансов'])}.`,roulette:()=>`Посмотреть ${count(['фильм','фильма','фильмов'])} из кинорулетки.`,ratings:()=>`Оценить ${count(['фильм','фильма','фильмов'])}.`,friends:()=>`Добавить ${count(['друга','друзей','друзей'])}.`,night:()=>`Провести ${count(['ночной сеанс','ночных сеанса','ночных сеансов'])}.`,pairSeconds:()=>`Накопить ${time} просмотра с одним другом.`,days:()=>`Смотреть фильмы в течение ${n} разных дней.`,all:()=>`Получить все ${n} остальных достижений.`}[c.metric]||(()=>`Цель: ${n}`))();
     };
     for(const c of cards){
-      const tile=button('',()=>{
+      const tile=button('',async()=>{
+        if(!unavailable&&c.available&&!c.earned){
+          if(tile.disabled)return;
+          tile.disabled=true;
+          try{
+            const result=await api('/api/profile/achievements',{method:'POST',body:{claimId:c.id}});
+            if(!active())return;
+            const received=result.cards?.find(x=>x.id===c.id);
+            if(!received?.earned)throw new Error('Not earned');
+            Object.assign(c,received);tile.classList.remove('is-available','is-locked');dot.remove();state.textContent='✓ Получено';state.classList.add('is-earned');
+            backStatus.textContent='Получено';tile.classList.add('is-claiming');
+            status.textContent=`Получено ${result.cards.filter(x=>x.earned).length} из ${result.cards.length}`;
+            if(result.cards.some(x=>x.available&&!cards.find(y=>y.id===x.id)?.available))setTimeout(()=>{if(active())openAchievements();},1000);
+          }catch{if(active())status.textContent='Не удалось получить достижение. Нажми ещё раз.';}finally{tile.disabled=false;}
+          return;
+        }
         const flipped=tile.classList.toggle('is-flipped');
         tile.setAttribute('aria-pressed',String(flipped));
         front.setAttribute('aria-hidden',String(flipped));
         back.setAttribute('aria-hidden',String(!flipped));
       });
       const earned=!unavailable&&Boolean(c.earned||c.earnedAt);
-      tile.className='achievement-tile'+(!earned?' is-locked':'');
+      tile.className='achievement-tile'+(!earned&&!c.available?' is-locked':'')+(c.available&&!unavailable?' is-available':'');
       tile.setAttribute('aria-label',c.name+' — показать или скрыть условия');
       tile.setAttribute('aria-pressed','false');
       const inner=el('span',null,'achievement-flip');
@@ -907,8 +922,8 @@
       const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='lazy';img.decoding='async';
       front.append(img);
       
-      back.append(el('strong',c.name),el('span',condition(c)),el('span',unavailable?'Прогресс недоступен':earned?(c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):'Получено по статистике'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`),el('span','Нажми, чтобы перевернуть','achievement-hint'));
-      inner.append(front,back);tile.append(inner);const item=el('div',null,'achievement-item');item.append(el('span',earned?'✓ Получено':unavailable?'Статус неизвестен':'🔒 Не получено','achievement-state'+(earned?' is-earned':'')),tile);grid.append(item);
+      const backStatus=el('span',unavailable?'Прогресс недоступен':earned?(c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):'Получено по статистике'):c.progress==null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`);back.append(el('strong',c.name),el('span',condition(c)),backStatus,el('span','Нажми, чтобы перевернуть','achievement-hint'));
+      inner.append(front,back);tile.append(inner);const item=el('div',null,'achievement-item');const state=el('span',earned?'✓ Получено':unavailable?'Статус неизвестен':c.available?'Можно забрать':'🔒 Не получено','achievement-state'+(earned?' is-earned':''));const dot=el('span',null,'achievement-claim-dot');if(c.available&&!unavailable){tile.append(dot);tile.setAttribute('aria-label',c.name+' — забрать достижение');}item.append(state,tile);grid.append(item);
     }
     root.append(grid);
   }
