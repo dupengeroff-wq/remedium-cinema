@@ -125,3 +125,12 @@ html .cinema-page #cinemaChat .chat-status{flex-wrap:nowrap;gap:4px}
 
 /* Compact pause request button. */
 html #cinemaChat .chat-status #askPause:not([hidden]){box-sizing:border-box;flex:0 0 34px;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;border:1px solid rgba(255,255,255,.19)!important;border-radius:9px;background:rgba(255,255,255,.055)!important;color:#f5f5f5!important;box-shadow:none!important;text-shadow:none!important;font-size:16px;padding:0}
+
+/* Freeze document position only while the mobile cinema composer is focused. */
+html.cinema-chat-locked {overflow:hidden!important;overscroll-behavior:none;scroll-behavior:auto!important}
+html.cinema-chat-locked body.cinema-page {position:fixed!important;top:var(--chat-page-offset)!important;left:0;right:0;width:100%;overflow:hidden!important;overflow-anchor:none}
+html.cinema-chat-locked .cinema-page #cinemaChat.chat:not([hidden]) {
+ position:fixed!important;top:var(--chat-anchor-top)!important;left:var(--chat-anchor-left)!important;right:auto!important;bottom:auto!important;
+ width:var(--chat-anchor-width)!important;height:var(--chat-anchor-height)!important;min-height:0!important;max-height:none!important;margin:0!important;z-index:25;
+}
+html.cinema-chat-locked #cinemaChat .messages {min-height:0;overflow-y:auto;overscroll-behavior:contain}
