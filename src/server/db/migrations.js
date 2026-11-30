@@ -13,7 +13,8 @@ export const migrationFiles = Object.freeze([
   '010_zero_two.sql',
   '011_default_profile_theme.sql',
   '012_film_ratings.sql',
-  '013_film_metadata_cache.sql'
+  '013_film_metadata_cache.sql',
+  '015_profile_badges.sql'
 ]);
 // HTTP startup/readiness must never apply DDL implicitly.
 export async function assertSchemaReady(getPool) {
