@@ -37,3 +37,8 @@ html body dialog.achievement-reward{position:fixed!important;inset:0!important;m
 @keyframes achievement-spark{0%{opacity:0;transform:scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
 @keyframes achievement-text{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.achievement-gallery,.achievement-tile>.achievement-claim-dot,.achievement-reward-scene *{animation:none!important}.achievement-reward-ring,.achievement-reward-particles,.achievement-reward-shine{display:none}}
+
+html body .achievement-reward[role="dialog"]{position:fixed!important;inset:0!important;z-index:2147483647!important;background:rgba(7,3,8,.94)!important;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);overflow:auto;display:block!important;transform:none!important;color:white;}
+.achievement-reward-scene{min-height:100vh;min-height:100dvh}.achievement-reward-picture{width:min(55vw,240px);width:min(55vw,240px,35dvh)}
+
+html body dialog.achievement-reward:not([open]){display:none!important} html body dialog.achievement-reward[open]{display:block!important;position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;transform:none!important;overflow:auto!important;} .achievement-reward-scene{min-height:100%;} .achievement-reward-scene>button:disabled{opacity:.5;pointer-events:none} .achievement-tile>.achievement-claim-dot{pointer-events:none!important} 
