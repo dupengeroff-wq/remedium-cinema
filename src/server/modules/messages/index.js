@@ -146,7 +146,7 @@ export function mountMessages(app,io) {
 
   app.get('/api/export',requireUser(async (req,res)=>{
     const id=req.user.id;
-    const {rows:[profile]}=await query(`SELECT u.id,u.login,u.nickname,u.friend_code,u.role,u.bio,u.avatar_key,u.created_at,p.settings
+    const {rows:[profile]}=await query(`SELECT u.id,u.public_id,u.login,u.nickname,u.friend_code,u.role,u.bio,u.avatar_key,u.created_at,p.settings
       FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1`,[id]);
     const {rows:friends}=await query('SELECT * FROM friendships WHERE user_a_id=$1 OR user_b_id=$1',[id]);
     const {rows:messages}=await query(`SELECT m.conversation_id,m.id,m.sender_id,m.body,m.created_at,m.deleted_at
