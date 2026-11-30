@@ -110,3 +110,15 @@ body.cinema-open .wrap,body.cinema-open .layout,body.cinema-open .stage{transfor
 #cinemaChat #roomTyping[hidden]{display:block!important;visibility:hidden}
 #cinemaChat #roomTyping{height:24px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:899px) and (orientation:landscape){html .cinema-page #cinemaChat.chat:not([hidden]){height:clamp(300px,64svh,680px)!important}}
+
+/* Stable room chat geometry, independent of the keyboard's visual viewport. */
+html .cinema-page #cinemaChat.chat:not([hidden]){height:480px!important;min-height:0!important;max-height:none!important;overflow:hidden;overflow-anchor:none}
+@media(max-width:899px){html .cinema-page #cinemaChat.chat:not([hidden]){height:clamp(410px,64svh,680px)!important}}
+@media(max-width:899px) and (orientation:landscape){html .cinema-page #cinemaChat.chat:not([hidden]){height:clamp(300px,64svh,680px)!important}}
+html .cinema-page #cinemaChat .chathead{flex:0 0 64px;box-sizing:border-box;min-height:64px;max-height:64px}
+html .cinema-page #cinemaChat .chat-status{flex-wrap:nowrap;gap:4px}
+#cinemaChat #askPause:not([hidden]){display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:10px;background:transparent;font-size:20px;padding:0}
+#cinemaChat #replyPreview{position:absolute;bottom:calc(64px + 24px);left:0;right:0;z-index:3;background:#171317ed;box-sizing:border-box}
+#cinemaChat .chatinput{flex:0 0 64px;box-sizing:border-box;align-items:center}
+#cinemaChat .messages{scroll-behavior:auto!important;min-block-size:0;overflow-anchor:none}
+#pauseNotice{z-index:100;box-sizing:border-box;font-size:clamp(19px,4vw,36px);background:#17090f99;border:1px solid #e65368;box-shadow:0 0 18px #e6536855;text-shadow:0 1px 5px #000;line-height:1.35}
