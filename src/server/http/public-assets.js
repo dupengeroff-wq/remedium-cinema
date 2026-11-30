@@ -77,6 +77,7 @@ for (const directory of ['auth', '    auth']) {
 app.use('/assets/profile-themes',express.static(path.join(publicDir,'assets','profile-themes'),{
   index:false,dotfiles:'deny',maxAge:'1d'
 }));
+app.use('/assets/profile-badges',express.static(path.join(publicDir,'assets','profile-badges'),{index:false,dotfiles:'deny',maxAge:0}));
 app.get('/posters/:filename', (req, res) => {
   const filename = req.params.filename;
   if (!/^[a-z0-9][a-z0-9-]*\.webp$/i.test(filename)) return res.sendStatus(404);
