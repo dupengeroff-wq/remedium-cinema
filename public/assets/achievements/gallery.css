@@ -20,7 +20,7 @@ html body .achievement-grid button.achievement-claim-dot{position:absolute!impor
 /* Reward marker belongs to the card, not the gallery or viewport. */
 .achievement-tile > .achievement-claim-dot{position:absolute!important;top:3%!important;right:5%!important;width:13px!important;height:13px!important;min-width:0!important;min-height:0!important;z-index:5;pointer-events:none!important;background:#ff354b!important;border-radius:50%;animation:achievement-pulse 1.5s infinite!important}
 .achievement-tile > .achievement-claim-dot::after{content:none!important}.achievement-claim-dot[hidden]{display:none!important}
-.achievement-gallery{background:linear-gradient(105deg,#120910,#3c1426,#170a13,#301221);background-size:300% 100%;animation:achievement-gradient 14s ease-in-out infinite alternate;border-radius:14px;padding:10px}
+.achievement-gallery{background:var(--achievement-gradient);background-size:300% 100%;animation:achievement-gradient 14s ease-in-out infinite alternate;border-radius:14px;padding:10px}
 @keyframes achievement-gradient{from{background-position:0% 50%}to{background-position:100% 50%}}
 html body dialog.achievement-reward{position:fixed!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;padding:0!important;background:transparent!important;color:#fff;overflow:auto;box-sizing:border-box}
 .achievement-reward::backdrop{background:rgba(7,3,8,.88);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
@@ -42,3 +42,22 @@ html body .achievement-reward[role="dialog"]{position:fixed!important;inset:0!im
 .achievement-reward-scene{min-height:100vh;min-height:100dvh}.achievement-reward-picture{width:min(55vw,240px);width:min(55vw,240px,35dvh)}
 
 html body dialog.achievement-reward:not([open]){display:none!important} html body dialog.achievement-reward[open]{display:block!important;position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;transform:none!important;overflow:auto!important;} .achievement-reward-scene{min-height:100%;} .achievement-reward-scene>button:disabled{opacity:.5;pointer-events:none} .achievement-tile>.achievement-claim-dot{pointer-events:none!important} 
+
+/* Isolated collection skin; default is neutral, only explicit Zero Two opts in. */
+html body #socialDialog:has(.achievement-gallery) {
+ --achievement-gradient:linear-gradient(105deg,#090909,#303030,#111111,#242424);
+ --achievement-window:#101010; --achievement-edge:#555; --achievement-back:#181818; --achievement-button:#242424;
+ background:var(--achievement-window)!important; border:1px solid var(--achievement-edge)!important; outline:none!important; box-shadow:0 12px 40px #0008!important; color:#eee!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+}
+html[data-site-theme="zero-two"] body #socialDialog:has(.achievement-gallery) {
+ --achievement-gradient:linear-gradient(105deg,#120910,#3c1426,#170a13,#301221);
+ --achievement-window:#190a11; --achievement-edge:#a64b69; --achievement-back:#29101b; --achievement-button:#391426;
+}
+html body #socialDialog:has(.achievement-gallery)::before,html body #socialDialog:has(.achievement-gallery)::after {content:none!important;}
+html body #socialDialog:has(.achievement-gallery)::backdrop {background:#000b!important;}
+html body #socialDialog .achievement-gallery {background-image:var(--achievement-gradient,linear-gradient(105deg,#090909,#303030,#111111))!important;background-color:#101010!important;background-size:300% 100%!important;color:#eee!important;}
+html body #socialDialog:has(.achievement-gallery) :is(.dialog-close,.achievement-gallery .btn) {background:var(--achievement-button)!important;color:#fff!important;border:1px solid var(--achievement-edge)!important;box-shadow:none!important;text-shadow:none!important;outline:none!important;}
+html body #socialDialog:has(.achievement-gallery) .dialog-close:focus-visible {outline:1px solid var(--achievement-edge)!important;outline-offset:2px;}
+html body #socialDialog:has(.achievement-gallery) :is(#socialDialogTitle,.muted) {color:#eee!important;text-shadow:none!important;}
+html body #socialDialog .achievement-gallery .achievement-back {background:var(--achievement-back,#181818)!important;border-color:var(--achievement-edge,#555)!important;box-shadow:none!important;}
+html body #socialDialog .achievement-state {min-height:2.8em;display:flex;align-items:center;justify-content:center;line-height:1.4;}
