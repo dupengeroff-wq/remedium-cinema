@@ -1038,17 +1038,18 @@ function hidePauseNotice(){clearTimeout(noticeTimer);$('pauseNotice').hidden=tru
 let noticeWasPlaying=false;
 function showPauseNotice(text){
   const n=$('pauseNotice');n.textContent=text;n.hidden=false;noticeWasPlaying=getPlaying();clearTimeout(noticeTimer);noticeTimer=setTimeout(hidePauseNotice,30000);
-  try{if(noticeAudio?.state==='running'){const o=noticeAudio.createOscillator(),g=noticeAudio.createGain(),t=noticeAudio.currentTime;o.frequency.value=740;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.65);o.connect(g);g.connect(noticeAudio.destination);o.start(t);o.stop(t+.66);}}catch{}
+  try{if(noticeAudio?.state==='running'){const o=noticeAudio.createOscillator(),g=noticeAudio.createGain(),t=noticeAudio.currentTime;o.frequency.setValueAtTime(740,t);o.frequency.setValueAtTime(880,t+.38);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+.32);g.gain.linearRampToValueAtTime(.22,t+.42);g.gain.exponentialRampToValueAtTime(.001,t+.85);o.connect(g);g.connect(noticeAudio.destination);o.start(t);o.stop(t+.86);}}catch{}
 }
-function updatePauseButton(){const b=$('askPause');b.hidden=!inRoom||isHost||!mediaId||roomPeople<2||!guestPlayback?.playing;b.disabled=pausePending;}
-$('askPause').onclick=async()=>{if(pausePending)return;pausePending=true;updatePauseButton();try{const r=await request('pause-request',{chatId,mediaId});if(!r.ok)toast(r.error||'Запрос не отправлен');}finally{pausePending=false;updatePauseButton();}};
+function updatePauseButton(){const b=$('askPause');b.hidden=!inRoom||isHost;b.disabled=pausePending||!socket.connected;}
+$('askPause').onclick=async()=>{if(pausePending||!inRoom||isHost)return;if(!mediaId)return toast('Сначала включите фильм');pausePending=true;updatePauseButton();try{const r=await request('pause-request',{chatId,mediaId});if(!r.ok)toast(r.error||'Запрос не отправлен');}finally{pausePending=false;updatePauseButton();}};
 socket.on('room-chat-event',v=>{
   if(!inRoom||v.room!==room||v.chatId!==chatId||eventIds.has(v.id))return;
   eventIds.add(v.id);if(eventIds.size>250)eventIds.delete(eventIds.values().next().value);
   roomEvents.push(v);if(roomEvents.length>100)roomEvents.shift();appendRoomEvent(v);const events=$('messages').querySelectorAll('.room-chat-event');if(events.length>100)events[0].remove();
-  if(v.kind==='pause'&&isHost&&v.mediaId===mediaId)showPauseNotice(v.text);
+  if(v.kind==='pause'&&isHost&&v.mediaId===mediaId&&Date.now()-v.at<30000)showPauseNotice(v.text);
 });
-function appendRoomEvent(v){const list=$('messages');list.querySelector('.empty')?.remove();list.append(RC.el('div',v.text,'room-chat-event'));list.scrollTop=list.scrollHeight;}
+function nearChatEnd(list){return list.scrollHeight-list.clientHeight-list.scrollTop<48;}
+function appendRoomEvent(v){const list=$('messages'),follow=nearChatEnd(list);list.querySelector('.empty')?.remove();list.append(RC.el('div',v.text,'room-chat-event'));if(follow)list.scrollTop=list.scrollHeight;}
 function messageBubble(msg){
   const bubble=RC.el('div',null,'bubble');
   // Construct links as DOM nodes so message text never becomes markup.
@@ -1078,13 +1079,15 @@ function messageBubble(msg){
   bubble.addEventListener('click',e=>{if(swiped){e.stopImmediatePropagation();swiped=false}},true);
   return bubble;
 }
-function appendMessage(msg){const list=$('messages');list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg));if(msg.reply){const quote=RC.button('↳ '+msg.reply.name+': '+msg.reply.text,()=>{const target=[...list.children].find(n=>n.dataset.messageId===msg.reply.id);if(target)list.scrollTop+=target.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+target.clientHeight/2;else toast('Исходное сообщение вне истории чата')});quote.classList.add('room-reply');content.append(quote);}content.append(bubble,reactionRow,time);row.append(content);list.append(row);list.scrollTop=list.scrollHeight}
+function appendMessage(msg){const list=$('messages'),follow=nearChatEnd(list)||isMine(msg);list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg));if(msg.reply){const quote=RC.button('↳ '+msg.reply.name+': '+msg.reply.text,()=>{const target=[...list.children].find(n=>n.dataset.messageId===msg.reply.id);if(target)list.scrollTop+=target.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+target.clientHeight/2;else toast('Исходное сообщение вне истории чата')});quote.classList.add('room-reply');content.append(quote);}content.append(bubble,reactionRow,time);row.append(content);list.append(row);if(follow)list.scrollTop=list.scrollHeight}
 function renderAllMessages(){
   hideReactions();
   const list=$('messages');
+  const follow=nearChatEnd(list),previous=list.scrollTop;
   list.replaceChildren();
   for(const item of [...messages,...roomEvents].sort((a,b)=>a.at-b.at)){if(item.kind)appendRoomEvent(item);else appendMessage(item);}
   if(!messages.length&&!roomEvents.length)list.append(RC.el('div','Чат очищается после завершения сеанса или смены видео.','empty'));
+  list.scrollTop=follow?list.scrollHeight:previous;
 }
 
 function resetChat(nextId=null) {
@@ -1173,7 +1176,7 @@ function applyRoomState(state, joinedNow = false) {
     $('url').value = media?.url || '';
   }
   updateHost();
-  if (Array.isArray(state.messages)) {
+  if (Array.isArray(state.messages) && JSON.stringify(messages)!==JSON.stringify(state.messages)) {
     messages = state.messages;
     renderAllMessages();
   }
