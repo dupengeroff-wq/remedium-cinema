@@ -855,6 +855,39 @@
     if(visit.toDateString()===yesterday.toDateString()) return 'Последний визит: вчера в '+time;
     return 'Последний визит: '+visit.toLocaleDateString('ru-RU',{day:'numeric',month:'long',...(visit.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})});
   }
+  function achievementSection(data) {
+    const section=el('section',null,'profile-section achievement-section');
+    const open=button('Открыть коллекцию',async()=>{
+      open.disabled=true;
+      try {
+        const {cards}=await api('/api/profile/achievements',{method:'POST',body:{}});
+        if(displayedProfile!==data||!viewer)return;
+        const root=el('div',null,'achievement-gallery');
+        const grid=el('div',null,'achievement-grid');
+        const summary=el('p',`Получено ${cards.filter(c=>c.earnedAt).length} из ${cards.length}`,'muted');
+        const format=(c,n)=>c.metric==='seconds'||c.metric==='pairSeconds'?`${Number((n/3600).toFixed(2))} ч`:String(n);
+        const draw=()=>showModal('Достижения',root);
+        for(const c of cards){
+          const tile=button('',()=>{
+            const info=el('div',null,'achievement-info');
+            const art=tile.querySelector('img').cloneNode();
+            if(!c.earnedAt)art.classList.add('achievement-locked-art');
+            info.append(art,el('h3',c.name),el('p',`Условие: ${format(c,c.target)} ${c.metric.toLowerCase().includes('seconds')?'просмотра':c.unit}`));
+            info.append(el('p',c.earnedAt?'Получено: '+new Date(c.earnedAt).toLocaleDateString('ru-RU'):c.progress===null?'Учёт пока недоступен':`Прогресс: ${format(c,c.progress)} / ${format(c,c.target)}`));
+            info.append(button('К коллекции',draw));showModal(c.name,info);
+          });
+          tile.className='achievement-tile'+(c.earnedAt?'':' is-locked');
+          tile.setAttribute('aria-label',c.name+(c.earnedAt?' — получено':' — закрыто'));
+          const img=el('img');img.src='/assets/achievements/'+String(c.id).padStart(2,'0')+'.png';img.alt=c.name;img.loading='lazy';img.decoding='async';
+          tile.append(img);if(!c.earnedAt)tile.append(el('span','Закрыто','achievement-lock'));grid.append(tile);
+        }
+        root.append(summary,grid);draw();
+      }catch(error){if(displayedProfile===data)showModal('Достижения',empty(error.message||'Коллекция недоступна.'));}
+      finally{open.disabled=false;}
+    });
+    section.append(profileHeading('Достижения'),open);return section;
+  }
+
   async function renderProfile(historyView=null) {
     const render=++profileRender;
     const id=profileId||viewer.id;
@@ -1033,6 +1066,7 @@
       if(data.sharedTotal?.sessions)shared.append(profileStats(data.sharedTotal,true));
       profile.append(shared);
     }
+    if(data.self&&!data.preview)profile.append(achievementSection(data));
     if(data.historyHidden){profile.append(empty('История просмотров скрыта'));}
     else if(data.history!==null){
       const loadPage=(offset,filters={},read=api)=>read(profileHistoryPath(id,query,offset,filters,data.self));
