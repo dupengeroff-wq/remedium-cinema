@@ -3,7 +3,6 @@ import {DEFAULT_THEME,themePreference} from '../profiles/appearance.js';
 import argon2 from 'argon2';
 import {query,transaction} from '../../db/pool.js';
 import {ensure,HttpError,limiter,text,uuid,wrap} from '../../http/helpers.js';
-import {legacyCredentials} from './legacy.js';
 import {touchReturnActivity,claimReturnWelcome} from './return-welcome.js';
 import {createSessionTouch} from './session-touch.js';
 
@@ -45,13 +44,13 @@ function sessionToken(req) {
   const token = raw?.slice(cookie.length+1);
   return /^[A-Za-z0-9_-]{43}$/.test(token||'') ? token : null;
 }
-export const publicUser = row => ({id:row.id,login:row.login,nickname:row.nickname,role:row.role,avatar:row.avatar_key?'/api/avatars/'+row.id:null,...themePreference(row.profile_theme),friendCode:row.friend_code});
+export const publicUser = row => ({id:row.id,publicId:row.public_id==null?null:String(row.public_id).padStart(3,'0'),login:row.login,nickname:row.nickname,role:row.role,avatar:row.avatar_key?'/api/avatars/'+row.id:null,...themePreference(row.profile_theme),friendCode:row.friend_code});
 
 export async function authFor(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const {rows:[row]} = await query(`
-    SELECT u.id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
+    SELECT u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
     FROM auth_sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()`,[hashToken(token)]);
   if (!row) return null;
@@ -139,9 +138,8 @@ export function mountAuth(app,revokeSocket) {
     const login=loginKey(raw), nickname=text(rawName,40);
     ensure(login && nickname,400,'Введи логин (3–40 букв, цифр или . _ -) и ник.');
     validateNewPassword(password,confirmation);
-    const configured=process.env.CINEMA_CREATOR_SETUP_CODE||'';
-    const creator=!!creatorCode;
-    if (creator) ensure(configured.length>=24 && safeEqual(creatorCode,configured),403,'Неверный код создателя.');
+    const creator=false;
+    ensure(!creatorCode,403,'Назначение роли через регистрацию отключено.');
     const reserved=loginKey(process.env.CINEMA_ADMIN_LOGIN);
     ensure(!reserved || login!==reserved || creator,409,'Этот логин зарезервирован. Войди прежним паролем или используй код создателя.');
     const {user,codes}=await limited(()=>createUser(login,nickname,password,creator));
@@ -158,12 +156,6 @@ export function mountAuth(app,revokeSocket) {
       if (user) {
         ensure(await argon2.verify(user.password_hash,password),401,'Неверный логин или пароль.');
         return {user};
-      }
-      const creator=(await query("SELECT 1 FROM users WHERE role='creator'")).rowCount;
-      if (!creator && await legacyCredentials(login,password,loginKey,safeEqual)) {
-        // Very old short passwords must be replaced through protected creator registration.
-        ensure(validPassword(password),403,'Прежний пароль короче 12 символов. Зарегистрируйся с новым паролем и кодом создателя.');
-        return createUser(login,login,password,true);
       }
       dummy ||= argon2.hash(random(),params);
       await argon2.verify(await dummy,password);
