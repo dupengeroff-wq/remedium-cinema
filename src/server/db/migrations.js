@@ -25,7 +25,8 @@ export async function assertSchemaReady(getPool) {
     throw error;
   }
   const applied=new Set(result.rows.map(row=>row.name));
-  const missing=migrationFiles.filter(name=>!applied.has(name));
+  // Achievements are optional; missing migration must not disable authentication.
+  const missing=migrationFiles.filter(name=>name!=='014_achievements.sql'&&!applied.has(name));
   if(missing.length)throw new Error('Schema migrations pending: '+missing.join(', '));
 }
 export function migrationAllowed(env) {
