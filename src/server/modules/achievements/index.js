@@ -16,13 +16,19 @@ export function mountAchievements(app){
     (SELECT coalesce(max(seconds),0) FROM (SELECT count(*)*5 AS seconds FROM shared_watch_intervals WHERE $1 IN (user_a_id,user_b_id) GROUP BY CASE WHEN user_a_id=$1 THEN user_b_id ELSE user_a_id END) s) AS "pairSeconds",
     (SELECT count(*) FROM film_ratings WHERE user_id=$1 AND score IS NOT NULL) AS ratings,
     (SELECT count(*) FROM friendships WHERE $1 IN (user_a_id,user_b_id) AND status='accepted') AS friends`,[id]);
+   const {rows:[schema]}=await db.query("SELECT to_regclass('user_achievements') IS NOT NULL AS available");
+   if(!schema.available){
+    const qualifies=c=>c.metric!=='all'&&c.metric!=='roulette'&&Number(m[c.metric])>=c.target;
+    const count=catalog.slice(0,29).filter(qualifies).length;
+    return catalog.map(c=>({...c,progress:c.metric==='roulette'?null:c.metric==='all'?count:Math.min(c.target,Number(m[c.metric])),earned:c.metric==='all'?count===29:qualifies(c),earnedAt:null}));
+   }
    const read=async()=>new Map((await db.query('SELECT achievement_id,earned_at FROM user_achievements WHERE user_id=$1',[id])).rows.map(r=>[r.achievement_id,r.earned_at]));
    let earned=await read();
    const eligible=catalog.filter(c=>c.metric!=='all'&&c.metric!=='roulette'&&Number(m[c.metric])>=c.target&&!earned.has(c.id)).map(c=>c.id);
    if(eligible.length)await db.query('INSERT INTO user_achievements(user_id,achievement_id) SELECT $1,unnest($2::smallint[]) ON CONFLICT DO NOTHING',[id,eligible]);
    earned=await read();
    if(catalog.slice(0,29).every(c=>earned.has(c.id))){await db.query('INSERT INTO user_achievements(user_id,achievement_id) VALUES($1,30) ON CONFLICT DO NOTHING',[id]);earned=await read();}
-   return catalog.map(c=>({...c,progress:c.metric==='roulette'?null:c.metric==='all'?catalog.slice(0,29).filter(x=>earned.has(x.id)).length:Math.min(c.target,Number(m[c.metric])),earnedAt:earned.get(c.id)||null}));
+   return catalog.map(c=>({...c,progress:c.metric==='roulette'?null:c.metric==='all'?catalog.slice(0,29).filter(x=>earned.has(x.id)).length:Math.min(c.target,Number(m[c.metric])),earned:earned.has(c.id),earnedAt:earned.get(c.id)||null}));
   });
   } catch (error) {
    console.warn('Achievements error:', error.code || error.name);
