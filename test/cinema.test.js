@@ -326,7 +326,12 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
   assert.equal((await request('/api/dialogs/'+dialog+'/messages',{token:b.token})).json.messages.length,1);
   await request('/api/dialogs/'+dialog+'/messages',{token:c.token,expect:404});
   assert.equal(outsiderUpdates,0);
-  assert.equal((await request('/api/dialogs',{token:b.token})).json.dialogs[0].unread,1);
+  const latestDialog=async()=>(await request('/api/dialogs',{token:b.token})).json.dialogs[0];
+  const firstDialog=await latestDialog();
+  assert.equal(firstDialog.unread,1);
+  assert.equal(firstDialog.preview,body.body);
+  assert.equal(firstDialog.isInvite,false);
+  assert.equal(firstDialog.at,sent.createdAt);
   await request('/api/dialogs/'+dialog+'/read',{method:'POST',token:b.token,body:{through:sent.id}});
   assert.equal((await request('/api/dialogs',{token:b.token})).json.dialogs[0].unread,0);
 
@@ -336,7 +341,19 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
   assert.equal(ownerRoom.history[0].title,'Старый сеанс');
   const invite=(await request('/api/friends/'+b.id+'/invite',{method:'POST',token:a.token,expect:201})).json.message.invite;
   assert.equal(invite.room,room);
+  const invitation=await latestDialog();
+  assert.equal(invitation.isInvite,true);
+  assert.equal(invitation.preview,'Приглашение в кинозал');
+  assert.equal(invitation.unread,1);
+  assert.equal(JSON.stringify(invitation).includes(invite.code),false);
   const guestRoom=await send(bs,'join',{room,invite:invite.code});
+  const sameText=(await request('/api/dialogs/'+dialog+'/messages',{method:'POST',token:a.token,
+    body:{body:invitation.preview,clientId:crypto.randomUUID()},expect:201})).json.message;
+  assert.equal((await latestDialog()).isInvite,false);
+  await request('/api/dialogs/'+dialog+'/messages/'+sameText.id,{method:'DELETE',token:a.token});
+  const deletedPreview=await latestDialog();
+  assert.equal(deletedPreview.isInvite,false);
+  assert.equal(deletedPreview.preview,'Сообщение удалено');
   const firstChatId=guestRoom.state.chatId;
   const as2=await connect(aPhone);
   await send(as2,'join',{room});

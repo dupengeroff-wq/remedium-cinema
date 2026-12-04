@@ -12,7 +12,7 @@
   let directRefresh;
   let refreshDialogList;
   let friendRefresh;
-  let disposeMessageView;
+  let disposeDirectory;
   let disposeCollection;
   let profileId;
   let displayedProfile=null;
@@ -65,6 +65,11 @@
     return null;
   }
   const iconPaths={
+    search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+    chat:'M21 11.5a9 8.5 0 0 1-9 8.5 10 10 0 0 1-4-.85L3 21l1.55-4.8A8.2 8.2 0 0 1 3 11.5a9 8.5 0 0 1 18 0ZM8 11.5h.1m3.9 0h.1m3.9 0h.1',
+    more:'M5 12h.01M12 12h.01M19 12h.01',
+    cross:'m6 6 12 12M18 6 6 18',
+    copy:'M8 8h12v13H8zM16 5V3H4v13h1',
     king:'M3 7l5 4 4-7 4 7 5-4-2 11H5L3 7zm2.5 14h13 M12 2v3 M10.5 3.5h3',
     queen:'M3 8l4 5 2-7 3 5 3-5 2 7 4-5-2.5 10h-13L3 8zm3 13h12 M11 3l1-1 1 1-1 1z',
     clock:'M12 7v5l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
@@ -123,7 +128,7 @@
       displayedProfile=null;viewer=null;
       const previous=socket;socket=null;previous?.disconnect();
       disposeCollection?.();disposeCollection=null;
-    disposeMessageView?.();disposeMessageView=null;
+      disposeDirectory?.();disposeDirectory=null;
       directRefresh=refreshDialogList=friendRefresh=null;
       if(modal.open)modal.close();
       document.body.classList.remove('profile-page');
@@ -1255,96 +1260,281 @@
     return control;
   }
 
+  function directory(title,placeholder) {
+    const section=el('section',null,'directory');
+    const bar=el('label',null,'directory-search');
+    const input=el('input');
+    input.type='search';
+    input.maxLength=80;
+    input.autocomplete='off';
+    input.placeholder=placeholder;
+    input.setAttribute('aria-label',placeholder);
+    bar.append(icon('search'),input);
+    const list=el('div',null,'directory-list');
+    section.append(el('h1',title),bar,list);
+    return {section,input,list};
+  }
+
+  function iconControl(control,name,label) {
+    control.className='directory-action';
+    control.title=label;
+    control.setAttribute('aria-label',label);
+    control.replaceChildren(icon(name));
+    return control;
+  }
+
   async function renderFriends() {
     const generation=accountGeneration;
-    const {people}=await api('/api/friends');
-    if(generation!==accountGeneration || !viewer)return;
-    const section=panel('Друзья','friends-panel');
-    section.append(empty('Твой код друга: '+viewer.friendCode));
-    const search=el('form',null,'inline-tools');
-    search.method='get';
-    const input=el('input',null,'field');
-    input.placeholder='Логин, ID или код друга';
-    input.setAttribute('aria-label','Логин, ID или код друга');
-    const go=el('button','Найти','btn primary');go.type='submit';
-    search.append(input,go);
-    const results=el('div',null,'person-list');
-    search.onsubmit=async event=>{
-      event.preventDefault();
-      go.disabled=true;
-      try{
-        const found=(await api('/api/people?q='+encodeURIComponent(input.value))).people;
-        const labels={friend:'Уже в друзьях',incoming:'Входящая заявка',outgoing:'Заявка отправлена'};
-        results.replaceChildren(...(found.length?found.map(p=>{
-          const status=labels[p.relationship];
-          const control=status?el('span',status,'muted'):action('Добавить в друзья',()=>sendFriendRequest(p.id),
-            async ()=>{await renderFriends()});
-          return personRow(p,[control]);
-        }):[empty('Никого не нашли.')]));
-      }catch(error){failure(error,results)}
-      finally{go.disabled=false}
-    };
-    section.append(search,results);
-    const list=panel('Список и заявки','friends-panel');
+    const {section,input,list}=directory('Друзья','Имя, логин, ID или код друга');
+    const active=()=>generation===accountGeneration && !!viewer && section.isConnected;
+    const tabs=el('div',null,'friend-tabs');
+    tabs.setAttribute('role','tablist');
+    tabs.setAttribute('aria-label','Друзья');
+    list.id='friend-list';
+    list.setAttribute('role','tabpanel');
+    list.tabIndex=0;
+    section.insertBefore(tabs,list);
+    main.replaceChildren(section);
+    let people=[],selected=0,revision=0,searchRevision=0,timer;
+    const query=()=>input.value.trim().normalize('NFKC').replace(/^@/,'').toLowerCase();
     const remove=id=>api('/api/friends/'+id,{method:'DELETE'});
-    for(const p of people){
-      const controls=[];
-      if(p.relationship==='friend') controls.push(messageButton(p),
-        action('В кинозал',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id}),
-        action('Удалить',()=>remove(p.id),renderFriends));
-      if(p.relationship==='incoming') controls.push(...[['Принять','accept'],['Отклонить','decline']].map(([label,a])=>
-        action(label,()=>answerFriendRequest(p.id,a),renderFriends)));
-      if(p.relationship==='outgoing') controls.push(el('span','Заявка отправлена','muted'),action('Отменить',()=>remove(p.id),renderFriends));
-      list.append(personRow(p,controls));
+
+    function confirmRemoval(p,trigger) {
+      trigger.open=false;
+      trigger.querySelector('summary').focus();
+      const content=el('div',null,'friend-confirm');
+      const cancel=button('Отмена',()=>modal.close());
+      const confirm=action('Удалить',()=>remove(p.id),()=>{
+        if(!active())return;
+        if(content.isConnected)modal.close();
+        return refresh();
+      });
+      content.append(el('p','Удалить '+p.nickname+' (@'+p.login+') из друзей?'),cancel,confirm);
+      showModal('Удаление из друзей',content);
+      cancel.focus();
     }
-    if(!people.length) list.append(empty('Пока нет друзей и заявок.'));
-    main.replaceChildren(section,list);
-    friendRefresh=()=>renderFriends().catch(error=>{if(generation===accountGeneration)failure(error)});
+
+    function moreActions(p) {
+      const menu=el('details',null,'friend-more');
+      const toggle=iconControl(el('summary'),'more','Действия для '+p.nickname);
+      const del=button('Удалить из друзей',()=>confirmRemoval(p,menu));
+      del.className='friend-remove';
+      del.prepend(icon('trash'));
+      menu.append(toggle,del);
+      menu.onkeydown=event=>{
+        if(event.key==='Escape'&&menu.open){menu.open=false;toggle.focus();event.preventDefault()}
+      };
+      return menu;
+    }
+    function dismiss(event) {
+      for(const menu of list.querySelectorAll('details[open]')){
+        if(!menu.contains(event.target))menu.open=false;
+      }
+    }
+    document.addEventListener('click',dismiss);
+    document.addEventListener('focusin',dismiss);
+    disposeDirectory=()=>{
+      clearTimeout(timer);
+      searchRevision++;revision++;
+      document.removeEventListener('click',dismiss);
+      document.removeEventListener('focusin',dismiss);
+    };
+
+    function friendRow(p) {
+      const row=el('div',null,'friend-row');
+      const profile=profileLink(p,'');
+      profile.className='friend-profile';
+      const text=el('span',null,'directory-text');
+      text.append(el('strong',p.nickname),el('span','@'+p.login,'directory-secondary'));
+      const photo=avatar(p);
+      photo.setAttribute('aria-hidden','true');
+      profile.append(photo,text);
+      const controls=el('div',null,'friend-actions');
+      const tool=(name,label,work)=>iconControl(action('',work,refresh),name,label+' · '+p.nickname);
+      if(p.relationship==='friend'){
+        const invite=action('',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id});
+        controls.append(iconControl(messageButton(p),'chat','Написать · '+p.nickname),
+          iconControl(invite,'film','Пригласить в кинозал · '+p.nickname),moreActions(p));
+      }else if(p.relationship==='incoming'){
+        text.append(el('small','Входящая заявка'));
+        controls.append(tool('check','Принять',()=>answerFriendRequest(p.id,'accept')),
+          tool('cross','Отклонить',()=>answerFriendRequest(p.id,'decline')));
+      }else if(p.relationship==='outgoing'){
+        text.append(el('small','Заявка отправлена'));
+        controls.append(tool('cross','Отменить заявку',()=>remove(p.id)));
+      }else{
+        controls.append(tool('userPlus','Добавить в друзья',()=>sendFriendRequest(p.id)));
+      }
+      row.append(profile,controls);
+      return row;
+    }
+
+    function codePanel() {
+      const box=el('div',null,'friend-code');
+      const code=el('code',viewer.friendCode);
+      const status=el('span',null,'directory-secondary');
+      status.setAttribute('role','status');
+      const copy=iconControl(button('',async()=>{
+        try{
+          await navigator.clipboard.writeText(code.textContent);
+          status.textContent='Код скопирован';
+        }catch{
+          const range=document.createRange();
+          range.selectNodeContents(code);
+          const selection=window.getSelection();
+          selection.removeAllRanges();selection.addRange(range);
+          status.textContent='Скопируй выделенный код';
+        }
+      }),'copy','Скопировать код');
+      box.append(code,copy,status);
+      return box;
+    }
+
+    const labels=['Все друзья','Заявки','Мой код'];
+    const buttons=labels.map((label,i)=>{
+      const tab=button(label,()=>{input.value='';selected=i;paint()});
+      tab.className='friend-tab';tab.id='friend-tab-'+i;
+      tab.setAttribute('role','tab');tab.setAttribute('aria-controls',list.id);
+      tab.onkeydown=event=>{
+        const next={ArrowRight:(i+1)%3,ArrowLeft:(i+2)%3,Home:0,End:2}[event.key];
+        if(next===undefined)return;
+        event.preventDefault();buttons[next].click();buttons[next].focus();
+      };
+      tabs.append(tab);
+      return tab;
+    });
+
+    function paint(delay=0) {
+      clearTimeout(timer);
+      const request=++searchRevision;
+      const q=query();
+      if(q)selected=0;
+      const friends=people.filter(p=>p.relationship==='friend');
+      const requests=people.filter(p=>p.relationship==='incoming'||p.relationship==='outgoing');
+      const counts=[friends.length,requests.length,0];
+      buttons.forEach((tab,i)=>{
+        tab.textContent=labels[i]+(counts[i]?' · '+counts[i]:'');
+        tab.tabIndex=i===selected?0:-1;
+        tab.setAttribute('aria-selected',String(i===selected));
+      });
+      list.setAttribute('aria-labelledby',buttons[selected].id);
+      if(selected===2){list.replaceChildren(codePanel());return}
+      const show=(rows,note)=>list.replaceChildren(...(rows.length?rows.map(friendRow):[empty(note)]));
+      if(!q){
+        show(selected?requests:friends,selected?'Новых и отправленных заявок нет.':'Найди друзей по логину, ID или коду.');
+        return;
+      }
+      const local=people.filter(p=>[p.nickname,p.login].some(v=>v.normalize('NFKC').toLowerCase().includes(q)));
+      const lookup=q.length>=2||/^\d$/.test(q);
+      show(local,lookup?'Ищем…':'Введи ещё один символ для поиска пользователей.');
+      if(!lookup)return;
+      timer=setTimeout(async()=>{
+        try{
+          const {people:found}=await api('/api/people?q='+encodeURIComponent(q));
+          if(!active()||request!==searchRevision)return;
+          const combined=new Map([...local,...found].map(p=>[p.id,p]));
+          show([...combined.values()],'Никого не нашли.');
+        }catch(error){
+          if(active()&&request===searchRevision)failure(error,list);
+        }
+      },delay);
+    }
+    async function refresh() {
+      const request=++revision;
+      try{
+        const data=await api('/api/friends');
+        if(!active()||request!==revision)return;
+        people=data.people;
+        paint();
+      }catch(error){
+        if(!active()||request!==revision)return;
+        failure(error,list);
+        if(active())list.append(button('Повторить',refresh));
+      }
+    }
+    input.oninput=()=>paint(240);
+    input.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing)paint()};
+    list.append(empty('Загружаем…'));
+    friendRefresh=refresh;
+    await refresh();
+  }
+
+  const shortTime=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const shortDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'});
+  function dialogTime(value) {
+    const at=new Date(value),today=new Date();
+    const label=at.toDateString()===today.toDateString()?shortTime.format(at):
+      at.getFullYear()===today.getFullYear()?shortDate.format(at):at.toLocaleDateString('ru-RU');
+    const time=el('time',label);
+    time.dateTime=at.toISOString();
+    time.title=date(value);
+    time.setAttribute('aria-label',time.title);
+    return time;
+  }
+
+  function dialogRow(item,id) {
+    const row=link('', '/messages/'+item.id,'dialog-row');
+    if(item.id===id)row.setAttribute('aria-current','page');
+    const text=el('span',null,'directory-text');
+    const top=el('span',null,'dialog-line');
+    top.append(el('strong',item.person.nickname));
+    if(item.at)top.append(dialogTime(item.at));
+    const bottom=el('span',null,'dialog-line directory-secondary');
+    if(item.isInvite)bottom.append(icon('film'));
+    bottom.append(el('span',item.preview||'Открыть диалог','dialog-preview'));
+    if(item.unread){
+      const badge=el('span',null,'unread');
+      CinemaNav.setUnreadBadge(badge,item.unread);
+      bottom.append(badge);
+      row.classList.add('has-unread');
+    }
+    text.append(top,bottom);
+    const photo=avatar(item.person);
+    photo.setAttribute('aria-hidden','true');
+    row.append(photo,text);
+    return row;
   }
 
   async function renderMessages() {
     const generation=accountGeneration;
-    const active=()=>generation===accountGeneration&&!!viewer;
     const id=segment[1];
-    const layout=el('div',null,'social-panel dialogs-layout'+(id?' open':''));
-    const left=panel('Сообщения','dialog-list');
-    const search=el('input',null,'field');
-    search.placeholder='Поиск по диалогам';
-    search.setAttribute('aria-label','Поиск по диалогам');
-    const list=el('div');
-    left.append(search,list);
-    const right=panel(null,'direct-room');
-    layout.append(left,right);
+    const layout=el('div',null,'dialogs-layout'+(id?' open':''));
+    const active=()=>generation===accountGeneration&&!!viewer&&layout.isConnected;
+    const {section:left,input:search,list}=directory('Сообщения','Поиск по диалогам');
+    left.classList.add('dialog-list');
+    layout.append(left);
     main.replaceChildren(layout);
-    let dialogListRequest=0;
+    let dialogListRequest=0,searchTimer,readTimer,onVisibility;
     async function dialogs() {
+      clearTimeout(searchTimer);
       const request=++dialogListRequest;
-      const {dialogs}=await api('/api/dialogs?q='+encodeURIComponent(search.value));
-      if(request!==dialogListRequest || !active()) return;
-      list.replaceChildren();
-      if(!dialogs.length) list.append(empty('Диалогов пока нет. Открой профиль друга, чтобы написать.'));
-      for(const item of dialogs){
-        const row=link('', '/messages/'+item.id,'dialog-row');
-        if(item.id===id) row.setAttribute('aria-current','page');
-        const desc=el('div',null,'grow');
-        desc.append(el('strong',item.person.nickname),el('div',item.preview||'Открыть диалог','muted'));
-        if(item.at) desc.append(el('time',date(item.at),'muted'));
-        row.append(avatar(item.person),desc);
-        if(item.unread) {
-          const badge=el('span',null,'unread');
-          CinemaNav.setUnreadBadge(badge,item.unread);
-          row.append(badge);
-        }
-        list.append(row);
+      const q=search.value.trim().replace(/^@/,'');
+      try{
+        const {dialogs}=await api('/api/dialogs?q='+encodeURIComponent(q));
+        if(request!==dialogListRequest||!active())return;
+        list.replaceChildren(...(dialogs.length?dialogs.map(item=>dialogRow(item,id)):
+          [empty(q?'Диалоги не найдены.':'Открой профиль друга, чтобы написать первое сообщение.')]));
+      }catch(error){
+        if(!active()||request!==dialogListRequest)return;
+        failure(error,list);
+        if(active())list.append(button('Повторить',dialogs));
       }
     }
-    refreshDialogList=()=>dialogs().catch(error=>{if(active())failure(error,list)});
-    let searchTimer,readTimer,onVisibility;
-    disposeMessageView=()=>{clearTimeout(searchTimer);clearTimeout(readTimer);if(onVisibility)document.removeEventListener('visibilitychange',onVisibility)};
-    search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(active())dialogs().catch(error=>{if(active())failure(error,list)})},220)};
-    await dialogs();
-    if(!active())return;
-    if(!id) {right.append(empty('Выбери диалог.'));directRefresh=()=>dialogs();return}
+    refreshDialogList=dialogs;
+    disposeDirectory=()=>{
+      dialogListRequest++;
+      clearTimeout(searchTimer);clearTimeout(readTimer);
+      if(onVisibility)document.removeEventListener('visibilitychange',onVisibility);
+    };
+    search.oninput=()=>{
+      dialogListRequest++;
+      clearTimeout(searchTimer);
+      searchTimer=setTimeout(dialogs,220);
+    };
+    directRefresh=dialogs;
+    if(!id)return dialogs();
+    const right=el('section',null,'direct-room');
+    layout.append(right);
     const head=el('header',null,'direct-head');
     const stream=el('div',null,'direct-stream');
     stream.setAttribute('role','log');
@@ -1395,7 +1585,11 @@
         const video=m.deleted||m.invite?null:sharedVideoUrl(m.body);
         const body=m.deleted?'Сообщение удалено':video?'Видео из кинозала':m.body;
         const bubble=el('article',body,'direct-bubble'+(mine?' mine':''));
-        if(m.invite&&!m.deleted) bubble.append(el('br'),link('Открыть кинозал','/?room='+encodeURIComponent(m.invite.room)+'&invite='+encodeURIComponent(m.invite.code)));
+        if(m.invite&&!m.deleted){
+          const join=link('Открыть кинозал','/?room='+encodeURIComponent(m.invite.room)+'&invite='+encodeURIComponent(m.invite.code),'btn direct-invite');
+          join.prepend(icon('film'));
+          bubble.append(el('br'),join);
+        }
         if(video){
           const open=link('Открыть видео · '+video.hostname,video.href);
           open.target='_blank';
@@ -1475,7 +1669,7 @@
       await dialogs();
     };
     friendRefresh=()=>refresh().catch(error=>{if(active())failure(error,right)});
-    await refresh(true);
+    await Promise.all([dialogs(),refresh(true)]);
   }
 
   async function start(user) {
@@ -1484,7 +1678,7 @@
     reconnect?.suspend();
     const old=socket;socket=null;old?.disconnect();
     disposeCollection?.();disposeCollection=null;
-    disposeMessageView?.();disposeMessageView=null;
+    disposeDirectory?.();disposeDirectory=null;
     directRefresh=refreshDialogList=friendRefresh=null;
     displayedProfile=null;viewer=user;
     main.replaceChildren(empty('Загружаем…'));
@@ -1508,7 +1702,14 @@
       status.textContent=current.connected?'В сети':'Не в сети';
     }
     const handleError=error=>{if(active())failure(error)};
-    current.on('connect',()=>{if(active()){reconnect.connected();refreshPresence();}});
+    current.on('connect',()=>{
+      if(!active())return;
+      reconnect.connected();
+      refreshPresence();
+      // Catch updates that arrived between the initial HTTP snapshot and the socket connection.
+      if(directRefresh)directRefresh().catch(handleError);
+      else if(segment[0]==='friends')friendRefresh?.();
+    });
     if(onProfile){
       current.on('watch-history-updated',event=>{if(active())refreshVisibleHistory(event.id)});
       current.on('film-rating-updated',()=>{if(active()&&displayedProfile?.self)refreshVisibleHistory()});
@@ -1520,7 +1721,6 @@
     current.on('direct-read',event=>{if(active())directRefresh?.(event).catch(handleError)});
     current.on('direct-unread',()=>{if(active())refreshDialogList?.()});
     current.on('friends-update',()=>{if(active())friendRefresh?.()});
-    current.on('connect',()=>{if(active()&&directRefresh)directRefresh().catch(handleError)});
     current.connect();
     try {
       if(segment[0]==='achievements'){
@@ -1533,7 +1733,7 @@
   }
 
   window.addEventListener('pagehide',()=>{disposeCollection?.();disposeCollection=null;
-    disposeMessageView?.();disposeMessageView=null;reconnect?.suspend();socket?.disconnect()});
+    disposeDirectory?.();disposeDirectory=null;reconnect?.suspend();socket?.disconnect()});
   window.addEventListener('pageshow',event=>{
     if(event.persisted){initAccount();}
   });
@@ -1551,8 +1751,8 @@
         accountGeneration++;profileRender++;reconnect?.suspend();
         displayedProfile=null;viewer=null;const previous=socket;socket=null;previous?.disconnect();
         disposeCollection?.();disposeCollection=null;
-    disposeMessageView?.();disposeMessageView=null;
-      directRefresh=refreshDialogList=friendRefresh=null;
+        disposeDirectory?.();disposeDirectory=null;
+        directRefresh=refreshDialogList=friendRefresh=null;
         CinemaNav.show(false);CinemaNav.clearUnread();
         document.body.classList.remove('profile-page');applyProfileTheme('none');
         main.replaceChildren(empty(error.message||'Связь недоступна.'),button('Повторить',initAccount));

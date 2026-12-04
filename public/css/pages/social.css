@@ -347,12 +347,8 @@ body.social-page.profile-page{isolation:isolate;background:#020203}
 }
 .profile-edit .social-icon{width:21px;height:21px}
 .profile-edit:focus-visible{outline:2px solid #eee;outline-offset:0;border-radius:8px}
-.friends-panel{max-width:690px;margin-inline:auto}
-.friends-panel .person-row{padding:11px;border-radius:13px;background:#ffffff05}
-.friends-panel .person-row .grow a,.mutual-friends .grow a{font-weight:650;text-decoration:none}
-.friends-panel .person-row .grow a:hover,.mutual-friends .grow a:hover{text-decoration:underline}
-.friends-panel .row-actions .btn{padding-inline:10px}
-.friends-panel .inline-tools .field{flex-basis:min(140px,100%)}
+.mutual-friends .grow a{font-weight:650;text-decoration:none}
+.mutual-friends .grow a:hover{text-decoration:underline}
 .profile-view > .profile-section{margin-block-start:12px;padding-inline:4px}
 .profile-view > .profile-section + .profile-section{border-top:1px solid #ffffff15;padding-top:12px}
 .profile-view .profile-section h2{font-size:16px;font-weight:670;letter-spacing:-.015em}
@@ -424,15 +420,6 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
 .privacy-row input{width:20px;height:20px;accent-color:#cfcfcf}
 .inline-tools{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
 .inline-tools .field{flex:1 1 140px;width:auto}
-.dialogs-layout{display:grid;grid-template-columns:minmax(220px,31%) minmax(0,1fr);gap:0;overflow:hidden;padding:0;min-height:min(69dvh,660px)}
-.dialogs-layout .social-panel{margin:0;background:none;border:0;border-radius:0;box-shadow:none}
-.dialog-list{display:flex;flex-direction:column;gap:10px;min-width:0}
-.dialogs-layout .dialog-list{border-right:1px solid var(--glass-line)}
-.dialog-row{display:flex;gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid #ffffff16;text-decoration:none;min-height:55px}
-.dialog-row:hover,.dialog-row[aria-current="page"]{background:#ffffff0a}
-.dialog-row time{font-size:11px}
-.dialog-row .grow{flex:1;min-width:0}
-.dialog-row .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .unread:not([hidden]){
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
   min-width:20px;min-height:20px;padding:0 5px;border-radius:20px;
@@ -464,10 +451,6 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
 .avatar-tools .avatar-name{align-self:center;font-size:13px;color:var(--glass-muted);min-width:0}
 @media(max-width:700px){
   .social-main{padding-top:12px}
-  .dialogs-layout{display:block}
-  .dialogs-layout .dialog-list{border-right:0}
-  .dialogs-layout.open .dialog-list{display:none}
-  .dialogs-layout:not(.open) .direct-room{display:none}
   .direct-room{height:max(230px,calc(var(--chat-viewport,100dvh) - 95px - env(safe-area-inset-top)))}
   .person-row{flex-wrap:wrap}
   .person-row .row-actions{width:100%}

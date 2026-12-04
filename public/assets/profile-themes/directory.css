@@ -1,0 +1,142 @@
+/* Friends and messages share the active account palette and one glass surface per list. */
+#socialMain :is(.directory,.dialogs-layout){
+  --dir-base:var(--rc-surface,var(--theme-base,#111));
+  --dir-accent:var(--rc-accent,var(--theme-line,#eee));
+  --dir-light:color-mix(in srgb,var(--dir-accent) 70%,white);
+  --dir-muted:var(--rc-muted,var(--theme-muted,#ccc));
+  --dir-line:color-mix(in srgb,var(--dir-light) 15%,transparent);
+  --dir-tint:color-mix(in srgb,var(--dir-accent) 11%,transparent);
+  --dir-glass:linear-gradient(135deg,var(--dir-tint),transparent 65%),color-mix(in srgb,var(--dir-base) 74%,transparent);
+  min-width:0;
+  color:var(--rc-ink,var(--theme-ink,#fff));
+}
+#socialMain .directory,#socialMain .dialogs-layout:not(.open){
+  display:block;max-width:680px;margin-inline:auto;background:none;border:0!important;box-shadow:none;
+}
+#socialMain .directory h1{font-size:clamp(27px,4vw,35px);line-height:1.18;letter-spacing:-.035em;margin:4px 0 18px;font-weight:700}
+.directory-search,.directory-list,#socialMain .dialogs-layout.open{
+  background:var(--dir-glass);border-radius:22px;
+  box-shadow:inset 0 1px #ffffff19,inset 0 0 0 1px #ffffff09,0 12px 36px #0003;
+  -webkit-backdrop-filter:blur(18px) saturate(125%);backdrop-filter:blur(18px) saturate(125%);
+}
+.directory-search{
+  display:flex;align-items:center;gap:11px;min-height:46px;padding-inline:15px;
+  border-radius:16px;color:var(--dir-muted);cursor:text;
+}
+.directory-search input{
+  flex:1;width:0;min-width:0;height:44px;margin:0;padding:0;border:0;outline:0;
+  background:transparent;color:var(--rc-ink,var(--theme-ink,#fff));font:inherit;font-size:16px;
+  -webkit-appearance:none;appearance:none;
+}
+.directory-search input::placeholder{color:var(--dir-muted);opacity:1;font-size:14px}
+.directory-search:focus-within{outline:2px solid var(--dir-light);outline-offset:1px}
+.directory-list{margin-top:16px;padding-inline:clamp(10px,3vw,20px)}
+.directory-list:empty{display:none}
+.directory-list .social-note{padding:22px 6px;margin:0;text-align:center;color:var(--dir-muted);line-height:1.55;font-size:14px}
+.friend-tabs{display:flex;gap:8px;justify-content:space-between;margin:12px 0 0;box-shadow:inset 0 -1px var(--dir-line);background:linear-gradient(transparent,#0005 35%,#0005 65%,transparent);text-shadow:0 1px 4px #000}
+.friend-tab,.directory-action,.friend-remove{
+  font:inherit;color:inherit;cursor:pointer;border:0;margin:0;background:none;touch-action:manipulation;
+}
+.friend-tab{
+  flex:1 1 auto;position:relative;text-shadow:inherit;min-height:46px;padding:6px 2px;color:var(--dir-muted);
+  font-size:clamp(13px,2.6vw,15px);font-weight:600;
+}
+.friend-tab[aria-selected=true]{color:var(--dir-light)}
+.friend-tab::after{
+  content:"";position:absolute;inset:auto 4px 0;height:2px;border-radius:3px;
+  background:var(--dir-accent);box-shadow:0 -1px 12px var(--dir-accent);transform:scaleX(0);
+}
+.friend-tab[aria-selected=true]::after{transform:scaleX(1)}
+.friend-row,.dialog-row,.friend-profile,.friend-actions,.dialog-line,.friend-code{
+  display:flex;align-items:center;
+}
+.friend-row,.dialog-row{gap:8px;min-width:0;min-height:80px;padding-block:13px}
+.friend-row+.friend-row,.dialog-row+.dialog-row{box-shadow:0 -1px var(--dir-line)}
+.friend-profile,.dialog-row{color:inherit;text-decoration:none;gap:clamp(10px,2vw,15px)}
+.friend-profile,.directory-text,.dialog-preview{flex:1;min-width:0}
+.directory-text{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;line-height:1.3}
+.directory-text :is(strong,.directory-secondary,.dialog-preview),.direct-head .grow>*{
+  display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.directory-text strong{font-size:clamp(16px,2vw,18px);font-weight:650;letter-spacing:-.015em}
+.directory-secondary,.directory-text small,.dialog-line time{color:var(--dir-muted);font-size:14px}
+.directory-text small{font-size:12px;color:var(--dir-light)}
+#socialMain :is(.directory,.direct-head) .social-avatar{
+  width:clamp(48px,6vw,56px);height:clamp(48px,6vw,56px);border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--dir-accent) 45%,transparent);
+  background:linear-gradient(140deg,var(--dir-tint),var(--dir-base));color:var(--dir-light);
+  font-size:20px;box-shadow:0 0 15px var(--dir-tint)!important;line-height:1;
+}
+.directory-action{
+  flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;
+  border-radius:50%;color:var(--dir-light);
+  background:radial-gradient(circle,var(--dir-tint) 59%,transparent 62%);
+}
+.directory-action .social-icon{width:21px;height:21px}
+.directory-action:disabled{opacity:.45;cursor:wait}
+.friend-more{position:relative}
+.friend-more summary{list-style:none;background:none;color:inherit}
+.friend-more summary::-webkit-details-marker{display:none}
+.friend-more summary path{stroke-width:3.25}
+.friend-remove{
+  position:absolute;z-index:2;top:100%;right:0;display:flex;align-items:center;gap:9px;
+  white-space:nowrap;min-height:48px;padding:10px 16px;border-radius:14px;
+  background:var(--dir-base);color:#ffb5bc;box-shadow:0 7px 32px #000a,inset 0 0 0 1px var(--dir-line);
+}
+.friend-confirm{overflow-wrap:anywhere}
+:is(.directory,.direct-head) .social-avatar img{min-width:0;min-height:0}
+.friend-confirm .btn+.btn{margin-left:10px}
+.friend-code{justify-content:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.friend-code code{font-size:18px;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
+.friend-code [role=status]:not(:empty){width:100%;text-align:center}
+.friend-code [role=status]:empty{display:none}
+.directory-text .dialog-line{display:flex;gap:8px;min-width:0;min-height:20px}
+.dialog-line time{margin-left:auto;font-size:12px;flex:none}
+.dialog-line .social-icon{width:17px;height:17px;color:var(--dir-light)}
+.dialog-row.has-unread .dialog-preview{color:var(--rc-ink,var(--theme-ink,#fff));font-weight:550}
+#socialMain .dialog-line .unread{
+  background:var(--dir-accent);color:#130d12;box-shadow:0 0 12px var(--dir-tint);padding-inline:6px;
+}
+#socialMain .dialogs-layout.open{
+  display:grid;grid-template-columns:minmax(260px,36%) minmax(0,1fr);max-width:1050px;
+  margin-inline:auto;overflow:hidden;border:0;min-height:0;
+}
+#socialMain .dialogs-layout.open .dialog-list{
+  padding:16px;max-width:none;margin:0;overflow:auto;min-height:0;contain:size;
+  border-right:1px solid var(--dir-line)!important;
+}
+#socialMain .dialogs-layout.open .directory h1{font-size:23px}
+.dialogs-layout.open .directory-list{background:none;box-shadow:none;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.dialogs-layout.open .dialog-row{padding-inline:6px}
+.dialogs-layout.open .dialog-row[aria-current]{background:var(--dir-tint);border-radius:14px}
+#socialMain .dialogs-layout.open .direct-room{
+  padding:clamp(12px,2vw,20px);
+  /* During rotation Safari can update the visual viewport a frame after the layout. */
+  height:clamp(180px,calc(min(100dvh,var(--rc-vh)) - 110px - var(--rc-safe-top) - var(--rc-safe-bottom)),700px);
+}
+.direct-head .grow{overflow:hidden}
+.direct-invite{display:inline-flex;gap:7px;margin-top:6px}
+.directory :focus-visible{outline:2px solid var(--dir-light);outline-offset:1px}
+.directory .directory-search input:focus-visible{outline:0}
+@media(hover:hover){
+  .directory-action:hover,.dialog-row:hover,.friend-more[open] summary{background-color:var(--dir-tint)}
+  .friend-profile:hover strong,.friend-tab:hover{color:var(--dir-light)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .directory-action,.dialog-row,.friend-tab,.friend-tab::after{transition:transform .2s ease,background-color .2s ease,color .2s ease}
+  .directory-action:active{transform:scale(.93)}
+  .directory-list,.friend-remove{animation:directory-in .2s ease-out}
+  @keyframes directory-in{from{opacity:0;transform:translateY(3px)}}
+}
+@media(max-width:699px){
+  #socialMain .dialogs-layout.open{display:block}
+  #socialMain .dialogs-layout.open .dialog-list{display:none}
+}
+@media(max-width:360px){
+  .friend-row{gap:2px}
+  .friend-profile{gap:7px}
+  #socialMain .friend-profile .social-avatar{width:40px;height:40px}
+  .directory-list{padding-inline:8px}
+  .friend-tab{font-size:12px}
+  .directory-search input::placeholder{font-size:12px}
+}

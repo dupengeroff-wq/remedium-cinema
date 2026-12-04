@@ -78,6 +78,7 @@ export function mountMessages(app,io) {
         AND ($2='' OR strpos(lower(u.nickname),$2)>0 OR strpos(u.login,$2)>0)
       ORDER BY c.updated_at DESC,c.id LIMIT 100`,[req.user.id,q]);
     res.json({dialogs:rows.map(row=>({id:row.conversation_id,person:person(row),at:row.created_at||row.updated_at,
+      isInvite:!!row.room_id&&!row.deleted_at,
       preview:row.deleted_at?'Сообщение удалено':row.room_id?'Приглашение в кинозал':row.body||'',unread:Number(row.unread)}))});
   }));
   app.post('/api/dialogs',requireUser(async (req,res)=>{
