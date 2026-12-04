@@ -15,7 +15,8 @@ function getPool() {
     connectionString: connection.toString(),
     ssl: testLocal ? false : {rejectUnauthorized: true},
     enableChannelBinding: !testLocal,
-    max: 5,
+    // The isolated PGlite socket gateway multiplexes one PostgreSQL backend.
+    max: testLocal && process.env.REMEDIUM_PGLITE==='1' ? 1 : 5,
     idleTimeoutMillis: 20000,
     connectionTimeoutMillis: 8000,
     statement_timeout: 10000,

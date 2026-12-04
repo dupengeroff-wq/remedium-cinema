@@ -46,7 +46,7 @@ function restoreRoulette(saved) {
 export function snapshotRoom(room) {
   return {
     authVersion:2,hostToken:room.hostToken,guestToken:room.guestToken,hostName:room.hostName,
-    identityKey:room.identityKey,media:room.media,mediaId:room.mediaId,title:room.title,
+    identityKey:room.identityKey,media:room.media,mediaId:room.mediaId,playbackKey:room.playbackKey,title:room.title,
     watchPoster:room.watchPoster,lastFinishedMediaId:room.lastFinishedMediaId,historyRecorded:room.historyRecorded,time:currentTime(room),
     badges:room.badges,letters:room.letters,poll:room.poll,
     roulette:room.roulette?.startedAt!=null?room.roulette:null
@@ -67,6 +67,7 @@ function hydrateRoom(record, nickname) {
   room.identityKey=isToken(saved.identityKey)?saved.identityKey:room.identityKey;
   room.media=isRecord(saved.media)?saved.media:null;
   room.mediaId=room.media?(isToken(saved.mediaId)?saved.mediaId:uid()):null;
+  room.playbackKey=isToken(saved.playbackKey)?saved.playbackKey:room.mediaId;
   room.title=clean(saved.title,120);
   room.watchPoster=posterUrl(saved.watchPoster);
   room.lastFinishedMediaId=isToken(saved.lastFinishedMediaId)?saved.lastFinishedMediaId:null;

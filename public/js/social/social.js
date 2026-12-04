@@ -13,6 +13,7 @@
   let refreshDialogList;
   let friendRefresh;
   let disposeMessageView;
+  let disposeCollection;
   let profileId;
   let displayedProfile=null;
   window.addEventListener('cinema-appearance',event=>{
@@ -121,7 +122,8 @@
       reconnect?.suspend();
       displayedProfile=null;viewer=null;
       const previous=socket;socket=null;previous?.disconnect();
-      disposeMessageView?.();disposeMessageView=null;
+      disposeCollection?.();disposeCollection=null;
+    disposeMessageView?.();disposeMessageView=null;
       directRefresh=refreshDialogList=friendRefresh=null;
       if(modal.open)modal.close();
       document.body.classList.remove('profile-page');
@@ -1481,6 +1483,7 @@
     profileRender++;
     reconnect?.suspend();
     const old=socket;socket=null;old?.disconnect();
+    disposeCollection?.();disposeCollection=null;
     disposeMessageView?.();disposeMessageView=null;
     directRefresh=refreshDialogList=friendRefresh=null;
     displayedProfile=null;viewer=user;
@@ -1520,13 +1523,17 @@
     current.on('connect',()=>{if(active()&&directRefresh)directRefresh().catch(handleError)});
     current.connect();
     try {
-      if(segment[0]==='friends') await renderFriends();
+      if(segment[0]==='achievements'){
+        const {mountCollection}=await import('/achievements.js');
+        if(active())disposeCollection=mountCollection(main,current,user.id,active,handleError);
+      }else if(segment[0]==='friends') await renderFriends();
       else if(segment[0]==='messages') await renderMessages();
       else { profileId=segment[1]; await renderProfile(); }
     }catch(error){handleError(error)}
   }
 
-  window.addEventListener('pagehide',()=>{disposeMessageView?.();disposeMessageView=null;reconnect?.suspend();socket?.disconnect()});
+  window.addEventListener('pagehide',()=>{disposeCollection?.();disposeCollection=null;
+    disposeMessageView?.();disposeMessageView=null;reconnect?.suspend();socket?.disconnect()});
   window.addEventListener('pageshow',event=>{
     if(event.persisted){initAccount();}
   });
@@ -1543,7 +1550,8 @@
       else {
         accountGeneration++;profileRender++;reconnect?.suspend();
         displayedProfile=null;viewer=null;const previous=socket;socket=null;previous?.disconnect();
-        disposeMessageView?.();disposeMessageView=null;
+        disposeCollection?.();disposeCollection=null;
+    disposeMessageView?.();disposeMessageView=null;
       directRefresh=refreshDialogList=friendRefresh=null;
         CinemaNav.show(false);CinemaNav.clearUnread();
         document.body.classList.remove('profile-page');applyProfileTheme('none');

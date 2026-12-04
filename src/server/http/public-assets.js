@@ -5,6 +5,8 @@ import {browserThemeContract} from '../modules/profiles/theme-contract.js';
 import {createPublicTextStore} from './public-text.js';
 
 const publicFiles = Object.freeze({
+  "achievements.js": "js/social/achievements.js",
+  "achievements.css": "css/pages/achievements.css",
   "account.js": "js/core/account.js",
   "navigation.js": "js/core/navigation.js",
   "cinema-ui.js": "js/cinema/cinema-ui.js",
@@ -35,7 +37,7 @@ export function publicTextInputs(){
 }
 export function registerPublicAssets(app,express) {
 const compressed=createPublicTextStore(publicTextInputs());
-app.get(['/profile','/profile/:id','/friends','/messages','/messages/:id'],(req,res)=>{
+app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/messages/:id'],(req,res)=>{
   res.set('Cache-Control','no-cache');
   if(!compressed.send('social.html',req,res))res.sendFile(path.join(publicDir,'social.html'));
 });
@@ -51,7 +53,7 @@ app.get('/theme-contract.js',(req,res)=>{
   res.type('js').set('Cache-Control','no-cache');
   if(!compressed.send('theme-contract.js',req,res))res.send(themeBody);
 });
-for (const asset of ['reconnect.js','app.js','cinema-ui.js','player.css','social.js','social.css','account.js','navigation.js',
+for (const asset of ['achievements.js','achievements.css','reconnect.js','app.js','cinema-ui.js','player.css','social.js','social.css','account.js','navigation.js',
                      'cinema-moon.webp','profile-themes.css','profile-theme-kitty.webp','profile-theme-clouds.webp']) {
   app.get('/' + asset, (req, res) => {
     res.set('Cache-Control', 'no-cache');
@@ -76,6 +78,9 @@ for (const directory of ['auth', '    auth']) {
 }
 app.use('/assets/profile-themes',express.static(path.join(publicDir,'assets','profile-themes'),{
   index:false,dotfiles:'deny',maxAge:'1d'
+}));
+app.use('/assets/achievements',express.static(path.join(publicDir,'assets','achievements'),{
+  index:false,dotfiles:'deny',maxAge:'30d',immutable:true
 }));
 app.use('/assets/profile-badges',express.static(path.join(publicDir,'assets','profile-badges'),{index:false,dotfiles:'deny',maxAge:0}));
 app.get('/posters/:filename', (req, res) => {

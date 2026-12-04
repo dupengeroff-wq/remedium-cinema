@@ -1,4 +1,7 @@
 import test from 'node:test';
+import pg from 'pg';
+import {migrate} from '../src/server/db/migrations.js';
+import {displayTheme} from '../src/server/modules/profiles/theme-contract.js';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import net from 'node:net';
@@ -59,7 +62,7 @@ const pass='Example Cinema Password 321!';
 const setupCode='test-only-creator-setup-secret-9876';
 const legacySecret='test-only-legacy-cinema-secret-7391';
 
-test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000},async t=>{
+test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000},async t=>{
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'rc-neon-test-'));
   const avatars=path.join(dir,'avatars'),legacy=path.join(dir,'legacy');
   await Promise.all([fs.mkdir(avatars),fs.mkdir(legacy)]);
@@ -80,10 +83,11 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   const sockets=[];
   async function start(){
     proc=spawn(process.execPath,['--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','server.js'],{env:{
-      ...process.env,NODE_ENV:'test',PORT:String(port),APP_ORIGIN:origin,DATABASE_URL:database,
+      ...process.env,NODE_ENV:'test',REMEDIUM_PGLITE:'1',PORT:String(port),APP_ORIGIN:origin,DATABASE_URL:database,
       CINEMA_CREATOR_SETUP_CODE:setupCode,UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:legacySecret,CINEMA_DATA_DIR:legacy,CINEMA_LEGACY_ROOM_ID:'',
       SUPABASE_URL:'https://cinema-avatar-fixture.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_fixture-only',
+      CINEMA_VERIFIED_DURATIONS:JSON.stringify({[movieKey(parseMedia('https://media.example/movie.mp4'))]:13}),
       TEST_AVATAR_DIR:avatars,TMDB_READ_TOKEN:'tmdb-test-only',VK_VIDEO_READ_TOKEN:'vk-test-only'
     },stdio:['ignore','pipe','pipe']});
     proc.stdout.on('data',d=>logs+=d);
@@ -167,13 +171,23 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
     history_cover_set=true,history_poster_url='posters/interstellar-157336.webp'
     WHERE watch_session_id=$1 AND user_id=$2`,[oldWatch,priorPartner]);
 
+  const fixtureOwner='17cdc158-aac5-46b3-b7e4-fbc753a76481';
+  await db.query(`INSERT INTO users(id,login,nickname,password_hash,friend_code)
+    VALUES($1,'cinema-owner','Создатель',$2,'ownerfixture')`,[fixtureOwner,legacyHash]);
+  await db.query('INSERT INTO profile_privacy(user_id) VALUES($1)',[fixtureOwner]);
+  const pool=new pg.Pool({connectionString:database,max:1});
+  try{await migrate(()=>pool);await migrate(()=>pool);}finally{await pool.end();}
   await start();
   for (const [file, type] of Object.entries({'auth.css':'text/css','moon.webp':'image/webp','clouds.webp':'image/webp','water.webp':'image/webp'})) {
     const {response}=await request('/assets/auth/'+file);
     assert.equal(response.headers.get('content-type').split(';')[0],type);
     assert((await response.arrayBuffer()).byteLength>0);
   }
-  const a=await create('cinema-owner','Создатель',setupCode);
+  await request('/api/auth/register',{method:'POST',expect:403,body:{
+    login:'test-role',nickname:'Тест',password:pass,confirmation:pass,creatorCode:setupCode
+  }});
+  const a=await login('cinema-owner');
+  assert.equal(a.id,fixtureOwner);
   const b=await create('cinema-guest','Гость');
   const c=await create('cinema-other','Третий');
   assert.equal(a.user.role,'creator');assert.equal(b.user.role,'member');assert.notEqual(a.id,b.id);
@@ -181,6 +195,14 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   await request('/api/friends/'+b.id,{method:'POST',token:a.token,from:'https://unrelated.example',expect:403});
   const aPhone=await login('cinema-owner');
   assert.equal(a.id,aPhone.id);
+  await request('/api/achievements',{expect:401});
+  await request('/api/achievements',{method:'POST',token:b.token,body:{progress:100},expect:404});
+  const collection=async user=>(await request('/api/achievements?userId='+c.id+'&progress=100',{token:user.token})).json;
+  const mine=await collection(a);
+  assert.equal(mine.accountId,a.id);
+  assert.equal(mine.items.length,20);
+  assert(mine.items.every(item=>!item.earnedAt));
+  await request('/achievements');
   const sessions=(await request('/api/auth/sessions',{token:a.token})).json.sessions;
   assert.equal(sessions.length,2);
   const lookup=(await request('/api/people?q='+b.user.friendCode,{token:a.token})).json.people;
@@ -195,11 +217,11 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   await request('/api/profile/theme',{method:'PATCH',token:b.token,body:{theme:'hello-kitty-pink'},from:'https://unrelated.example',expect:403});
   await request('/api/profiles/'+a.id+'/theme',{method:'PATCH',token:b.token,body:{theme:'hello-kitty-pink'},expect:404});
   for(const theme of ['cosmos','sakura','clouds','lavender','cyberpunk','icy-night','nefertiti','sakura-night','none']){
-    assert.deepEqual((await request('/api/profile/theme',{method:'PATCH',token:b.token,body:{theme}})).json,{theme});
-    assert.equal((await request('/api/profiles/'+b.id,{token:a.token})).json.theme,theme);
+    assert.deepEqual((await request('/api/profile/theme',{method:'PATCH',token:b.token,body:{theme}})).json,{theme:displayTheme(theme),themeKey:theme});
+    assert.equal((await request('/api/profiles/'+b.id,{token:a.token})).json.theme,displayTheme(theme));
   }
   const appearance=await request('/api/profile/theme',{method:'PATCH',token:b.token,body:{theme:'hello-kitty-pink'}});
-  assert.deepEqual(appearance.json,{theme:'hello-kitty-pink'});
+  assert.deepEqual(appearance.json,{theme:'hello-kitty-pink',themeKey:'hello-kitty-pink'});
   assert.equal((await request('/api/profiles/'+a.id,{token:b.token})).json.theme,'none');
   assert.equal(before.personal.seconds,0);
   assert.deepEqual(before.history,[]);assert.equal(before.canSeeFriends,true);
@@ -353,8 +375,11 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   await send(as,'poll-finish',{id:vote.id});
   assert.equal((await result)[0].poll.counts[1],1);
   const spin=once(bs,'roulette');
-  await send(as,'roulette-spin',[{name:'Начало',poster:'posters/demo.webp'},{name:'Интерстеллар'}]);
-  assert.equal((await spin)[0].spin.cards.length,28);
+  await send(as,'roulette-spin',[{name:'Начало',poster:'posters/demo.webp',source:'https://media.example/movie.mp4'}]);
+  const draw=(await spin)[0].spin;
+  assert.equal(draw.cards.length,28);
+  assert.equal((await collection(a)).items.find(item=>item.metric==='rouletteFilms').current,0);
+  await delay(Math.max(0,draw.startedAt+draw.duration-Date.now()+100));
 
   const mediaState=once(bs,'room-state');
   await send(as,'media',{url:'https://media.example/movie.mp4',title:'Космический фильм',poster:'posters/demo.webp'});
@@ -383,6 +408,14 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   assert.equal(profile.history[0].movie_title,'Космический фильм');
   assert.equal(profile.history[0].status,'completed');
   const visit=profile.history[0];
+  await until(async()=>(await db.query("SELECT count(*) AS n FROM user_achievements WHERE achievement_id='first-frame'")).rows[0].n==2,22000);
+  const [firstCollection,phone,guest,third]=await Promise.all([a,aPhone,b,c].map(collection));
+  assert(firstCollection.items[0].earnedAt);
+  assert.equal(firstCollection.items[0].earnedAt,phone.items[0].earnedAt);
+  assert(guest.items[0].earnedAt);
+  assert.equal(third.items[0].earnedAt,null);
+  assert.equal(firstCollection.items.find(item=>item.metric==='seconds').current,profile.shared[0].seconds);
+  assert.equal(firstCollection.items.find(item=>item.metric==='rouletteFilms').current,1);
   assert.deepEqual(visit.participants,[{id:b.id,nickname:'Новый ник'}]);
   assert.equal(visit.poster_key,'posters/demo.webp');
   const coverRoute='/api/watch-history/'+visit.id+'/cover';
@@ -393,18 +426,18 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   const localResult=(await request(searchRoute+encodeURIComponent('Интерстеллар'),{token:a.token})).json;
   assert.equal(localResult.films[0].poster_key,'posters/interstellar-157336.webp');
   const choices=(await request(searchRoute+title,{token:a.token})).json;
-  assert.deepEqual(choices.films,[{id:42,title:'Проверяемый фильм',release_year:2019,poster_key:'https://image.tmdb.org/t/p/w500/fixture.jpg'}]);
+  assert.deepEqual(choices.films,[{id:'tt0000042',title:'Проверяемый фильм',release_year:2019,poster_key:'https://image.tmdb.org/t/p/w500/fixture.jpg'}]);
   assert.equal((await request('/api/profiles/'+a.id,{token:a.token})).json.history[0].poster_key,visit.poster_key);
   const profileVisitor=await connect(c,b.id);
   const notices=Promise.all([once(bs,'watch-history-updated'),once(profileVisitor,'watch-history-updated')]);
-  await request(coverRoute,{token:a.token,method:'PATCH',body:{filmId:42,revision:null}});
+  await request(coverRoute,{token:a.token,method:'PATCH',body:{filmId:'tt0000042',revision:null}});
   for(const [notice] of await notices)assert.deepEqual(notice,{id:visit.id});
   profileVisitor.disconnect();
   const chosen=(await request('/api/profiles/'+a.id,{token:a.token})).json.history[0];
   assert.equal(chosen.release_year,2019);
   assert.equal(chosen.poster_key,choices.films[0].poster_key);
   assert.equal(chosen.movie_title,'Проверяемый фильм');
-  await request(coverRoute,{token:a.token,method:'PATCH',body:{filmId:42,revision:null},expect:409});
+  await request(coverRoute,{token:a.token,method:'PATCH',body:{filmId:'tt0000042',revision:null},expect:409});
   const manual='https://images.example.org/manual-cover.webp';
   await request(coverRoute,{token:b.token,method:'PATCH',body:{poster:manual,revision:chosen.poster_revision}});
   await request(coverRoute,{token:a.token,method:'PATCH',body:{title:'Устаревшая правка',revision:chosen.poster_revision},expect:409});
@@ -449,7 +482,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   assert.deepEqual(filtered.personal,{films:1});
   assert.equal(filtered.history,null);
   assert.equal(filtered.canSeeFriends,false);
-  assert.equal(filtered.friendCount,1);assert.equal(filtered.sharedTotal,null);
+  assert.equal(Object.hasOwn(filtered,"friendCount"),false);assert.equal(filtered.sharedTotal,null);
   const preview=(await request('/api/profiles/'+a.id+'?view=friend',{token:a.token})).json;
   assert.equal(preview.self,false);assert.deepEqual(preview.personal,filtered.personal);
   await request('/api/profile/privacy',{method:'PATCH',token:a.token,body:{...rules,hideStats:true}});
@@ -474,7 +507,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
     assert.equal(privateView.profileHidden,true);
     assert.equal(privateView.theme,'hello-kitty-pink');
     assert.equal(privateView.relationship,relationship);
-    assert.deepEqual(Object.keys(privateView.person).sort(),['avatar','id','login','nickname']);
+    assert.deepEqual(Object.keys(privateView.person).sort(),['avatar','badge','id','login','nickname','publicId']);
     for(const key of ['personal','shared','sharedTotal','history','mutualFriends','friendCount','friendCode','privacy'])
       assert.equal(Object.hasOwn(privateView,key),false,key);
     await request('/api/profiles/'+a.id+'/friends',{token,expect:404});
@@ -592,6 +625,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:90000}
   await stop();
   await start();
   const aNew=await login('cinema-owner'),bNew=await login('cinema-guest');
+  assert.equal((await collection(aNew)).items[0].earnedAt,firstCollection.items[0].earnedAt);
   assert.equal(aNew.id,a.id);assert.equal(bNew.id,b.id);assert.equal(bNew.user.nickname,'Новый ник');
   assert.equal((await request('/api/profiles/'+b.id,{token:aNew.token})).json.theme,'sakura-night');
   await request('/api/profile/theme',{method:'PATCH',token:bNew.token,body:{theme:'none'}});

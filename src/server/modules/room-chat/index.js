@@ -29,11 +29,18 @@ export async function openChat(room,guestId,{mediaId=room.mediaId,renew=false}={
   room.chatId=row.chat_id;
   room.messages=row.messages;
 }
-export async function changeChat(room,change){
+export async function changeChat(room,change,authorId=null){
   const next=await transaction(async db=>{
     const {rows:[row]}=await db.query('SELECT messages FROM cinema_room_chats WHERE room_id=$1 AND chat_id=$2 FOR UPDATE',[room.id,room.chatId]);
     if(!row)throw new HttpError(409,'Чат зала обновился. Открой комнату ещё раз.');
     const value=change(row.messages);
+    if(value&&authorId&&room.mediaId){
+      const inserted=await db.query(`INSERT INTO achievement_chat(user_id,client_id,room_id,playback_key,slot)
+        VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
+        [authorId,value.clientId,room.id,room.playbackKey||room.mediaId,Math.floor(value.at/5000)]);
+      if(inserted.rowCount)await db.query(`INSERT INTO achievement_jobs(user_id,due_at)
+        VALUES($1,now()+interval '40 seconds') ON CONFLICT(user_id) DO NOTHING`,[authorId]);
+    }
     const messages=row.messages.slice(-250);
     await db.query(`UPDATE cinema_room_chats SET messages=$2,expires_at=now()+${lease} WHERE room_id=$1`,[room.id,JSON.stringify(messages)]);
     return {messages,value};

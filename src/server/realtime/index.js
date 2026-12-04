@@ -1,3 +1,5 @@
+import {validatedZone,startAwards} from '../modules/achievements/index.js';
+import {movieKey} from '../modules/watch/media.js';
 import {touchReturnActivity} from '../modules/auth/return-welcome.js';
 import {query} from '../db/pool.js';
 import {parseMedia} from '../modules/playback/media.js';
@@ -17,6 +19,7 @@ import {defaultTitle,makeCards} from './room-tools.js';
 export function installRealtime(io,closeDatabase) {
 const {rooms,hydrateRoom,roomFor,member} = createRoomState();
 const tracker=createWatchTracker();
+const stopAwards=startAwards(io);
 const {dirtyRooms,flushSaves,saveSoon,isPending}=createRoomPersistence({saveRoom,snapshotRoom,isShuttingDown:()=>shuttingDown});
 function recordPlayback(room) {
   if(room.historyRecorded) return;
@@ -60,7 +63,7 @@ function leave(socket) {
     room.playing=false;
     room.updated=Date.now();
     room.syncVersion++;
-    if(!room.finishing)tracker.finish(room).catch(error=>console.warn('Watch close:',error.code||error.name));
+    tracker.suspend(room);
     saveSoon(room);
   }
   broadcast(room);
@@ -76,6 +79,7 @@ io.use(async (socket,next)=>{
     // Prevent an automatically reconnected old page from operating as a new account.
     if(socket.handshake.auth?.accountId!==undefined && socket.handshake.auth.accountId!==auth.id)
       return next(new Error('Аккаунт изменился. Обнови страницу.'));
+    socket.data.watchZone=await validatedZone(socket.handshake.auth?.timeZone);
     socket.data.auth=auth;
     socket.data.checkedAt=Date.now();
     next();
@@ -195,6 +199,11 @@ io.on('connection', socket => {
     reply({ok:true,...await newInvite(socket.data.auth)});
   });
 
+  on('watch-zone',1,async zone=>{
+    const valid=await validatedZone(zone);
+    if(valid)socket.data.watchZone=valid;
+  });
+
   on('watch-heartbeat', 4, async payload=>{
     const room=roomFor(socket);
     if(member(socket)&&!room.finishing) await tracker.report(socket,room,payload);
@@ -209,6 +218,12 @@ io.on('connection', socket => {
     const nextMediaId=uid();
     await openChat(room,room.guestId,{mediaId:nextMediaId,renew:true});
     tracker.finish(room).catch(error=>console.warn('Watch close:',error.code||error.name));
+    if(room.roulette){
+      await query(`UPDATE achievement_spins SET playback_key=$1
+        WHERE id=$2 AND room_id=$3 AND movie_id=$4 AND playback_key IS NULL AND available_at<=now()`,
+        [nextMediaId,room.roulette.id,room.id,movieKey(media)]);
+    }
+    room.playbackKey=nextMediaId;
     room.media = media;
     room.mediaId = nextMediaId;
     room.title = clean(payload?.title, 120) || defaultTitle(media);
@@ -262,14 +277,19 @@ io.on('connection', socket => {
         || typeof payload.playing !== 'boolean') return;
     const seek = payload.seek === true;
     const changed = room.playing !== payload.playing;
-    if (changed || seek) tracker.invalidate(room);
+    if (changed || seek || Math.abs(time-currentTime(room))>4) tracker.invalidate(room);
     const duration=payload.duration;
     const validDuration=Number.isFinite(duration) && duration>0 && duration<=43200;
     if(validDuration && !payload.ended && time<=duration+1.5) room.playbackDuration=duration;
     const completed=payload.ended===true && !payload.playing && !seek && room.watchId
       && validDuration && Math.abs(room.playbackDuration-duration)<=1.5 && Math.abs(time-duration)<=1.5
       && Date.now()-room.updated<=10000 && Math.abs(currentTime(room)-duration)<=5;
-    if(completed) tracker.finish(room,true).catch(error=>console.warn('Watch close:',error.code||error.name));
+    if(completed){
+      tracker.finish(room,true,duration).catch(error=>console.warn('Watch close:',error.code||error.name));
+      room.playbackKey=uid();
+      room.playbackDuration=0;
+      saveSoon(room);
+    }
     room.time = time;
     room.playing = payload.playing;
     room.updated = Date.now();
@@ -320,7 +340,7 @@ io.on('connection', socket => {
         badge:user.isHost?'👑':room.badges[user.token]||'🎀',text,at:Date.now(),reactions:{}};
       messages.push(item);
       return item;
-    });
+    },user.accountId);
     if(message)io.to(channel(room.id)).emit('chat',{room:room.id,chatId:room.chatId,...publicMessage(room,message)});
     reply({ok:true});
   });
@@ -408,7 +428,7 @@ io.on('connection', socket => {
     reply({ok: true});
   });
 
-  on('roulette-spin', 3, (entries, reply, fail) => {
+  onSession('roulette-spin', 3, async (entries, reply, fail) => {
     const room = roomFor(socket);
     if (!member(socket) || !Array.isArray(entries)) return fail('Сначала войди в комнату');
     if (room.roulette?.startedAt != null
@@ -419,11 +439,18 @@ io.on('connection', socket => {
       .filter(isRecord)
       .map(item => {
         const name=clean(item.name,120);
-        return {name,poster:posterUrl(item.poster)||catalogPoster(name)};
+        const source=parseMedia(item.source);
+        return {name,poster:posterUrl(item.poster)||catalogPoster(name),movie:source?movieKey(source):null};
       })
       .filter(item => item.name);
     if (!items.length) return fail('В списке нет фильмов для рулетки');
-    room.roulette = {id: uid(), cards: makeCards(items), winnerIndex, startedAt: Date.now(), duration: spinDuration};
+    const spin={id:uid(),cards:makeCards(items),winnerIndex,startedAt:Date.now(),duration:spinDuration};
+    const winner=spin.cards[winnerIndex];
+    if(winner.movie){
+      await query(`INSERT INTO achievement_spins(id,room_id,movie_id,winner,available_at)
+        VALUES($1,$2,$3,$4,$5)`,[spin.id,room.id,winner.movie,winner.name,new Date(spin.startedAt+spinDuration)]);
+    }
+    room.roulette=spin;
     io.to(channel(room.id)).emit('roulette', {room: room.id, spin: room.roulette});
     saveSoon(room);
     reply({ok: true});
@@ -441,11 +468,12 @@ io.on('connection', socket => {
 async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
+  stopAwards();
   clearInterval(leaseTimer);
   await Promise.allSettled([...roomQueues.values()]);
   for(const room of rooms.values()) {
     await room.finishing?.catch(()=>{});
-    await tracker.finish(room).catch(()=>{});
+    await tracker.suspend(room);
     dirtyRooms.add(room);
   }
   let saved=await flushSaves();

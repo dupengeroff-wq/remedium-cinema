@@ -330,7 +330,7 @@ function openAccount(user) {
   if(viewer && viewer.id!==user.id)clearAccountRoom();
   reconnect.resume();
   viewer=user;
-  socket.auth={accountId:user.id};
+  socket.auth={accountId:user.id,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone};
   CinemaNav.setUser(user);
   $('accountEntry').replaceChildren();
   CinemaNav.show(true);
@@ -1192,8 +1192,17 @@ socket.on('connect_error',()=>{
 });
 
 let lastWatchReport;
+let nextZoneCheck=0;
 function reportWatch(check=true) {
   if(!inRoom || !socket.connected || !mediaId) { lastWatchReport=null; return; }
+  if(Date.now()>=nextZoneCheck){
+    nextZoneCheck=Date.now()+30000;
+    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if(zone!==socket.auth.timeZone){
+      socket.auth.timeZone=zone;
+      socket.emit('watch-zone',zone);
+    }
+  }
   let position=null;
   if(check && !document.hidden && mediaReady && !pendingAction &&
      (!pendingSeek || Date.now()>=pendingSeek.until)){
@@ -1348,7 +1357,17 @@ function watchRender(){
    watchSave();
   };
   const del=document.createElement('button');del.textContent='×';del.title='Удалить';del.onclick=async()=>{if(await RC.question('confirm','Удалить «'+item.name+'»?')){watchItems=watchItems.filter(x=>x.id!==item.id);watchSave()}};
-  actions.append(select,edit,del);row.append(poster,info,actions);list.append(row);posterEnqueue(item,poster)
+  const source=document.createElement('button');
+  source.textContent=item.source?'Ссылка ✓':'Ссылка';
+  source.title='Источник фильма для кинорулетки';
+  source.onclick=async()=>{
+   const value=await RC.question('input','Ссылка на видео для кинорулетки. Укажи её до розыгрыша и открой этот же фильм после выигрыша.',item.source||'');
+   if(value===null)return;
+   if(value.trim()&&!/^https:\/\//i.test(value.trim()))return toast('Нужна ссылка HTTPS');
+   item.source=value.trim().slice(0,4000);
+   watchSave();
+  };
+  actions.append(select,source,edit,del);row.append(poster,info,actions);list.append(row);posterEnqueue(item,poster)
  }
  if(!filtered.length){const empty=document.createElement('div');empty.className='watch-note';empty.textContent=watchItems.length?'Ничего не найдено':'Коллекция пока пуста. Добавь первый фильм ✦';list.append(empty)}
 }
@@ -1361,6 +1380,7 @@ function watchNormalize(items, preserveIds = true) {
   name: item.name.trim().slice(0,120),
   status: typeof item.status==='string'&&Object.hasOwn(watchStatus,item.status)?item.status:'none',
   category: item.category==='moderation'?'moderation':'main',
+  source:typeof item.source==='string'?item.source.slice(0,4000):'',
   poster: customPoster(item.poster)||''
  }));
 }
@@ -1639,6 +1659,10 @@ function rouletteEntries(candidates) {
   const entries = candidates.map(item => ({name: item.name.slice(0, 100), poster: null}));
   let size = encoder.encode(JSON.stringify(entries)).length;
   for (const [index, item] of candidates.entries()) {
+    if(item.source){
+      const extra=encoder.encode(JSON.stringify({source:item.source})).length;
+      if(size+extra<=90000){entries[index].source=item.source;size+=extra;}
+    }
     const key=item.name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru');
     const poster = customPoster(item.poster) || (Object.hasOwn(LOCAL_POSTERS,key)?LOCAL_POSTERS[key]:null);
     if (!poster) continue;

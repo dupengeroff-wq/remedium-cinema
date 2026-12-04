@@ -16,9 +16,11 @@
     {label:'Послания',panel:'wishInbox',icon:'book-heart',badge:'wishBadge'},
     {label:'Голосование за фильм',panel:'pollPanel',icon:'vote'},
     {label:'Кинорулетка',panel:'roulettePanel',icon:'roulette'},
-    {label:'Наш список фильмов',panel:'watchlist',icon:'films'}
+    {label:'Наш список фильмов',panel:'watchlist',icon:'films'},
+    {label:'Достижения',href:'/achievements',icon:'trophy'}
   ];
   const icons={
+    trophy:'M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8m-6-2h4',
     logout:'M10 4H5v16h5 M9 12h12 M16 7l5 5-5 5',
     home:'M3 10.5 12 3l9 7.5 M5 9.5V21h14V9.5 M10 21v-6h4v6',
     profile:'M15.2 8a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0ZM5 20v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V20',
@@ -237,6 +239,7 @@
       row.setAttribute('aria-haspopup','dialog');
       row.setAttribute('aria-expanded','false');
     }
+    if(entry.href==='/achievements')row.addEventListener('click',()=>setOpen(false));
     row.title=entry.label;
     row.append(icon(entry.icon),el('span',entry.label,'cinema-nav-label'));
     const showsFilmCount=entry.panel==='watchlist'&&onCinema;
@@ -281,6 +284,10 @@
   function setRoom(id) {
     const roomUrl=id?'/?room='+encodeURIComponent(id):'/';
     const base=onCinema?'':roomUrl;
+    if(location.pathname.replace(/\/$/,'')==='/achievements'){
+      document.getElementById('cinemaLandingLink').href=roomUrl;
+      document.querySelector('.social-brand').href=roomUrl;
+    }
     for(const entry of entries) {
       if(entry.panel) {
         const row=document.getElementById(entry.id||'nav-'+entry.panel);

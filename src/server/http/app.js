@@ -1,3 +1,4 @@
+import {mountAchievements} from '../modules/achievements/index.js';
 import {query} from '../db/pool.js';
 import {sameOrigin,apiErrors} from './helpers.js';
 import {mountAuth} from '../modules/auth/index.js';
@@ -28,6 +29,7 @@ app.use('/api',(req,res,next)=>{
 app.use('/api',express.json({limit:'24kb'}));
 mountAuth(app,session=>io.in('session:'+session).disconnectSockets(true));
 mountProfiles(app,io);
+mountAchievements(app);
 mountMessages(app,io);
 mountAvatars(app);
 mountFilmCovers(app,io);
