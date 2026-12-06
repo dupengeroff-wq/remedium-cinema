@@ -20,7 +20,7 @@ const publicFiles = Object.freeze({
 });
 
 const appearanceText = Object.freeze([
-  'directory.css','appearance.js','stage7-viewport.js','site.css','approved-tokens.css','approved-layout.css',
+  'achievement-notice.css','achievement-notice.js','directory.css','appearance.js','stage7-viewport.js','site.css','approved-tokens.css','approved-layout.css',
   'default.css','zero-two.css','appearance-gate.css','stage6-motion.css','stage7-responsive.css','stage8-ratings.css'
 ]);
 const catalogBody='const LOCAL_POSTERS = Object.freeze('+JSON.stringify(catalogPosters)+');';

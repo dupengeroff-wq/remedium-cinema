@@ -1,6 +1,6 @@
 import test from 'node:test';
 import pg from 'pg';
-import {migrate} from '../src/server/db/migrations.js';
+import {fixtureMigrate} from './fixture-migrations.js';
 import {displayTheme} from '../src/server/modules/profiles/theme-contract.js';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {PGlite} from '@electric-sql/pglite';
+import {nativePostgresFixture} from './native-postgres-fixture.js';
 import {PGLiteSocketServer} from '@electric-sql/pglite-socket';
 import {io} from 'socket.io-client';
 import argon2 from 'argon2';
@@ -62,7 +63,7 @@ const pass='Example Cinema Password 321!';
 const setupCode='test-only-creator-setup-secret-9876';
 const legacySecret='test-only-legacy-cinema-secret-7391';
 
-test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000},async t=>{
+test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:process.env.REMEDIUM_TEST_NEON_QA==='1'?480000:130000},async t=>{
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'rc-neon-test-'));
   const avatars=path.join(dir,'avatars'),legacy=path.join(dir,'legacy');
   await Promise.all([fs.mkdir(avatars),fs.mkdir(legacy)]);
@@ -71,19 +72,28 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
   await fs.writeFile(path.join(legacy,'cinema-history.json'),JSON.stringify([
     {room:legacyRoom,id:'old-movie',title:'Старый сеанс',at:'2026-01-01T00:00:00.000Z'}
   ]));
-  const db=await PGlite.create();
-  const gateway=new PGLiteSocketServer({db,port:0,host:'127.0.0.1',maxConnections:15});
-  await gateway.start();
-  const address=gateway.getServerConn();
-  const endpoint=address.includes('://')?new URL(address):new URL('postgres://'+address);
-  const database='postgresql://postgres:postgres@'+endpoint.host+'/postgres';
+  const neonQA=process.env.REMEDIUM_TEST_NEON_QA==='1';
+  const native=process.env.REMEDIUM_TEST_NATIVE_PG==='1'||neonQA;
+  let db,database,closeDatabase;
+  if(native){
+    ({db,database,close:closeDatabase}=await nativePostgresFixture());
+  }else{
+    db=await PGlite.create();
+    const gateway=new PGLiteSocketServer({db,port:0,host:'127.0.0.1',maxConnections:15});
+    try{await gateway.start();}catch(error){await db.close();throw error;}
+    const address=gateway.getServerConn();
+    const endpoint=address.includes('://')?new URL(address):new URL('postgres://'+address);
+    database='postgresql://postgres:postgres@'+endpoint.host+'/postgres';
+    closeDatabase=async()=>{try{await gateway.stop();}finally{await db.close();}};
+  }
+  t.diagnostic(neonQA?'Verified Neon QA schema':native?'Native isolated PostgreSQL':'PGlite isolated PostgreSQL engine');
   const port=await freePort();
   const origin='http://127.0.0.1:'+port;
   let proc,logs='';
   const sockets=[];
   async function start(){
     proc=spawn(process.execPath,['--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','server.js'],{env:{
-      ...process.env,NODE_ENV:'test',REMEDIUM_PGLITE:'1',PORT:String(port),APP_ORIGIN:origin,DATABASE_URL:database,
+      ...process.env,REMEDIUM_QA_DATABASE_URL:'',NODE_ENV:'test',REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:origin,DATABASE_URL:database,
       CINEMA_CREATOR_SETUP_CODE:setupCode,UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:legacySecret,CINEMA_DATA_DIR:legacy,CINEMA_LEGACY_ROOM_ID:'',
       SUPABASE_URL:'https://cinema-avatar-fixture.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_fixture-only',
@@ -103,7 +113,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
       if(!killed){proc.kill('SIGKILL');await once(proc,'exit')}
     }
   }
-  t.after(async()=>{await stop();await gateway.stop();await db.close();await fs.rm(dir,{recursive:true,force:true})});
+  t.after(async()=>{try{await stop();}finally{try{await closeDatabase();}finally{await fs.rm(dir,{recursive:true,force:true});}}});
   async function request(route,{method='GET',body,token,expect=200,from=origin,headers={}}={}){
     const binary=Buffer.isBuffer(body);
     const response=await fetch(origin+route,{method,headers:{Origin:from,...(token?{Cookie:token}:{}),
@@ -171,12 +181,12 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
     history_cover_set=true,history_poster_url='posters/interstellar-157336.webp'
     WHERE watch_session_id=$1 AND user_id=$2`,[oldWatch,priorPartner]);
 
-  const fixtureOwner='17cdc158-aac5-46b3-b7e4-fbc753a76481';
+  const fixtureOwner=crypto.randomUUID();
   await db.query(`INSERT INTO users(id,login,nickname,password_hash,friend_code)
     VALUES($1,'cinema-owner','Создатель',$2,'ownerfixture')`,[fixtureOwner,legacyHash]);
   await db.query('INSERT INTO profile_privacy(user_id) VALUES($1)',[fixtureOwner]);
   const pool=new pg.Pool({connectionString:database,max:1});
-  try{await migrate(()=>pool);await migrate(()=>pool);}finally{await pool.end();}
+  try{await fixtureMigrate(()=>pool,fixtureOwner);await fixtureMigrate(()=>pool,fixtureOwner);}finally{await pool.end();}
   await start();
   for (const [file, type] of Object.entries({'auth.css':'text/css','moon.webp':'image/webp','clouds.webp':'image/webp','water.webp':'image/webp'})) {
     const {response}=await request('/assets/auth/'+file);
@@ -202,6 +212,14 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
   assert.equal(mine.accountId,a.id);
   assert.equal(mine.items.length,20);
   assert(mine.items.every(item=>!item.earnedAt));
+  const noticePath='/api/achievements/notifications/';
+  const noticeToken=crypto.randomUUID(),noticePhoneToken=crypto.randomUUID();
+  await request(noticePath+'prepare',{method:'POST',body:{accountId:a.id,token:noticeToken},expect:401});
+  await request(noticePath+'prepare',{method:'POST',token:a.token,from:'https://unrelated.example',body:{accountId:a.id,token:noticeToken},expect:403});
+  await request(noticePath+'prepare',{method:'POST',token:c.token,body:{accountId:a.id,token:noticeToken},expect:409});
+  const initialNotice=(await request(noticePath+'prepare',{method:'POST',token:a.token,body:{accountId:a.id,token:noticeToken}})).json;
+  assert.equal(initialNotice.pending,0);
+
   await request('/achievements');
   const sessions=(await request('/api/auth/sessions',{token:a.token})).json.sessions;
   assert.equal(sessions.length,2);
@@ -433,6 +451,18 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
   assert.equal(third.items[0].earnedAt,null);
   assert.equal(firstCollection.items.find(item=>item.metric==='seconds').current,profile.shared[0].seconds);
   assert.equal(firstCollection.items.find(item=>item.metric==='rouletteFilms').current,1);
+  const claim=(user,token)=>(request(noticePath+'claim',{method:'POST',token:user.token,body:{accountId:user.id,token}})).then(r=>r.json);
+  const notification=await claim(a,noticeToken);const noticeIds=notification.items.map(x=>x.id);
+  assert(noticeIds.includes('first-frame'));
+  assert.equal((await claim(aPhone,noticePhoneToken)).busy,true);
+  await request(noticePath+'ack',{method:'POST',token:aPhone.token,body:{accountId:a.id,token:noticePhoneToken,ids:noticeIds},expect:409});
+  await request(noticePath+'ack',{method:'POST',token:c.token,body:{accountId:a.id,token:noticeToken,ids:noticeIds},expect:409});
+  const notified=once(as2,'achievements-notified');
+  await request(noticePath+'ack',{method:'POST',token:a.token,body:{accountId:a.id,token:noticeToken,ids:noticeIds}});
+  await Promise.race([notified,delay(4000,null,{ref:false}).then(()=>{throw Error('Missing notification synchronization event')})]);
+  await request(noticePath+'ack',{method:'POST',token:a.token,body:{accountId:a.id,token:noticeToken,ids:noticeIds}});
+  assert.equal((await claim(aPhone,noticePhoneToken)).items.length,0);
+
   assert.deepEqual(visit.participants,[{id:b.id,nickname:'Новый ник'}]);
   assert.equal(visit.poster_key,'posters/demo.webp');
   const coverRoute='/api/watch-history/'+visit.id+'/cover';
@@ -586,7 +616,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:130000
   assert.equal(completedGuest.status,'completed');
   assert(completedGuest.ended_at);
   assert.equal(completedGuest.poster_key,'posters/interstellar-157336.webp');
-  assert.equal((await db.query('SELECT count(*) AS total FROM watch_sessions WHERE room_id=$1',[room])).rows[0].total,2);
+  assert.equal((await db.query('SELECT count(*)::int AS total FROM watch_sessions WHERE room_id=$1',[room])).rows[0].total,2);
 
   const repeatedId=crypto.randomUUID();
   const repeatedOriginal='posters/repeated-source.webp';

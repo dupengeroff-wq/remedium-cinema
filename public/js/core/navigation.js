@@ -211,6 +211,7 @@
     if(user&&onProfile&&(!location.pathname.split('/')[2]||location.pathname.split('/')[2]===user.id))CinemaAppearance.prepare(user.theme);
     paintPage();
     window.CinemaReturnWelcome?.setUser(user);
+    window.CinemaAchievementNotice?.setUser(user);
     account.hidden=!user;
     const name=user?.nickname||'';
     nickname.textContent=name;
@@ -355,7 +356,7 @@
 
   const unread=document.getElementById('directUnread');
   const menuUnread=document.getElementById('cinemaMenuUnread');
-  let observedSocket;
+  let observedSocket,disposeUnreadSocket;
   let refreshId=0;
   function setUnread(count) {
     setUnreadBadge(unread,count);
@@ -373,6 +374,9 @@
     }
   }
   function watchUnread(socket) {
+    if(observedSocket===socket)return;
+    disposeUnreadSocket?.();
+    window.CinemaAchievementNotice?.watchSocket(socket);
     observedSocket=socket;
     function updatePresence() {
       if(observedSocket!==socket)return;
@@ -381,15 +385,12 @@
     }
     updatePresence();
     const refresh=()=>{if(observedSocket===socket) refreshUnread()};
-    socket.on('connect',updatePresence);
-    socket.on('disconnect',updatePresence);
     const syncTheme=()=>{if(observedSocket===socket)refreshAppearance()};
     let firstConnect=true;
-    socket.on('connect',()=>{if(firstConnect){firstConnect=false;return;}syncTheme();});
-    socket.on('appearance-changed',syncTheme);
-    socket.on('connect',refresh);
-    socket.on('direct-update',refresh);
-    socket.on('direct-unread',refresh);
+    const syncOnConnect=()=>{if(firstConnect){firstConnect=false;return;}syncTheme();};
+    const listeners=[['connect',updatePresence],['disconnect',updatePresence],['connect',syncOnConnect],['appearance-changed',syncTheme],['connect',refresh],['direct-update',refresh],['direct-unread',refresh]];
+    for(const [event,fn] of listeners)socket.on(event,fn);
+    disposeUnreadSocket=()=>{for(const [event,fn] of listeners)socket.off(event,fn);};
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden && observedSocket?.connected) refreshUnread()});
   window.addEventListener('pageshow',event=>{

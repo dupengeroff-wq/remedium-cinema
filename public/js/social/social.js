@@ -41,7 +41,7 @@
   let profileRender=0;
 
   const navigation=document.getElementById('socialNav');
-  if(segment[0]==='messages'){
+  if(segment[0]==='messages'&&!segment[1]){
     const previous=document.referrer?new URL(document.referrer):null;
     const previousPage=previous?.pathname;
     const canReturn=previous?.origin===location.origin && (
@@ -67,7 +67,10 @@
   const iconPaths={
     search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
     chat:'M21 11.5a9 8.5 0 0 1-9 8.5 10 10 0 0 1-4-.85L3 21l1.55-4.8A8.2 8.2 0 0 1 3 11.5a9 8.5 0 0 1 18 0ZM8 11.5h.1m3.9 0h.1m3.9 0h.1',
-    more:'M5 12h.01M12 12h.01M19 12h.01',
+    more:'M12 5h.01M12 12h.01M12 19h.01',
+    back:'m14 5-7 7 7 7',
+    pen:'M13 5H5v15h15v-8M11 13l1-4 8-8 3 3-8 8-4 1Z',
+    filmstrip:'M4 3h16v18H4zM8 3v18M16 3v18M4 8h4m-4 8h4m8-8h4m-4 8h4',
     cross:'m6 6 12 12M18 6 6 18',
     copy:'M8 8h12v13H8zM16 5V3H4v13h1',
     king:'M3 7l5 4 4-7 4 7 5-4-2 11H5L3 7zm2.5 14h13 M12 2v3 M10.5 3.5h3',
@@ -1260,7 +1263,7 @@
     return control;
   }
 
-  function directory(title,placeholder) {
+  function directory(title,placeholder,footerText) {
     const section=el('section',null,'directory');
     const bar=el('label',null,'directory-search');
     const input=el('input');
@@ -1271,8 +1274,9 @@
     input.setAttribute('aria-label',placeholder);
     bar.append(icon('search'),input);
     const list=el('div',null,'directory-list');
-    section.append(el('h1',title),bar,list);
-    return {section,input,list};
+    const heading=el('div',null,'directory-heading');heading.append(el('h1',title));
+    section.append(heading,bar,list,el('p',footerText,'directory-footer'));
+    return {section,input,list,heading};
   }
 
   function iconControl(control,name,label) {
@@ -1285,7 +1289,9 @@
 
   async function renderFriends() {
     const generation=accountGeneration;
-    const {section,input,list}=directory('Друзья','Имя, логин, ID или код друга');
+    const {section,input,list,heading}=directory('Друзья','Найти пользователя','✧ Хорошие истории лучше смотреть вместе ✧');
+    heading.append(iconControl(button('',()=>{buttons[0].click();input.focus();}),'userPlus','Добавить друга'));
+    input.title='Поиск по имени, логину, публичному ID или коду друга';
     const active=()=>generation===accountGeneration && !!viewer && section.isConnected;
     const tabs=el('div',null,'friend-tabs');
     tabs.setAttribute('role','tablist');
@@ -1320,7 +1326,11 @@
       const del=button('Удалить из друзей',()=>confirmRemoval(p,menu));
       del.className='friend-remove';
       del.prepend(icon('trash'));
-      menu.append(toggle,del);
+      const options=el('div',null,'friend-menu');
+      const write=messageButton(p);write.replaceChildren(icon('chat'),document.createTextNode('Написать сообщение'));
+      options.append(profileLink(p,'Открыть профиль'),write,
+        action('Пригласить в кинозал',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id}),del);
+      menu.append(toggle,options);
       menu.onkeydown=event=>{
         if(event.key==='Escape'&&menu.open){menu.open=false;toggle.focus();event.preventDefault()}
       };
@@ -1354,7 +1364,7 @@
       if(p.relationship==='friend'){
         const invite=action('',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id});
         controls.append(iconControl(messageButton(p),'chat','Написать · '+p.nickname),
-          iconControl(invite,'film','Пригласить в кинозал · '+p.nickname),moreActions(p));
+          iconControl(invite,'filmstrip','Пригласить в кинозал · '+p.nickname),moreActions(p));
       }else if(p.relationship==='incoming'){
         text.append(el('small','Входящая заявка'));
         controls.append(tool('check','Принять',()=>answerFriendRequest(p.id,'accept')),
@@ -1413,7 +1423,7 @@
       const requests=people.filter(p=>p.relationship==='incoming'||p.relationship==='outgoing');
       const counts=[friends.length,requests.length,0];
       buttons.forEach((tab,i)=>{
-        tab.textContent=labels[i]+(counts[i]?' · '+counts[i]:'');
+        tab.textContent=labels[i]+(i===0||counts[i]?' · '+counts[i]:'');
         tab.tabIndex=i===selected?0:-1;
         tab.setAttribute('aria-selected',String(i===selected));
       });
@@ -1480,7 +1490,7 @@
     top.append(el('strong',item.person.nickname));
     if(item.at)top.append(dialogTime(item.at));
     const bottom=el('span',null,'dialog-line directory-secondary');
-    if(item.isInvite)bottom.append(icon('film'));
+    if(item.isInvite)bottom.append(icon('filmstrip'));
     bottom.append(el('span',item.preview||'Открыть диалог','dialog-preview'));
     if(item.unread){
       const badge=el('span',null,'unread');
@@ -1500,11 +1510,25 @@
     const id=segment[1];
     const layout=el('div',null,'dialogs-layout'+(id?' open':''));
     const active=()=>generation===accountGeneration&&!!viewer&&layout.isConnected;
-    const {section:left,input:search,list}=directory('Сообщения','Поиск по диалогам');
+    const {section:left,input:search,list,heading}=directory('Сообщения','Поиск по диалогам','✧ Твои истории начинаются здесь ✧');
+    const composeNew=iconControl(button('',async()=>{
+      composeNew.disabled=true;
+      try{
+        const {people}=await api('/api/friends');if(!active())return;
+        const choices=el('div',null,'new-dialog-choices');
+        const friends=people.filter(p=>p.relationship==='friend');
+        for(const p of friends){
+          const pick=messageButton(p);pick.replaceChildren(avatar(p),el('span',p.nickname));choices.append(pick);
+        }
+        if(!friends.length)choices.append(empty('Сначала добавь друга.'),link('Найти друзей','/friends','btn'));
+        showModal('Новый диалог',choices);
+      }catch(error){if(active())showModal('Не удалось открыть список',empty(error.message));}
+      finally{composeNew.disabled=false;}
+    }),'pen','Новый диалог');heading.append(composeNew);
     left.classList.add('dialog-list');
     layout.append(left);
     main.replaceChildren(layout);
-    let dialogListRequest=0,searchTimer,readTimer,onVisibility;
+    let dialogListRequest=0,searchTimer,readTimer,onVisibility,closeChatMenu;
     async function dialogs() {
       clearTimeout(searchTimer);
       const request=++dialogListRequest;
@@ -1525,6 +1549,7 @@
       dialogListRequest++;
       clearTimeout(searchTimer);clearTimeout(readTimer);
       if(onVisibility)document.removeEventListener('visibilitychange',onVisibility);
+      if(closeChatMenu)document.removeEventListener('click',closeChatMenu);
     };
     search.oninput=()=>{
       dialogListRequest++;
@@ -1552,7 +1577,9 @@
     composer.append(input,submit);
     const status=el('p',null,'form-status');
     status.setAttribute('role','status');
-    right.append(head,stream,composer,status);
+    const refreshStatus=el('div',null,'direct-refresh-status');refreshStatus.setAttribute('role','status');
+    input.disabled=submit.disabled=true;
+    right.append(head,stream,composer,status,refreshStatus);
     const stored=new Map();
     let canSend=false,readByOther='0',more=false,initial=true,marking=false,sending=false,pendingId,markedThrough=0n;
     const order=(a,b)=>BigInt(a.id)<BigInt(b.id)?-1:BigInt(a.id)>BigInt(b.id)?1:0;
@@ -1560,7 +1587,7 @@
     async function markRead(){
       if(!active()||!layout.isConnected)return;
       const last=latestStoredMessage(stored);
-      if(!last || BigInt(last.id)<=markedThrough || marking || document.hidden || !nearBottom())return;
+      if(!last || BigInt(last.id)<=markedThrough || marking || document.hidden || !stream.getClientRects().length || !nearBottom())return;
       marking=true;
       try {
         await api('/api/dialogs/'+id+'/read',{method:'POST',body:{through:last.id}});
@@ -1580,15 +1607,22 @@
         paint('prepend');
       }));
       if(!ordered.length) stream.append(empty('Начало переписки.'));
+      let previousDay='';
       for(const m of ordered){
+        const day=new Date(m.createdAt).toDateString();
+        if(day!==previousDay){stream.append(el('div',new Date(m.createdAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}),'direct-date'));previousDay=day;}
         const mine=m.senderId===viewer.id;
         const video=m.deleted||m.invite?null:sharedVideoUrl(m.body);
         const body=m.deleted?'Сообщение удалено':video?'Видео из кинозала':m.body;
         const bubble=el('article',body,'direct-bubble'+(mine?' mine':''));
         if(m.invite&&!m.deleted){
-          const join=link('Открыть кинозал','/?room='+encodeURIComponent(m.invite.room)+'&invite='+encodeURIComponent(m.invite.code),'btn direct-invite');
-          join.prepend(icon('film'));
-          bubble.append(el('br'),join);
+          const inviteBox=el('div',null,'direct-invite-card');
+          const caption=el('span',null,'direct-invite-label');caption.append(icon('filmstrip'),el('span','Приглашение в кинозал'));
+          const state=m.invite.status;
+          const available=state==='member'||state==='available';
+          inviteBox.append(caption,el('small',state==='expired'?'Срок приглашения истёк':state==='invalid'?'Приглашение больше не действует':state==='member'?'Доступ к кинозалу сохранён':state==='available'?'Приглашение активно':'Статус уточняется'));
+          if(available){const join=link('Войти в кинозал','/?room='+encodeURIComponent(m.invite.room)+'&invite='+encodeURIComponent(m.invite.code),'btn direct-invite');inviteBox.append(join);}
+          bubble.replaceChildren(inviteBox);
         }
         if(video){
           const open=link('Открыть видео · '+video.hostname,video.href);
@@ -1596,7 +1630,8 @@
           open.rel='noopener noreferrer';
           bubble.append(el('br'),open);
         }
-        const meta=el('div',date(m.createdAt)+(mine&&BigInt(readByOther)>=BigInt(m.id)?' · Прочитано':''),'direct-meta');
+        const meta=el('div',shortTime.format(new Date(m.createdAt))+(mine&&BigInt(readByOther)>=BigInt(m.id)?' · Прочитано':''),'direct-meta');
+        meta.title=date(m.createdAt);
         if(mine&&!m.deleted)meta.append(action('Удалить',()=>api('/api/dialogs/'+id+'/messages/'+m.id,{method:'DELETE'}),()=>{
           stored.set(m.id,{...m,deleted:true,body:'',invite:null});
           return refresh();
@@ -1613,13 +1648,28 @@
       if(!active()||!layout.isConnected)return;
       const request=++messageRefresh;
       const stick=initial||scroll||nearBottom();
-      const data=await api('/api/dialogs/'+id+'/messages');
+      let data;
+      try{data=await api('/api/dialogs/'+id+'/messages');}
+      catch(error){
+        if(!active()||request!==messageRefresh)return;
+        if(error.status===401){failure(error);return;}
+        refreshStatus.replaceChildren(el('span','Не удалось обновить переписку.'),button('Повторить',()=>refresh(true)));
+        return;
+      }
       if(!active()||!layout.isConnected||request!==messageRefresh)return;
+      refreshStatus.replaceChildren();
       if(initial){
         const title=el('div',null,'grow');
         title.append(profileLink(data.person),el('div','@'+data.person.login,'muted'));
-        head.append(avatar(data.person),title,
-          action('Скрыть',()=>api('/api/dialogs/'+id,{method:'DELETE'}),()=>{location.href='/messages'}));
+        const back=iconControl(link('','/messages',''),'back','К списку диалогов');
+        const photo=profileLink(data.person,'');photo.className='direct-profile-avatar';photo.setAttribute('aria-label','Профиль '+data.person.nickname);photo.append(avatar(data.person));
+        const menu=el('details',null,'friend-more direct-more');
+        const toggle=iconControl(el('summary'),'more','Меню диалога');
+        const options=el('div',null,'friend-menu');
+        options.append(profileLink(data.person,'Открыть профиль'),action('Скрыть диалог',()=>api('/api/dialogs/'+id,{method:'DELETE'}),()=>{location.href='/messages'}));
+        menu.append(toggle,options);menu.onkeydown=e=>{if(e.key==='Escape'){menu.open=false;toggle.focus();}};
+        closeChatMenu=e=>{if(!menu.contains(e.target))menu.open=false;};document.addEventListener('click',closeChatMenu);
+        head.append(back,photo,title,menu);
         initial=false;
         more=data.more;
       }
@@ -1634,7 +1684,7 @@
       submit.disabled=!canSend||sending;
       input.placeholder=canSend?'Написать сообщение…':'Отправка доступна друзьям';
       paint(stick?'bottom':'keep');
-      await markRead();
+      try{await markRead();}catch(error){if(active()&&error.status===401)failure(error);}
     }
     composer.onsubmit=async event=>{
       event.preventDefault();
@@ -1658,7 +1708,7 @@
       clearTimeout(readTimer);
       readTimer=setTimeout(()=>markRead().catch(()=>{}),140);
     },{passive:true});
-    onVisibility=()=>{if(active()&&layout.isConnected)markRead().catch(()=>{})};
+    onVisibility=()=>{if(active()&&!document.hidden)refresh().catch(()=>{});};
     document.addEventListener('visibilitychange',onVisibility);
     directRefresh=async event=>{
       if(!event||event.conversationId===id) {
@@ -1668,7 +1718,7 @@
       }
       await dialogs();
     };
-    friendRefresh=()=>refresh().catch(error=>{if(active())failure(error,right)});
+    friendRefresh=()=>refresh();
     await Promise.all([dialogs(),refresh(true)]);
   }
 

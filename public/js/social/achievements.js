@@ -2,8 +2,8 @@ const {el,api,button,date,duration}=window.RC;
 const groups={silver:'Серебряные достижения',gold:'Золотые достижения',diamond:'Алмазные достижения'};
 const sheet=el('link');
 sheet.rel='stylesheet';
-sheet.href='/achievements.css';
-document.head.append(sheet);
+sheet.href='/achievements.css?v=collection2';
+if(!document.querySelector('link[data-achievement-sheet]')){sheet.dataset.achievementSheet='';document.head.append(sheet);}
 
 function bar(label){
   const node=el('progress');
@@ -54,6 +54,7 @@ function tile(card,observe,enlarge){
   // Follow the actual rotation, including reversals from rapid consecutive taps.
   let frame;
   function syncFaces(){
+    if(!rotor.isConnected||typeof DOMMatrixReadOnly!=='function'||typeof rotor.getAnimations!=='function')return;
     const matrix=new DOMMatrixReadOnly(getComputedStyle(rotor).transform==='none'
       ?undefined:getComputedStyle(rotor).transform);
     const back=matrix.m11<0;
@@ -76,7 +77,7 @@ function tile(card,observe,enlarge){
   actions.append(zoom);
   article.append(flip,title,progress,count,state,actions,condition);
   observe(flip);
-  return {article,update(item){
+  return {article,dispose(){cancelAnimationFrame(frame);},update(item){
     progress.max=item.target;
     progress.value=item.progress;
     count.textContent=item.unit==='с'
@@ -101,6 +102,7 @@ export function mountCollection(main,socket,accountId,active,fail){
   dialog.setAttribute('aria-labelledby','ac-title');
   const tiles=new Map();
   let disposed=false,busy=false,queued=false,error=false;
+  const valid=()=>!disposed&&active();
   function enlarge(card){
     const heading=el('h2',card.title);
     heading.id='ac-title';
@@ -150,51 +152,65 @@ export function mountCollection(main,socket,accountId,active,fail){
     summary.replaceChildren(el('span','Получено '+earned+' из '+items.length),el('span',Math.floor(100*earned/items.length)+'%'));
   }
   function status(){
-    if(disposed)return;
+    if(!valid())return;
     notice.replaceChildren();
-    if(error || !socket.connected){
-      const message=error?'Не удалось обновить данные.':'Нет связи с залом. Автообновление приостановлено.';
-      notice.append(el('span',message),button('Повторить',refresh));
-    }else if(!tiles.size)notice.textContent='Загружаем коллекцию…';
+    const offline=navigator.onLine===false;
+    if(error||offline){
+      const message=offline?'Нет интернет-соединения.':tiles.size?'Не удалось обновить данные. Показаны последние доступные данные.':'Не удалось загрузить достижения.';
+      const retry=button('Повторить',refresh);
+      retry.classList.add('ac-retry');retry.disabled=busy||offline;
+      notice.append(el('span',message),retry);
+    }else if(!tiles.size){
+      notice.textContent='Загружаем коллекцию…';
+    }
   }
   async function refresh(){
-    if(disposed||!active())return;
+    if(!valid())return;
+    if(navigator.onLine===false){status();return;}
     if(busy){queued=true;return;}
     busy=true;
+    status();
     try{
       const data=await api('/api/achievements');
-      if(disposed||!active())return;
-      if(data.accountId!==accountId){location.reload();return;}
-      if(!data.items?.length)throw Error('Пустой ответ');
+      if(!valid())return;
+      if(data.accountId!==accountId){fail({status:401});return;}
+      if(!Array.isArray(data.items)||data.items.length!==20||new Set(data.items.map(item=>item.id)).size!==20||
+         !Object.entries({silver:8,gold:7,diamond:5}).every(([rarity,count])=>data.items.filter(item=>item.rarity===rarity).length===count)||
+         (tiles.size&&data.items.some(item=>!tiles.has(item.id))))throw Error('Неполная коллекция');
       render(data.items);
       error=false;
     }catch(reason){
-      if(disposed||!active())return;
+      if(!valid())return;
       if(reason.status===401){fail(reason);return;}
       error=true;
     }finally{
       busy=false;
-      status();
-      if(queued){queued=false;refresh();}
+      if(valid()){
+        status();
+        const again=queued;queued=false;
+        if(again&&!error&&navigator.onLine!==false)refresh();
+      }
     }
   }
   const visible=()=>{if(!document.hidden)refresh();};
   socket.on('achievements-changed',refresh);
   socket.on('connect',refresh);
-  socket.on('disconnect',status);
   document.addEventListener('visibilitychange',visible);
   window.addEventListener('online',refresh);
+  window.addEventListener('offline',status);
   status();
   refresh();
   return ()=>{
     disposed=true;
-    dialog.close();
+    for(const view of tiles.values())view.dispose();
+    tiles.clear();
+    if(dialog.open)dialog.close();
     observer?.disconnect();
     socket.off('achievements-changed',refresh);
     socket.off('connect',refresh);
-    socket.off('disconnect',status);
     document.removeEventListener('visibilitychange',visible);
     window.removeEventListener('online',refresh);
+    window.removeEventListener('offline',status);
     main.classList.remove('ac-page');
   };
 }

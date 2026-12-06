@@ -29,7 +29,7 @@ app.use('/api',(req,res,next)=>{
 app.use('/api',express.json({limit:'24kb'}));
 mountAuth(app,session=>io.in('session:'+session).disconnectSockets(true));
 mountProfiles(app,io);
-mountAchievements(app);
+mountAchievements(app,io);
 mountMessages(app,io);
 mountAvatars(app);
 mountFilmCovers(app,io);

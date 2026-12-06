@@ -26,6 +26,7 @@ let serverOffset = 0;
 let media = null, mediaId = null, syncVersion = -1;
 let ytPlayer = null, vkPlayer = null, generation = 0;
 let lastSync = 0, clock = 0, playingState = false, knownDuration = 0;
+window.CinemaAchievementNotice?.setPlaybackGuard(()=>inRoom&&(playingState||getPlaying()||pendingAction?.playing===true||guestPlayback?.playing===true||document.fullscreenElement||video.webkitDisplayingFullscreen));
 let muted = false, messages = [], chatId = null;
 let mediaReady = false, mediaTimer = null, playbackTimer = null;
 let pendingSync = null, pendingAction = null, pendingSeek = null;
@@ -170,6 +171,7 @@ function playbackEvent(playing, g, ended=false, position=getTime()) {
   const starting = pendingAction?.playing === true;
   if (pendingAction?.playing === playing) clearPlaybackAttempt();
   playingState = playing;
+  window.CinemaAchievementNotice?.playbackChanged();
   if (playing) {
     if (!isHost && guestPlayback?.playing && (waitingForPlaybackTap() || !starting)) {
       syncPlayerPosition(guestPlayback);

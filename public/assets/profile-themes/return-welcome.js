@@ -23,6 +23,6 @@
     catch(error){console.warn('Return welcome unavailable',error.status||error.name);}
     finally{busy=false;}
   }
-  window.CinemaReturnWelcome={setUser(next){if(user?.id!==next?.id){attempted=null;if(dialog?.open)dialog.close();}user=next;queueMicrotask(check);}};
+  window.CinemaReturnWelcome={isBusy:()=>busy,setUser(next){if(user?.id!==next?.id){attempted=null;if(dialog?.open)dialog.close();}user=next;queueMicrotask(check);}};
   window.addEventListener('cinema-presentation',check);document.addEventListener('visibilitychange',check);document.addEventListener('close',check,true);
 })();

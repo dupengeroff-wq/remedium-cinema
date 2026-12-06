@@ -25,5 +25,11 @@
     "@electric-sql/pglite": "^0.5.16",
     "@electric-sql/pglite-socket": "^0.2.19",
     "socket.io-client": "^4.8.4"
+  },
+  "overrides": {
+    "engine.io": "6.6.13",
+    "socket.io-adapter": "2.5.9",
+    "ws": "8.23.1",
+    "cross-spawn": "7.1.1"
   }
 }

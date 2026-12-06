@@ -1,0 +1,117 @@
+/* One authenticated, server-confirmed notification session per page. */
+(()=>{
+  const {el,button,api}=window.RC;
+  const names={silver:'Серебро',gold:'Золото',diamond:'Алмаз'};
+  let session=null,socket=null,guard=()=>false,hiddenPage=false;
+  const events=['connect','achievements-changed','achievements-notified'];
+  // Use a conservative monotonic deadline, shorter than the server's 120s lease.
+  const leaseWindow=90000;
+  function clearLease(s){clearTimeout(s.leaseTimer);s.leaseTimer=null;s.deadline=0;}
+  function expireLease(s){clearLease(s);disposeView(s);s.claimed=false;schedule(s);}
+  function renewLease(s,started){
+    clearLease(s);s.deadline=started+leaseWindow;
+    s.leaseTimer=setTimeout(()=>expireLease(s),Math.max(0,s.deadline-performance.now()));
+  }
+  const safe=()=>!hiddenPage&&!document.hidden&&!guard()&&!window.CinemaReturnWelcome?.isBusy?.()&&!document.documentElement.hasAttribute('data-appearance-pending');
+  function disposeView(s){
+    const d=s.dialog;s.dialog=null;s.ids=[];s.pendingAck=null;
+    if(d){if(d.open)d.close();d.remove();}
+  }
+  function schedule(s,delay=0){
+    if(session!==s||hiddenPage)return;
+    clearTimeout(s.timer);s.timer=setTimeout(()=>check(s),delay);
+  }
+  function wake(){if(session)schedule(session);}
+  function release(s){
+    // Best effort on leaving a page. An unclean disconnect is covered by the server lease.
+    if(!s.claimed||s.acking)return;
+    s.claimed=false;clearLease(s);
+    s.releasing=fetch('/api/achievements/notifications/release',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId:s.id,token:s.token})}).catch(()=>{}).finally(()=>{s.releasing=null;});
+  }
+  function request(s,path,extra={}){return api('/api/achievements/notifications/'+path,{method:'POST',body:{accountId:s.id,token:s.token,...extra}});}
+  function display(s,items){
+    disposeView(s);
+    if(!safe()||document.querySelector('dialog[open]'))return;
+    const d=el('dialog',null,'achievement-notice');s.dialog=d;s.ids=items.map(x=>x.id);
+    d.setAttribute('aria-labelledby','achievementNoticeTitle');
+    const close=button('×',()=>ack(false));close.classList.add('an-close');close.setAttribute('aria-label','Закрыть');
+    const title=el('h2','Новые достижения!');title.id='achievementNoticeTitle';
+    const sub=el('p','В твоей коллекции появились новые звёзды','an-sub');
+    const grid=el('div',null,'an-grid');grid.style.setProperty('--an-columns',String(Math.min(items.length,3)));
+    for(const item of items){
+      const tile=el('div',null,'an-card '+item.rarity);
+      const image=el('img');image.alt=item.title;image.src=item.frontImage;image.onerror=()=>{if(image.src!==new URL(item.frontOriginal,location.href).href)image.src=item.frontOriginal;else image.onerror=null;};
+      tile.append(image,el('strong',item.title),el('small',names[item.rarity]||''));grid.append(tile);
+    }
+    const status=el('p',null,'an-status');status.setAttribute('role','status');
+    const view=button('Посмотреть достижения',()=>ack(true));view.classList.add('an-primary');
+    const stay=button('Продолжить путешествие',()=>ack(false));stay.classList.add('an-secondary');
+    async function ack(navigate){
+      if(session!==s||s.acking||!d.open)return;
+      if(!s.claimed||performance.now()>=s.deadline){expireLease(s);return;}
+      if(s.busy){
+        // Preserve the click during a lease renewal rather than requiring a second tap.
+        s.pendingAck=()=>ack(navigate);[close,view,stay].forEach(b=>b.disabled=true);
+        status.textContent='Подтверждаем…';return;
+      }
+      s.acking=true;[close,view,stay].forEach(b=>b.disabled=true);status.textContent='';
+      try{
+        const data=await request(s,'ack',{ids:s.ids});
+        if(session!==s)return;
+        if(data.accountId!==s.id)throw Object.assign(Error('Аккаунт изменился.'),{status:401});
+        s.claimed=false;clearLease(s);disposeView(s);
+        if(navigate&&location.pathname!='/achievements'){location.href='/achievements';return;}
+      }catch(error){if(session===s){
+        if(error.status===401){disposeView(s);clearLease(s);session=null;}
+        else if(error.status===409){expireLease(s);}
+        else status.textContent=error.message||'Не удалось подтвердить. Повтори попытку.';
+      }}
+      finally{s.acking=false;[close,view,stay].forEach(b=>b.disabled=false);schedule(s,s.dialog?4000:0);}
+    }
+    d.addEventListener('cancel',e=>{e.preventDefault();ack(false);});
+    d.append(close,title,sub,grid,status,view,stay);document.body.append(d);d.showModal();stay.focus();
+  }
+  async function check(s){
+    if(session!==s||hiddenPage||s.busy||s.acking||document.hidden)return;
+    if(s.claimed&&performance.now()>=s.deadline){clearLease(s);disposeView(s);s.claimed=false;}
+    if(navigator.onLine===false)return;
+    s.busy=true;let delay=45000;
+    try{
+      if(s.releasing)await s.releasing;
+      if(session!==s||hiddenPage||document.hidden)return;
+      if(!s.prepared){const data=await request(s,'prepare');if(session!==s)return;if(data.accountId!==s.id)throw Object.assign(Error('Аккаунт изменился.'),{status:401});s.prepared=true;}
+      if(!safe()){disposeView(s);release(s);delay=5000;return;}
+      if(!s.dialog&&document.querySelector('dialog[open]')){delay=3000;return;}
+      const started=performance.now();
+      const data=await request(s,'claim');if(data.accountId!==s.id)throw Object.assign(Error('Аккаунт изменился.'),{status:401});
+      s.claimed=Boolean(data.items?.length);
+      if(s.claimed)renewLease(s,started);else clearLease(s);
+      if(session!==s||hiddenPage){release(s);return;}
+      if(s.claimed&&performance.now()>=s.deadline){expireLease(s);delay=1000;return;}
+      if(!safe()){disposeView(s);release(s);delay=5000;return;}
+      const items=data.items||[];
+      if(!items.length){disposeView(s);if(data.busy)delay=5000;return;}
+      if(!s.dialog||s.ids.join('|')!==items.map(x=>x.id).join('|'))display(s,items);
+      delay=s.dialog?40000:3000;
+    }catch(error){if(session===s&&error.status===401){disposeView(s);clearLease(s);session=null;}else delay=15000;}
+    finally{
+      s.busy=false;const pending=s.pendingAck;s.pendingAck=null;
+      if(pending&&session===s&&s.dialog?.open)pending();
+      else schedule(s,delay);
+    }
+  }
+  window.CinemaAchievementNotice={
+    setUser(user){
+      if(user?.id===session?.id){wake();return;}
+      if(session){clearTimeout(session.timer);release(session);clearLease(session);disposeView(session);}
+      session=user?.id?{id:user.id,token:crypto.randomUUID(),ids:[],prepared:false}:null;wake();
+    },
+    watchSocket(next){if(socket===next)return;if(socket)events.forEach(e=>socket.off(e,wake));socket=next;if(socket)events.forEach(e=>socket.on(e,wake));},
+    setPlaybackGuard(fn){guard=fn;wake();},
+    playbackChanged(){if(session&&guard()&&!session.acking){disposeView(session);release(session);}wake();}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&session&&!session.acking){disposeView(session);release(session);}wake();});window.addEventListener('online',wake);window.addEventListener('offline',()=>{if(session&&!session.acking){disposeView(session);release(session);}});
+  window.addEventListener('cinema-presentation',wake);document.addEventListener('close',e=>{if(e.target!==session?.dialog)wake();},true);
+  window.addEventListener('pagehide',()=>{hiddenPage=true;if(session){clearTimeout(session.timer);release(session);clearLease(session);disposeView(session);}});
+  window.addEventListener('pageshow',()=>{hiddenPage=false;wake();});
+})();

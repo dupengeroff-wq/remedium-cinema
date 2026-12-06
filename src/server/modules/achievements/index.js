@@ -1,42 +1,13 @@
-import {readFileSync} from 'node:fs';
 import {query,transaction} from '../../db/pool.js';
 import {requireUser} from '../auth/index.js';
 import catalog from './catalog.json' with {type:'json'};
 import {verifyEndings} from './verification.js';
+import {ensure,limiter,uuid} from '../../http/helpers.js';
 
-const metricsSQL=readFileSync(new URL('./metrics.sql',import.meta.url),'utf8');
-const basic=catalog.filter(item=>item.metric!=='otherAwards');
-
-export function evaluate(metrics,owned){
-  const grants=new Set(owned);
-  for(const item of basic){
-    if(Number(metrics[item.metric])>=item.target)grants.add(item.id);
-  }
-  const otherAwards=basic.filter(item=>grants.has(item.id)).length;
-  return catalog.map(item=>{
-    const current=item.metric==='otherAwards'?otherAwards:Number(metrics[item.metric]??0);
-    if(!Number.isSafeInteger(current)||current<0)throw Error('Invalid achievement metric');
-    const earned=grants.has(item.id)||current>=item.target;
-    return {...item,current,earned,progress:earned?item.target:current};
-  });
-}
-
-export async function calculate(db,id,consume=false){
-  // Serialize grants across the worker, backfill and independent HTTP sessions.
-  await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,1842))',[id]);
-  if(consume)await db.query('DELETE FROM achievement_jobs WHERE user_id=$1',[id]);
-  const {rows:[metrics]}=await db.query(metricsSQL,[id]);
-  const old=await db.query('SELECT achievement_id,earned_at FROM user_achievements WHERE user_id=$1',[id]);
-  const dates=new Map(old.rows.map(row=>[row.achievement_id,row.earned_at]));
-  const items=evaluate(metrics,dates.keys());
-  const fresh=items.filter(item=>item.earned&&!dates.has(item.id)).map(item=>item.id);
-  if(fresh.length){
-    const result=await db.query(`INSERT INTO user_achievements(user_id,achievement_id)
-      SELECT $1,unnest($2::text[]) ON CONFLICT DO NOTHING RETURNING achievement_id,earned_at`,[id,fresh]);
-    for(const row of result.rows)dates.set(row.achievement_id,row.earned_at);
-  }
-  return {accountId:id,items:items.map(item=>({...item,earnedAt:dates.get(item.id)??null}))};
-}
+import {collection,claimNotifications,acknowledgeNotifications,lockUser} from './store.js';
+export {calculate,collection,claimNotifications,acknowledgeNotifications,BACKFILL_VERSION} from './store.js';
+export {evaluate} from './evaluate.js';
+const noticeRate=limiter(40,60000,req=>req.user.id);
 
 export async function validatedZone(zone){
   if(typeof zone!=='string'||zone.length>80)return null;
@@ -46,9 +17,47 @@ export async function validatedZone(zone){
   return result.rows[0]?.name??null;
 }
 
-export function mountAchievements(app){
+export function mountAchievements(app,io){
+  const respond=(req,res,result)=>{
+    const {refreshed,...body}=result;
+    if(refreshed)io?.to('user:'+req.user.id).emit('achievements-changed');
+    res.json(body);
+  };
   app.get('/api/achievements',requireUser(async(req,res)=>{
-    res.json(await transaction(db=>calculate(db,req.user.id)));
+    respond(req,res,await transaction(db=>collection(db,req.user.id)));
+  }));
+  const validate=req=>{
+    noticeRate(req);
+    ensure(req.body?.accountId===req.user.id,409,'Аккаунт изменился. Обнови страницу.');
+    ensure(uuid(req.body?.token),400,'Некорректный запрос.');
+  };
+  app.post('/api/achievements/notifications/prepare',requireUser(async(req,res)=>{
+    validate(req);
+    const result=await transaction(async db=>{
+      const {refreshed}=await collection(db,req.user.id);
+      const {rows:[row]}=await db.query('SELECT count(*) AS pending FROM user_achievements WHERE user_id=$1 AND notified_at IS NULL',[req.user.id]);
+      return {accountId:req.user.id,pending:Number(row.pending),refreshed};
+    });
+    respond(req,res,result);
+  }));
+  app.post('/api/achievements/notifications/claim',requireUser(async(req,res)=>{
+    validate(req);
+    respond(req,res,await transaction(db=>claimNotifications(db,req.user.id,req.body.token)));
+  }));
+  app.post('/api/achievements/notifications/release',requireUser(async(req,res)=>{
+    validate(req);
+    await transaction(async db=>{await lockUser(db,req.user.id);await db.query('DELETE FROM achievement_notification_claims WHERE user_id=$1 AND token=$2',[req.user.id,req.body.token]);});
+    res.json({accountId:req.user.id,ok:true});
+  }));
+  app.post('/api/achievements/notifications/ack',requireUser(async(req,res)=>{
+    validate(req);
+    const ids=req.body?.ids;
+    ensure(Array.isArray(ids)&&ids.length>0&&ids.length<=catalog.length&&new Set(ids).size===ids.length&&
+      ids.every(id=>typeof id==='string'&&catalog.some(card=>card.id===id)),400,'Некорректный список достижений.');
+    const ok=await transaction(db=>acknowledgeNotifications(db,req.user.id,req.body.token,ids));
+    ensure(ok,409,'Уведомление изменилось. Обнови список.');
+    io?.to('user:'+req.user.id).emit('achievements-notified');
+    res.json({accountId:req.user.id,ok:true});
   }));
 }
 
@@ -62,8 +71,8 @@ export function startAwards(io){
       const jobs=await query('SELECT user_id FROM achievement_jobs WHERE due_at<=now() ORDER BY due_at LIMIT 32');
       for(const {user_id:id} of jobs.rows){
         try{
-          await transaction(db=>calculate(db,id,true));
-          io.to('user:'+id).emit('achievements-changed');
+          const result=await transaction(db=>collection(db,id));
+          if(result.refreshed)io.to('user:'+id).emit('achievements-changed');
         }catch(error){
           console.warn('Achievement calculation:',error.code||error.name);
           await query("UPDATE achievement_jobs SET due_at=now()+interval '1 minute' WHERE user_id=$1",[id]);

@@ -1,12 +1,14 @@
 #socialMain.ac-page {
-  --ac-muted: #c2c2ce;
+  --ac-muted:var(--rc-muted,var(--theme-muted,#c2c2ce));
+  --ac-accent:var(--rc-accent,var(--theme-line,#eee));
+  --ac-ink:var(--rc-ink,var(--theme-ink,#fafafa));
   --ac-gap: clamp(.55rem, 2.5vw, 1.6rem);
   width: min(100%, 55rem);
   margin-inline: auto;
   padding: 1rem max(.8rem,env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) max(.8rem,env(safe-area-inset-left));
   box-sizing: border-box;
   display: block;
-  color: #fafafa;
+  color:var(--ac-ink);
 }
 .ac-page h1 {font-size:clamp(1.7rem,4vw,2.3rem);letter-spacing:-.03em;margin:0 0 1rem}
 .ac-summary,.ac-notice {display:flex;align-items:center;justify-content:space-between;gap:.75rem;color:var(--ac-muted);font-size:.93rem}
@@ -19,7 +21,7 @@
   overflow-wrap:anywhere;align-content:start;
 }
 .ac-grid h3 {align-self:center;font-size:clamp(.91rem,2vw,1.15rem);line-height:1.24;margin:.72rem 0 .62rem;text-wrap:balance}
-.ac-page progress {display:block;width:100%;height:4px;margin:.45rem 0 0;appearance:none;-webkit-appearance:none;background:#ffffff29;border:none;border-radius:2px;overflow:hidden;color:#eee}
+.ac-page progress {display:block;width:100%;height:4px;margin:.45rem 0 0;appearance:none;-webkit-appearance:none;background:#ffffff29;border:none;border-radius:2px;overflow:hidden;color:var(--ac-accent)}
 .ac-page progress::-webkit-progress-bar {background:transparent}
 .ac-page progress::-webkit-progress-value {background:currentColor}
 .ac-page progress::-moz-progress-bar {background:currentColor}
@@ -27,7 +29,7 @@
 .ac-value,.ac-state {font-size:clamp(.8rem,1.8vw,.95rem);line-height:1.4;font-variant-numeric:tabular-nums}
 .ac-value {margin-top:.5rem}
 .ac-state {color:var(--ac-muted);margin-top:.15rem}
-.ac-earned .ac-state {color:white;font-weight:600}
+.ac-earned .ac-state {color:var(--ac-ink);font-weight:600}
 .ac-actions {min-height:2.8rem}
 .ac-page button.ac-zoom,.ac-page button.ac-flip {
   background:none;border:none;padding:0;color:inherit;box-shadow:none;cursor:pointer;touch-action:manipulation;
@@ -47,12 +49,16 @@
 .ac-flip[aria-pressed=true] .ac-back {visibility:visible}
 .ac-flip[aria-pressed=true] .ac-front {visibility:hidden}
 .ac-face {display:block;width:100%;height:100%;object-fit:contain}
-.ac-detail {width:min(88vw,32rem);max-height:88dvh;box-sizing:border-box;border:1px solid #fff3;background:#111116;color:white;border-radius:18px;text-align:center;line-height:1.5}
+.ac-detail {width:min(88vw,32rem);max-height:88dvh;box-sizing:border-box;border:1px solid #fff3;background:var(--rc-surface,var(--theme-base,#111116));color:var(--ac-ink);border-radius:18px;text-align:center;line-height:1.5}
 .ac-detail::backdrop {background:#000c}
 .ac-detail img {max-width:100%;max-height:58dvh;object-fit:contain}
 .ac-detail h2 {margin:1rem 0}
-@media(max-width:21em){.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:21em){.ac-grid{gap:0 .4rem}.ac-grid h3{font-size:.77rem}.ac-value,.ac-state{font-size:.72rem}}
 @supports not (grid-template-rows:subgrid){
   .ac-grid article {grid-row:auto;grid-template-rows:auto 1fr auto auto auto auto}
 }
 @media(prefers-reduced-motion:reduce){.ac-rotor{transition:none}}
+
+.ac-notice span{min-width:0;overflow-wrap:normal;flex:1}
+.ac-notice .ac-retry{flex:0 0 auto;width:auto;min-width:max-content;white-space:nowrap;word-break:normal;overflow-wrap:normal;min-height:44px;padding-inline:.75rem}
+@media(max-width:360px){.ac-notice{flex-wrap:wrap}.ac-notice span{flex-basis:100%}}

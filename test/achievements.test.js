@@ -8,6 +8,7 @@ import catalog from '../src/server/modules/achievements/catalog.json' with {type
 import {calculate,evaluate} from '../src/server/modules/achievements/index.js';
 import {confirmEnding} from '../src/server/modules/achievements/verification.js';
 import {migrationFiles} from '../src/server/db/migrations.js';
+import {fixtureMigration} from './fixture-migrations.js';
 
 test('catalog order, original checksums, decoded artwork, transparency and transcribed conditions',async()=>{
   assert.deepEqual(catalog.map(c=>c.order),Array.from({length:20},(_,i)=>i+1));
@@ -52,10 +53,10 @@ for(const card of catalog){
 test('PostgreSQL evidence, calendar boundaries, pair isolation, chat, roulette, replays and historical grants',async t=>{
   const db=await PGlite.create();
   t.after(()=>db.close());
-  const a='17cdc158-aac5-46b3-b7e4-fbc753a76481',b=randomUUID(),c=randomUUID(),d=randomUUID();
+  const a=randomUUID(),b=randomUUID(),c=randomUUID(),d=randomUUID();
   const w=randomUUID(),v=randomUUID();
   for(const file of migrationFiles){
-    await db.exec(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
+    await db.exec(await fixtureMigration(file,a));
     if(file==='001_accounts.sql'){
       for(const id of [a,b,c,d])await db.query("INSERT INTO users(id,login,nickname,password_hash,friend_code) VALUES($1,$2,$2,'$argon2id$fixture',$2)",[id,id]);
       await db.query("INSERT INTO cinema_rooms(id,owner_id) VALUES('room',$1)",[a]);

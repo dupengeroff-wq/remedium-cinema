@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import {query,transaction} from '../../db/pool.js';
-import {requireUser} from '../auth/index.js';
+import {requireUser,hashToken} from '../auth/index.js';
 import {ensure,limiter,pair,text,uuid} from '../../http/helpers.js';
 import {person,relationship} from '../profiles/index.js';
 import {newInvite} from '../rooms/index.js';
@@ -9,9 +9,15 @@ const rate=limiter(28,60000,req=>req.user.id);
 const numeric=value=>typeof value==='string' && /^\d{1,18}$/.test(value);
 const unreadMessages=`d.conversation_id=m.conversation_id AND d.id>m.last_read_id
   AND d.sender_id<>m.user_id AND d.deleted_at IS NULL`;
-const publicMessage=row=>({
+export function inviteStatus(row,userId,now=Date.now()){
+  if(!row.room_owner)return 'invalid';
+  if(row.room_owner===userId||row.room_guest===userId)return 'member';
+  if(!row.invite_code||row.room_invite_hash!==hashToken(row.invite_code)||(row.room_invite_for&&row.room_invite_for!==userId))return 'invalid';
+  return new Date(row.room_invite_expires_at).getTime()>now?'available':'expired';
+}
+const publicMessage=(row,userId)=>({
   id:String(row.id),senderId:row.sender_id,body:row.deleted_at?'':row.body,createdAt:row.created_at,
-  deleted:!!row.deleted_at,invite:row.room_id&&!row.deleted_at?{room:row.room_id,code:row.invite_code}:null
+  deleted:!!row.deleted_at,invite:row.room_id&&!row.deleted_at?{room:row.room_id,code:row.invite_code,...(userId?{status:inviteStatus(row,userId)}:{})}:null
 });
 
 async function membership(id,user,db={query},lock=false) {
@@ -89,12 +95,14 @@ export function mountMessages(app,io) {
     const id=req.params.id,row=await membership(id,req.user.id);
     const before=req.query.before;
     ensure(before===undefined||numeric(before),400,'Неверная страница.');
-    const {rows}=await query(`SELECT * FROM direct_messages WHERE conversation_id=$1
-      AND ($2::bigint IS NULL OR id<$2) ORDER BY id DESC LIMIT 41`,[id,before??null]);
+    const {rows}=await query(`SELECT d.*,r.owner_id AS room_owner,r.guest_id AS room_guest,
+      r.invite_hash AS room_invite_hash,r.invite_for AS room_invite_for,r.invite_expires_at AS room_invite_expires_at
+      FROM direct_messages d LEFT JOIN cinema_rooms r ON r.id=d.room_id WHERE d.conversation_id=$1
+      AND ($2::bigint IS NULL OR d.id<$2) ORDER BY d.id DESC LIMIT 41`,[id,before??null]);
     const more=rows.length>40;
     const {rows:[other]}=await query('SELECT id,login,nickname,role,avatar_key FROM users WHERE id=$1',[row.other_id]);
     res.json({person:person(other),canSend:(await relationship(req.user.id,row.other_id))?.status==='accepted',
-      readByOther:String(row.other_read),messages:rows.slice(0,40).reverse().map(publicMessage),more});
+      readByOther:String(row.other_read),messages:rows.slice(0,40).reverse().map(message=>publicMessage(message,req.user.id)),more});
   }));
   app.post('/api/dialogs/:id/messages',requireUser(async (req,res)=>{
     rate(req);
