@@ -15,6 +15,7 @@ if output: output.mkdir(parents=True,exist_ok=True)
 user={'id':'11111111-1111-4111-8111-111111111111','nickname':'Тестовый аккаунт','login':'qa','friendCode':'QA-123','theme':'zero-two','themeKey':'zero-two','role':'member'}
 friend={'id':'22222222-2222-4222-8222-222222222222','nickname':'Тестовый собеседник','login':'qa_friend','relationship':'friend'}
 dialogid='33333333-3333-4333-8333-333333333333'
+second_friend={'id':'44444444-4444-4444-8444-444444444444','nickname':'Второй QA друг','login':'qa_second','relationship':'friend'}
 items=json.loads((root/'src/server/modules/achievements/catalog.json').read_text())
 items=[dict(x,progress=x['target'] if i<2 else 0,earnedAt='2026-12-01T10:00:00Z' if i<2 else None) for i,x in enumerate(items)]
 state={'ack':False,'notice':False,'fail':False,'requests':0,'theme':'zero-two','sent':[],'ackFail':False,'prepared':0,'chatFail':False,'claimFail':False}
@@ -37,19 +38,36 @@ class Handler(BaseHTTPRequestHandler):
    if state['ackFail']: return self.reply(503,{'error':'QA: повторить подтверждение'})
    assert body['ids']==[x['id'] for x in items[:2]];state['ack']=True;return self.reply(200,{'accountId':user['id'],'ok':True})
   if p=='/api/auth/return-welcome': return self.reply(200,{'userId':user['id'],'days':0})
-  if p=='/api/dialogs': return self.reply(200,{'id':dialogid})
+  if p=='/api/dialogs':
+   state.setdefault('actions',[]).append(('message',body['userId']))
+   return self.reply(200,{'id':dialogid})
+  if p.startswith('/api/friends/') and p.endswith('/invite'):
+   state.setdefault('actions',[]).append(('invite',p.split('/')[3]))
+   return self.reply(201,{'id':dialogid})
   if p.endswith('/read'): return self.reply(200,{'ok':True})
   if p.endswith('/messages'):
    m={'id':str(3+len(state['sent'])),'senderId':user['id'],'body':body['body'],'createdAt':'2026-12-05T12:00:00Z','deleted':False,'invite':None};state['sent'].append(m);return self.reply(201,{'message':m})
   return self.reply(404,{'error':'fixture route missing'})
+ def do_DELETE(self):
+  p=urlparse(self.path).path
+  if p=='/api/friends/'+second_friend['id']:
+   state.setdefault('actions',[]).append(('remove',second_friend['id']))
+   state['secondRemoved']=True
+   return self.reply(200,{'ok':True})
+  return self.reply(405,{'error':'fixture disabled'})
  def do_GET(self):
   p=urlparse(self.path).path
   if p=='/api/auth/me': return self.reply(200,{'user':dict(user,theme=state['theme'],themeKey=state['theme'])})
   if p=='/api/achievements':
    state['requests']+=1
    return self.reply(503,{'error':'QA error'}) if state['fail'] else self.reply(200,{'accountId':user['id'],'items':items})
+  if p.startswith('/api/profiles/'):
+   own=p.endswith(user['id'])
+   person=dict(user if own else friend, publicId='001' if own else '002', registeredAt='2026-01-01T10:00:00Z',bio='QA профиль',online=True)
+   return self.reply(200,{'person':person,'self':own,'preview':False,'theme':state['theme'],'themeKey':state['theme'],'relationship':'friend','personal':{},'shared':[],'history':None,'canSeeFriends':False})
   if p=='/api/dialogs/unread': return self.reply(200,{'unread':1})
-  if p in ['/api/friends','/api/people']: return self.reply(200,{'people':[friend]})
+  if p in ['/api/friends','/api/people']:
+   return self.reply(200,{'people':[friend]+([second_friend] if state.get('extraFriend') and not state.get('secondRemoved') else [])})
   if p=='/api/dialogs': return self.reply(200,{'dialogs':[{'id':dialogid,'person':friend,'unread':1,'preview':'Приглашение в кинозал','isInvite':True,'at':'2026-12-01T10:00:00Z'}]})
   if p.endswith('/messages') and p.startswith('/api/dialogs/'):
    if state['chatFail']: return self.reply(503,{'error':'QA chat failure'})
@@ -75,7 +93,7 @@ for item in items:
 def respond(path,method='GET',body=None):
  h=object.__new__(Handler);h.path=path;data=json.dumps(body or {}).encode();h.rfile=io.BytesIO(data);h.headers={'Content-Length':str(len(data))};result={}
  def reply(status,data,mime='application/json'): result.update(status=status,data=data)
- h.reply=reply;(h.do_POST if method=='POST' else h.do_GET)();return result
+ h.reply=reply;{'POST':h.do_POST,'GET':h.do_GET,'DELETE':h.do_DELETE}[method]();return result
 theme_contract=subprocess.check_output(['node','--input-type=module','-e',"import {browserThemeContract as c} from './src/server/modules/profiles/theme-contract.js';console.log(JSON.stringify(c))"],cwd=root,text=True).strip()
 html=(root/'public/social.html').read_text();html=re.sub(r'<script\b[^>]*>.*?</script>','',html,flags=re.S);html=re.sub(r'<link\b[^>]*>','',html)
 # Inline style assets; absolute and relative artwork references resolve only to local files.
@@ -105,9 +123,15 @@ with sync_playwright() as pw:
    page.screenshot(path=str(output/(name+'.png')))
  def no_overflow(page): assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
  errors=[]
- def go(path,width=390,height=844):
+ def go(path,width=390,height=844,navigable=False):
   page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1,has_touch=True)
-  page.on('pageerror',lambda e: errors.append(str(e)));page.set_content(html,wait_until='domcontentloaded');page.expose_function('fixtureResponse',respond)
+  page.on('pageerror',lambda e: errors.append(str(e)))
+  if navigable:
+   # A synthetic origin served entirely by Playwright enables actual link and
+   # location.href navigation without contacting the public site.
+   page.route('https://rc-fixture.invalid/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
+   page.goto('https://rc-fixture.invalid'+path)
+  page.set_content(html,wait_until='domcontentloaded');page.expose_function('fixtureResponse',respond)
   page.add_script_tag(content="window.fetch=async (url,opt={})=>{const r=await fixtureResponse(url,opt.method||'GET',opt.body?JSON.parse(opt.body):null);return {ok:r.status<400,status:r.status,json:async()=>r.data}};if(!crypto.randomUUID)crypto.randomUUID=()=> '"+str(uuid.uuid4())+"';window.CinemaThemeContract="+theme_contract+";")
   for name in ['assets/profile-themes/appearance.js','js/core/account.js','assets/profile-themes/stage7-viewport.js','assets/profile-themes/return-welcome.js','assets/profile-themes/achievement-notice.js','js/core/navigation.js','js/core/reconnect.js']:
    source=(root/'public'/name).read_text()
@@ -157,5 +181,84 @@ with sync_playwright() as pw:
  state['claimFail']=True;page.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});window.dispatchEvent(new Event('offline'))")
  page.wait_for_function("!document.querySelector('.achievement-notice[open]')");assert not state['ack'];page.close();state['claimFail']=False
  check('network loss removes stale notification without acknowledgement')
+ # Post-release UI: inspect actual computed styles, not just class names.
+ state['notice']=False;state['ack']=True
+ for theme in contract['choices']:
+  state['theme']=theme
+  for width,height in [(320,740),(375,812),(390,844),(430,932),(844,390)]:
+   page=go('/friends',width,height);page.locator('.friend-row').first.wait_for(timeout=10000)
+   menu=page.locator('.friend-more summary').first;menu.click()
+   page.wait_for_function("document.querySelector('.friend-menu').getBoundingClientRect().height>0")
+   assert page.locator('.friend-menu-item').count()==4
+   metrics=page.locator('.friend-menu').evaluate("""e=>({rect:e.getBoundingClientRect().toJSON(),blur:getComputedStyle(e).backdropFilter||getComputedStyle(e).webkitBackdropFilter,rows:[...e.querySelectorAll('.friend-menu-item')].map(x=>{const s=getComputedStyle(x);return {border:s.borderTopWidth,shadow:s.boxShadow,weight:s.fontWeight,size:s.fontSize,height:x.getBoundingClientRect().height,icon:!!x.querySelector('svg')}})})""")
+   assert all(x['border']=='0px' and x['shadow']=='none' and x['icon'] and x['size']=='14px' for x in metrics['rows']),metrics
+   assert len(set(x['height'] for x in metrics['rows']))==1,metrics
+   assert metrics['rect']['left']>=-1 and metrics['rect']['right']<=width+1 and metrics['rect']['bottom']<=height+1,metrics
+   assert metrics['blur']!='none',metrics
+   assert page.locator('.friend-menu-item').first.get_attribute('href')=='/profile/'+friend['id']
+   assert page.locator('.friend-profile').first.get_attribute('href')=='/profile/'+friend['id']
+   if width==390: shot(page,'menu-'+theme)
+   if width==375:
+    page.get_by_text('Удалить из друзей',exact=True).click()
+    page.get_by_role('button',name='Отмена',exact=True).wait_for(timeout=10000)
+    page.get_by_role('button',name='Отмена',exact=True).click()
+   else:
+    menu.click();assert page.locator('.friend-more[open]').count()==0
+   no_overflow(page);page.close()
+   page=go('/messages/'+dialogid,width,height);page.locator('.direct-bubble').first.wait_for(timeout=10000)
+   styles=page.locator('.dialogs-layout.open').evaluate("""e=>{const s=getComputedStyle(e);return {bg:s.backgroundColor,blur:s.backdropFilter||s.webkitBackdropFilter,opacity:s.opacity,parts:[...e.querySelectorAll('.direct-room,.direct-head,.direct-stream,.direct-compose')].map(x=>{const t=getComputedStyle(x);return {image:t.backgroundImage,color:t.backgroundColor,border:t.borderTopWidth}})}}""")
+   assert styles['blur']!='none' and styles['opacity']=='1',styles
+   assert styles['bg']!='rgb(0, 0, 0)' and styles['bg']!='rgba(0, 0, 0, 0)',styles
+   assert all(x['image']=='none' and x['color'] in ['rgba(0, 0, 0, 0)','transparent'] and x['border']=='0px' for x in styles['parts']),styles
+   assert page.locator('.direct-more summary').count()==1
+   page.locator('.direct-more summary').click()
+   assert page.locator('.direct-more .friend-menu-item').count()==1
+   assert not page.get_by_text('Скрыть диалог',exact=True).count()
+   page.locator('.direct-more summary').click()
+   if width==390: shot(page,'dialog-'+theme)
+   # Simulated visual viewport reduction; not a physical iOS keyboard test.
+   if width==375:
+    page.locator('.direct-compose textarea').focus()
+    page.set_viewport_size({'width':width,'height':430})
+    page.wait_for_timeout(200)
+    assert page.locator('.direct-compose textarea').is_visible()
+    rect=page.locator('.direct-compose textarea').bounding_box()
+    assert rect and rect['y']>=-1 and rect['y']+rect['height']<=431,rect
+    no_overflow(page)
+   no_overflow(page);page.close()
+  for path in ['/profile','/profile/'+friend['id']]:
+   page=go(path,390,844);page.locator('.profile-hero').wait_for(timeout=10000)
+   assert not page.locator('.profile-details').get_by_text(re.compile(r'^ID:')).count()
+   assert page.locator('.profile-details').get_by_text('@'+(user['login'] if path=='/profile' else friend['login']),exact=True).count()==1
+   if theme=='zero-two':
+    assert page.locator('.profile-avatar-frame').evaluate("e=>getComputedStyle(e,'::after').content")=='"002"'
+   if path=='/profile': shot(page,'profile-'+theme)
+   no_overflow(page);page.close()
+  check('postrelease '+theme+': glass, menu, profile ID, five viewports and reduced viewport')
+ # Exercise all menu actions with real DOM clicks and captured fixture API requests.
+ state['theme']='zero-two';state['extraFriend']=True;state['secondRemoved']=False;state['actions']=[]
+ page=go('/friends',390,844,True);page.locator('.friend-row').nth(1).wait_for(timeout=10000)
+ page.locator('.friend-more summary').nth(1).click()
+ assert page.locator('.friend-row').count()==2
+ assert page.locator('.friend-row').first.is_visible()
+ page.locator('.friend-more[open] .friend-menu-item').get_by_text('Открыть профиль',exact=True).click()
+ page.wait_for_url('**/profile/'+second_friend['id']);page.close()
+ page=go('/friends',390,844,True);page.locator('.friend-row').first.wait_for(timeout=10000)
+ page.locator('.friend-profile').first.click();page.wait_for_url('**/profile/'+friend['id']);page.close()
+ for label,kind in [('Написать сообщение','message'),('Пригласить в кинозал','invite')]:
+  page=go('/friends',390,844,True);page.locator('.friend-more summary').first.click()
+  page.locator('.friend-more[open] .friend-menu-item').get_by_text(label,exact=True).click()
+  page.wait_for_url('**/messages/'+dialogid)
+  assert state['actions'][-1]==(kind,friend['id']),state['actions']
+  page.close()
+ page=go('/friends',430,390,True);page.locator('.friend-row').nth(1).wait_for(timeout=10000)
+ page.locator('.friend-more summary').nth(1).click()
+ page.locator('.friend-more[open] .friend-menu-item').get_by_text('Удалить из друзей',exact=True).click()
+ assert not state['secondRemoved']
+ page.get_by_role('button',name='Удалить',exact=True).click()
+ page.wait_for_function("document.querySelectorAll('.friend-row').length===1")
+ assert state['actions'][-1]==('remove',second_friend['id'])
+ page.close();state['extraFriend']=False
+ check('actual menu clicks: profile and avatar/name navigation, message, invite, confirmed removal, second row intact')
  assert not errors,errors
  browser.close()

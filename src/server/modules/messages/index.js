@@ -57,7 +57,6 @@ async function insertMessage(id,from,clientId,body,invite=null) {
     const {rows:[msg]}=await client.query(`INSERT INTO direct_messages(conversation_id,sender_id,client_id,body,room_id,invite_code)
       VALUES($1,$2,$3,$4,$5,$6) RETURNING *`,[id,from,clientId,body,invite?.room||null,invite?.invite||null]);
     await client.query('UPDATE conversations SET updated_at=now() WHERE id=$1',[id]);
-    await client.query('UPDATE conversation_members SET hidden_at=NULL WHERE conversation_id=$1',[id]);
     return {message:publicMessage(msg),to:row.other_id};
   });
 }
@@ -69,7 +68,7 @@ export function mountMessages(app,io) {
   app.get('/api/dialogs/unread',requireUser(async (req,res)=>{
     const {rows:[row]}=await query(`SELECT count(*) AS unread FROM conversation_members m
       JOIN direct_messages d ON ${unreadMessages}
-      WHERE m.user_id=$1 AND m.hidden_at IS NULL`,[req.user.id]);
+      WHERE m.user_id=$1`,[req.user.id]);
     res.json({unread:Number(row.unread)});
   }));
   app.get('/api/dialogs',requireUser(async (req,res)=>{
@@ -80,7 +79,7 @@ export function mountMessages(app,io) {
       FROM conversation_members m JOIN conversations c ON c.id=m.conversation_id
       JOIN users u ON u.id=CASE WHEN c.user_a_id=$1 THEN c.user_b_id ELSE c.user_a_id END
       LEFT JOIN LATERAL (SELECT * FROM direct_messages WHERE conversation_id=c.id ORDER BY id DESC LIMIT 1) dm ON true
-      WHERE m.user_id=$1 AND m.hidden_at IS NULL
+      WHERE m.user_id=$1
         AND ($2='' OR strpos(lower(u.nickname),$2)>0 OR strpos(u.login,$2)>0)
       ORDER BY c.updated_at DESC,c.id LIMIT 100`,[req.user.id,q]);
     res.json({dialogs:rows.map(row=>({id:row.conversation_id,person:person(row),at:row.created_at||row.updated_at,
@@ -137,9 +136,9 @@ export function mountMessages(app,io) {
   app.delete('/api/dialogs/:id',requireUser(async (req,res)=>{
     const id=req.params.id;
     await membership(id,req.user.id);
-    await query('UPDATE conversation_members SET hidden_at=now() WHERE conversation_id=$1 AND user_id=$2',[id,req.user.id]);
-    updateUnread(req.user.id);
-    res.json({ok:true});
+    // Legacy clients must not hide conversations. Preserve the historical flag in
+    // storage, but it no longer filters authorized members' dialogs or unread counts.
+    res.set('Allow','GET, POST').status(405).json({error:'Скрытие диалогов больше не поддерживается.'});
   }));
   app.post('/api/friends/:id/invite',requireUser(async (req,res)=>{
     rate(req);

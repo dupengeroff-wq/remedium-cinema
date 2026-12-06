@@ -345,7 +345,22 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   await request('/api/dialogs/'+dialog+'/messages',{token:c.token,expect:404});
   assert.equal(outsiderUpdates,0);
   const latestDialog=async()=>(await request('/api/dialogs',{token:b.token})).json.dialogs[0];
+  // Historical hidden flags must not suppress a member's existing history or unread.
+  await db.query('UPDATE conversation_members SET hidden_at=now() WHERE conversation_id=$1 AND user_id=$2',[dialog,b.id]);
   const firstDialog=await latestDialog();
+  assert.equal(firstDialog.id,dialog);
+  assert.equal((await request('/api/dialogs/unread',{token:b.token})).json.unread,1);
+  assert.equal((await request('/api/dialogs',{method:'POST',token:b.token,body:{userId:a.id}})).json.id,dialog);
+  assert.equal((await request('/api/dialogs?q='+encodeURIComponent(a.user.login),{token:b.token})).json.dialogs[0].id,dialog);
+  assert.equal((await request('/api/dialogs/'+dialog+'/messages',{token:b.token})).json.messages[0].id,sent.id);
+  const hiddenBefore=(await db.query('SELECT hidden_at FROM conversation_members WHERE conversation_id=$1 AND user_id=$2',[dialog,b.id])).rows[0].hidden_at;
+  await request('/api/dialogs/'+dialog,{method:'DELETE',token:b.token,expect:405});
+  await request('/api/dialogs/'+dialog,{method:'DELETE',token:c.token,expect:404});
+  await request('/api/dialogs/'+dialog,{method:'DELETE',expect:401});
+  assert.equal(String((await db.query('SELECT hidden_at FROM conversation_members WHERE conversation_id=$1 AND user_id=$2',[dialog,b.id])).rows[0].hidden_at),String(hiddenBefore));
+  assert.equal((await request('/api/dialogs',{token:b.token})).json.dialogs[0].id,dialog);
+  assert.equal((await request('/api/dialogs',{token:c.token})).json.dialogs.length,0);
+  t.diagnostic('Legacy hidden conversation visible to members; DELETE denied; history and unread preserved.');
   assert.equal(firstDialog.unread,1);
   assert.equal(firstDialog.preview,body.body);
   assert.equal(firstDialog.isInvite,false);
@@ -699,6 +714,20 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   const afterRemoval=(await request('/api/dialogs/'+dialog+'/messages',{token:bNew.token})).json;
   assert.equal(afterRemoval.canSend,false);
   assert.equal(afterRemoval.messages[0].body,body.body);
+  // Populate older/newer history only in the isolated fixture, then prove that
+  // pagination does not omit, duplicate or resurrect deleted message content.
+  await db.query("INSERT INTO direct_messages(conversation_id,sender_id,client_id,body) SELECT $1::uuid,$2::uuid,x,'QA history' FROM unnest($3::uuid[]) AS x",[dialog,a.id,Array.from({length:42},()=>crypto.randomUUID())]);
+  const idsInStorage=(await db.query('SELECT id::text AS id FROM direct_messages WHERE conversation_id=$1 ORDER BY direct_messages.id',[dialog])).rows.map(x=>x.id);
+  const recent=(await request('/api/dialogs/'+dialog+'/messages',{token:bNew.token})).json;
+  assert.equal(recent.messages.length,40);assert.equal(recent.more,true);assert.equal(recent.canSend,false);
+  const older=(await request('/api/dialogs/'+dialog+'/messages?before='+recent.messages[0].id,{token:bNew.token})).json;
+  assert.equal(older.more,false);
+  const all=[...older.messages,...recent.messages];
+  assert.deepEqual(all.map(x=>x.id),idsInStorage);
+  assert.equal(all[0].id,sent.id);assert.equal(all[0].body,body.body);
+  assert(all.some(x=>x.id===sameText.id&&x.deleted&&x.body===''&&x.invite===null));
+  await request('/api/dialogs/'+dialog+'/messages?before='+recent.messages[0].id,{token:c.token,expect:404});
+  t.diagnostic('Historical message pagination exact: all IDs, deleted tombstone, and outsider access guard preserved.');
   const revoke=(await request('/api/auth/sessions',{token:aNew.token})).json.sessions.find(s=>!s.current);
   await request('/api/auth/sessions/'+revoke.id,{method:'DELETE',token:aNew.token});
   const reset='New recovery test password 679!';

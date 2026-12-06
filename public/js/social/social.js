@@ -918,7 +918,6 @@
     heart.append(icon('heart'));
     name.append(heart);
     info.append(name,el('p','@'+person.login,'muted'));
-    if(person.publicId)info.append(el('p','ID: '+person.publicId,'muted'));
     if(Object.hasOwn(person,'online') || data.self){
       const connected=data.self ? socket?.connected : person.online;
       const presence=el('p',connected?'В сети':lastVisitLabel(person.lastSeenAt),'connection-state');
@@ -1287,11 +1286,40 @@
     return control;
   }
 
+  // One menu geometry policy for friends and the direct header; no global button styles.
+  function menuItem(control,name,label) {
+    control.className='friend-menu-item';
+    control.replaceChildren(icon(name),document.createTextNode(label));
+    return control;
+  }
+  function bindActionMenu(menu,toggle,options) {
+    function position(){
+      if(!menu.open)return;
+      options.style.removeProperty('--menu-shift');
+      options.style.removeProperty('--menu-max');
+      menu.classList.remove('opens-up');
+      const view=window.visualViewport;
+      const left=view?.offsetLeft||0,top=view?.offsetTop||0;
+      const width=view?.width||innerWidth,height=view?.height||innerHeight;
+      const anchor=toggle.getBoundingClientRect();
+      const below=top+height-anchor.bottom-12,above=anchor.top-top-12;
+      if(options.offsetHeight>below&&above>below)menu.classList.add('opens-up');
+      options.style.setProperty('--menu-max',Math.max(44,menu.classList.contains('opens-up')?above:below)+'px');
+      const r=options.getBoundingClientRect();
+      const shift=Math.min(left+width-8-r.right,Math.max(left+8-r.left,0));
+      options.style.setProperty('--menu-shift',shift+'px');
+    }
+    menu.addEventListener('toggle',()=>{if(menu.open)position()});
+    toggle.addEventListener('click',()=>requestAnimationFrame(position));
+    options.addEventListener('click',event=>{if(event.target.closest('a,button'))menu.open=false;});
+    menu.onkeydown=event=>{if(event.key==='Escape'&&menu.open){menu.open=false;toggle.focus();event.preventDefault();}};
+    return menu;
+  }
   async function renderFriends() {
     const generation=accountGeneration;
     const {section,input,list,heading}=directory('Друзья','Найти пользователя','✧ Хорошие истории лучше смотреть вместе ✧');
     heading.append(iconControl(button('',()=>{buttons[0].click();input.focus();}),'userPlus','Добавить друга'));
-    input.title='Поиск по имени, логину, публичному ID или коду друга';
+    input.title='Поиск по имени, логину или коду друга';
     const active=()=>generation===accountGeneration && !!viewer && section.isConnected;
     const tabs=el('div',null,'friend-tabs');
     tabs.setAttribute('role','tablist');
@@ -1324,17 +1352,13 @@
       const menu=el('details',null,'friend-more');
       const toggle=iconControl(el('summary'),'more','Действия для '+p.nickname);
       const del=button('Удалить из друзей',()=>confirmRemoval(p,menu));
-      del.className='friend-remove';
-      del.prepend(icon('trash'));
       const options=el('div',null,'friend-menu');
-      const write=messageButton(p);write.replaceChildren(icon('chat'),document.createTextNode('Написать сообщение'));
-      options.append(profileLink(p,'Открыть профиль'),write,
-        action('Пригласить в кинозал',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id}),del);
+      const write=menuItem(messageButton(p),'chat','Написать сообщение');
+      const invite=menuItem(action('',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id}),'filmstrip','Пригласить в кинозал');
+      menuItem(del,'trash','Удалить из друзей').classList.add('friend-remove');
+      options.append(menuItem(profileLink(p,''),'people','Открыть профиль'),write,invite,del);
       menu.append(toggle,options);
-      menu.onkeydown=event=>{
-        if(event.key==='Escape'&&menu.open){menu.open=false;toggle.focus();event.preventDefault()}
-      };
-      return menu;
+      return bindActionMenu(menu,toggle,options);
     }
     function dismiss(event) {
       for(const menu of list.querySelectorAll('details[open]')){
@@ -1431,7 +1455,7 @@
       if(selected===2){list.replaceChildren(codePanel());return}
       const show=(rows,note)=>list.replaceChildren(...(rows.length?rows.map(friendRow):[empty(note)]));
       if(!q){
-        show(selected?requests:friends,selected?'Новых и отправленных заявок нет.':'Найди друзей по логину, ID или коду.');
+        show(selected?requests:friends,selected?'Новых и отправленных заявок нет.':'Найди друзей по логину или коду.');
         return;
       }
       const local=people.filter(p=>[p.nickname,p.login].some(v=>v.normalize('NFKC').toLowerCase().includes(q)));
@@ -1666,8 +1690,8 @@
         const menu=el('details',null,'friend-more direct-more');
         const toggle=iconControl(el('summary'),'more','Меню диалога');
         const options=el('div',null,'friend-menu');
-        options.append(profileLink(data.person,'Открыть профиль'),action('Скрыть диалог',()=>api('/api/dialogs/'+id,{method:'DELETE'}),()=>{location.href='/messages'}));
-        menu.append(toggle,options);menu.onkeydown=e=>{if(e.key==='Escape'){menu.open=false;toggle.focus();}};
+        options.append(menuItem(profileLink(data.person,''),'people','Открыть профиль'));
+        menu.append(toggle,options);bindActionMenu(menu,toggle,options);
         closeChatMenu=e=>{if(!menu.contains(e.target))menu.open=false;};document.addEventListener('click',closeChatMenu);
         head.append(back,photo,title,menu);
         initial=false;

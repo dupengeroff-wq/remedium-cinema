@@ -119,7 +119,7 @@ html[data-site-theme="zero-two"] #playerShell .placeholder::before{content:"✧"
 html[data-site-theme="zero-two"] #playerShell .placeholder :is(h2,p){color:var(--rc-ink);text-shadow:0 1px 5px #000}
 html[data-site-theme="zero-two"] :is(#cinemaChat,.direct-room)::before{content:none;animation:none}
 html[data-site-theme="zero-two"] .cinema-page #cinemaChat :is(.chathead,.chatinput){background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html[data-site-theme="zero-two"] :is(#cinemaChat .messages,.direct-stream,.twin-stars){
+html[data-site-theme="zero-two"] :is(#cinemaChat .messages,.twin-stars){
  background:var(--zt-water-layer)!important;background-size:100% 100%,max(1400px,500%) auto!important;background-position:center,left 72%!important;background-repeat:no-repeat!important;
  border-color:var(--zt-edge-quiet);text-shadow:0 1px 5px #000
 }
