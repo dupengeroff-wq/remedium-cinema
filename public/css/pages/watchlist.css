@@ -108,3 +108,14 @@ html[data-glass-quality="light"] body dialog#watchlist#watchlist.cinema-tool[ari
    The native top layer keeps the underlying header inert. */
 html[data-site-theme="zero-two"]:has(#watchlist[open]) .stage5-wallpaper{filter:none;opacity:1}
 html[data-site-theme="zero-two"]:has(#watchlist[open]) #cinemaContent .cinema-header .brand{visibility:visible}
+
+/* Mobile portrait: retain the existing top edge and use the spare space below. */
+@media (max-width:600px) and (min-height:501px) and (orientation:portrait){
+ html:not([data-viewport-short]) body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]{
+  --wl-visible:calc(var(--rc-vh,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  --wl-old-limit:min(760px,calc(var(--wl-visible) - clamp(20px,18dvh,156px)));
+  --wl-top-gap:max(0px,calc((var(--wl-visible) - var(--wl-old-limit)) / 2));
+  margin-top:var(--wl-top-gap);margin-bottom:auto;
+  max-height:calc(var(--wl-visible) - var(--wl-top-gap) - 8px)!important;
+ }
+}
