@@ -383,7 +383,24 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   const sameText=(await request('/api/dialogs/'+dialog+'/messages',{method:'POST',token:a.token,
     body:{body:invitation.preview,clientId:crypto.randomUUID()},expect:201})).json.message;
   assert.equal((await latestDialog()).isInvite,false);
-  await request('/api/dialogs/'+dialog+'/messages/'+sameText.id,{method:'DELETE',token:a.token});
+  const beforeDelete=(await db.query('SELECT * FROM direct_messages WHERE conversation_id=$1 ORDER BY id',[dialog])).rows;
+  const beforeMembers=(await db.query('SELECT * FROM conversation_members WHERE conversation_id=$1 ORDER BY user_id',[dialog])).rows;
+  let deletionUpdates=0;const onDeletionUpdate=()=>deletionUpdates++;bs.on('direct-update',onDeletionUpdate);
+  for(const row of beforeDelete){
+    const target='/api/dialogs/'+dialog+'/messages/'+row.id;
+    await request(target,{method:'DELETE',token:a.token,expect:405});
+    await request(target,{method:'DELETE',token:b.token,expect:405});
+    await request(target,{method:'DELETE',token:c.token,expect:404});
+    await request(target,{method:'DELETE',expect:401});
+  }
+  assert.deepEqual((await db.query('SELECT * FROM direct_messages WHERE conversation_id=$1 ORDER BY id',[dialog])).rows,beforeDelete);
+  assert.deepEqual((await db.query('SELECT * FROM conversation_members WHERE conversation_id=$1 ORDER BY user_id',[dialog])).rows,beforeMembers);
+  assert.equal((await latestDialog()).preview,invitation.preview);
+  await new Promise(resolve=>setTimeout(resolve,30));bs.off('direct-update',onDeletionUpdate);
+  assert.equal(deletionUpdates,0);
+  t.diagnostic('Legacy DELETE denied: text and invitation rows, read cursors and Socket.IO updates unchanged.');
+  // Synthetic historical tombstone only: ensure old deleted content stays hidden.
+  await db.query("UPDATE direct_messages SET deleted_at=now(),body='',room_id=NULL,invite_code=NULL WHERE conversation_id=$1 AND id=$2",[dialog,sameText.id]);
   const deletedPreview=await latestDialog();
   assert.equal(deletedPreview.isInvite,false);
   assert.equal(deletedPreview.preview,'Сообщение удалено');

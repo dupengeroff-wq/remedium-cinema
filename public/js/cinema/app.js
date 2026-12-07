@@ -208,7 +208,7 @@ function openCinemaPanel(panel) {
   panel.showModal();
   panel.querySelector('.cinema-tool-body').scrollTop = 0;
   cinemaMenu.querySelector('[data-open-panel="'+panel.id+'"]')?.setAttribute('aria-expanded','true');
-  if (panel.id === 'watchlist') watchRender();
+  if (panel.id === 'watchlist') { watchLoad(); watchRender(); }
   if (panel.id === 'roulettePanel') refreshRouletteView();
 }
 
@@ -1282,115 +1282,221 @@ setInterval(() => {
 // Personal movie list. Entirely local, not shared through Socket.IO.
 const WATCH_KEY='remediumCinemaPersonalWatchV1';
 const WATCH_DEFAULTS=[{"name":"Парни с тату","status":"done","category":"main"},{"name":"Ты умрешь через 6 часов","status":"done","category":"main"},{"name":"Гретель и Гензель","status":"done","category":"main"},{"name":"Платформа 1,2","status":"done","category":"main"},{"name":"Мы","status":"done","category":"main"},{"name":"Игра Джеральда","status":"done","category":"main"},{"name":"Уроки Фарси","status":"done","category":"main"},{"name":"Воровка книг","status":"done","category":"main"},{"name":"Дориан Грей","status":"done","category":"main"},{"name":"Магазинчик самоубийств","status":"done","category":"main"},{"name":"Коралина в Стране Кошмаров","status":"done","category":"main"},{"name":"Труп невесты","status":"done","category":"main"},{"name":"Глаза сердечки","status":"done","category":"main"},{"name":"Франкенвини","status":"done","category":"main"},{"name":"Пиноккио","status":"done","category":"main"},{"name":"Шрек 1","status":"done","category":"main"},{"name":"Шрек 2","status":"done","category":"main"},{"name":"Шрек 3","status":"done","category":"main"},{"name":"Шрек 4","status":"done","category":"main"},{"name":"Короткометражки Шрек","status":"done","category":"main"},{"name":"Носферату","status":"done","category":"main"},{"name":"Обезьяна","status":"done","category":"main"},{"name":"Сумерки все Сага","status":"done","category":"main"},{"name":"В поисках Аляски (сериал)","status":"done","category":"main"},{"name":"Осд (сериал) 1-3 сезоны, 4,5","status":"done","category":"main"},{"name":"Леденящие душу приключения Сабрины","status":"progress","category":"main"},{"name":"Джинни и Джорджия","status":"progress","category":"main"},{"name":"Конец ебаного мира","status":"done","category":"main"},{"name":"13 причин почему","status":"done","category":"main"},{"name":"scam (стыд) 1,2,3","status":"done","category":"main"},{"name":"Укрытие (сериал)","status":"done","category":"main"},{"name":"Эйфория","status":"done","category":"main"},{"name":"Тьма","status":"done","category":"main"},{"name":"Поделиться","status":"done","category":"main"},{"name":"Финес и Ферб","status":"done","category":"main"},{"name":"Эй, Арнольд!","status":"none","category":"main"},{"name":"Мне это не нравится","status":"none","category":"main"},{"name":"Острые козырьки","status":"no","category":"main"},{"name":"Гарри Поттер","status":"no","category":"main"},{"name":"Оно новая глава","status":"no","category":"main"},{"name":"Крик 1","status":"done","category":"main"},{"name":"Крик 2","status":"no","category":"main"},{"name":"Крик 3","status":"no","category":"main"},{"name":"Крик 4","status":"no","category":"main"},{"name":"Крик 5","status":"no","category":"main"},{"name":"Крик 6","status":"no","category":"main"},{"name":"Крик 7","status":"no","category":"main"},{"name":"Пророк А.С. Пушкин","status":"no","category":"main"},{"name":"Трилогия Гоголя","status":"no","category":"main"},{"name":"Анна Каренина","status":"no","category":"main"},{"name":"Компаньон","status":"no","category":"main"},{"name":"Чикатило","status":"no","category":"main"},{"name":"Фишер","status":"no","category":"main"},{"name":"Триггер","status":"no","category":"main"},{"name":"Холоп","status":"no","category":"main"},{"name":"Аватар 3","status":"no","category":"main"},{"name":"Один дома на НГ 🎄","status":"no","category":"main"},{"name":"Оно 1","status":"no","category":"main"},{"name":"Оно 2","status":"done","category":"main"},{"name":"Оно 3","status":"no","category":"main"},{"name":"Выбывшая","status":"done","category":"main"},{"name":"Ход королевы","status":"no","category":"main"},{"name":"Одни из нас","status":"no","category":"main"},{"name":"Озарк 1–4","status":"done","category":"main"},{"name":"Список смертников","status":"no","category":"main"},{"name":"Переходный возраст","status":"done","category":"main"},{"name":"Карма","status":"no","category":"main"},{"name":"Призраки дома на холме","status":"done","category":"main"},{"name":"Охотник за голова","status":"done","category":"main"},{"name":"Килербот","status":"done","category":"main"},{"name":"Во всем виновата она","status":"done","category":"main"},{"name":"Красные нити","status":"done","category":"main"},{"name":"Черное зеркало","status":"done","category":"main"},{"name":"Килербот","status":"done","category":"main"},{"name":"Декстер 1–7","status":"done","category":"main"},{"name":"Во все тяжкие","status":"done","category":"main"},{"name":"Периферийные устройства","status":"done","category":"main"},{"name":"Злой умысел","status":"done","category":"main"},{"name":"Добро пожаловать в Дерри","status":"done","category":"main"},{"name":"Одна из многих","status":"done","category":"main"},{"name":"Чудовище внутри меня","status":"done","category":"main"},{"name":"Оленёнок","status":"done","category":"main"},{"name":"Дорогой Санта","status":"done","category":"main"},{"name":"Настоящий детектив","status":"no","category":"main"},{"name":"Последний человек на земле","status":"no","category":"main"},{"name":"Фоллаут","status":"no","category":"main"},{"name":"Побег","status":"done","category":"main"},{"name":"Половое воспитание","status":"no","category":"main"},{"name":"Чернобыль","status":"no","category":"main"},{"name":"Слабый герой","status":"no","category":"main"},{"name":"Линкольн для адвоката","status":"no","category":"main"},{"name":"Школьные духи","status":"no","category":"main"},{"name":"Сделано в Кореи","status":"no","category":"main"},{"name":"Кросс","status":"no","category":"main"},{"name":"Ночной агент","status":"no","category":"main"},{"name":"Снова на воле","status":"no","category":"main"},{"name":"Больница Питт","status":"no","category":"main"},{"name":"Выход 8","status":"no","category":"main"},{"name":"Извне","status":"done","category":"main"},{"name":"Невидимая стороны","status":"no","category":"main"},{"name":"Волшебник Изумрудного города","status":"none","category":"moderation"},{"name":"Интерстеллар","status":"none","category":"moderation"},{"name":"Начальница","status":"no","category":"moderation"},{"name":"Лудермилк","status":"no","category":"moderation"},{"name":"Начальная школа Эбботт","status":"no","category":"moderation"},{"name":"Мег 2: Впадина","status":"no","category":"moderation"},{"name":"Уэйндвард Пайнс","status":"no","category":"moderation"},{"name":"Общество","status":"no","category":"moderation"},{"name":"Академия","status":"no","category":"moderation"},{"name":"Манифест","status":"no","category":"moderation"},{"name":"Архив 81","status":"done","category":"moderation"},{"name":"Зло","status":"no","category":"moderation"},{"name":"Лаки","status":"done","category":"moderation"},{"name":"Бороуз","status":"no","category":"moderation"},{"name":"Старьевщик","status":"done","category":"moderation"},{"name":"Люпен","status":"done","category":"moderation"},{"name":"Соник — 4 части","status":"none","category":"moderation"},{"name":"Мыс страха","status":"done","category":"moderation"},{"name":"Проект Гутенберг","status":"no","category":"moderation"},{"name":"Кэрри","status":"done","category":"moderation"},{"name":"Милые обманщицы","status":"no","category":"moderation"},{"name":"Элита","status":"no","category":"moderation"},{"name":"Молокососы","status":"no","category":"moderation"},{"name":"Деграсси","status":"no","category":"moderation"},{"name":"Ривердейл","status":"no","category":"moderation"}];
-const watchStatus={none:'Без отметки',done:'✓ Просмотрено',no:'× В планах',progress:'… В процессе'};
+const watchStatus={none:'Без отметки',done:'✓ Просмотрено',no:'В планах',progress:'Смотрим'};
 const watchId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2);
-let watchItems=[];
-try {
- const stored = JSON.parse(storageGet(WATCH_KEY));
- watchItems = Array.isArray(stored) ? watchNormalize(stored) : [];
-} catch { watchItems = []; }
-// Seed once per browser. Keep existing entries and user-modified statuses untouched.
 const WATCH_SEED_FLAG='remediumCinemaBuiltInList20261109';
-if(storageGet(WATCH_SEED_FLAG)!=='yes'){
- const keys=new Set(watchItems.map(x=>x.category+'|'+x.name.trim().toLocaleLowerCase('ru')));
- for(const item of WATCH_DEFAULTS){const key=item.category+'|'+item.name.trim().toLocaleLowerCase('ru');if(!keys.has(key)){watchItems.push({id:globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),...item});keys.add(key)}}
- if (storageSet(WATCH_KEY, JSON.stringify(watchItems))) storageSet(WATCH_SEED_FLAG, 'yes');
+let watchItems=[],watchRaw=null,watchLoadError='',watchEditorId=null,watchPriorCategory='main',watchMenuAnchor=null,watchFrame=0,watchBusy=false;
+const watchPanel=$('watchlist'),watchMenu=$('watchActionMenu'),watchEditor=$('watchEditor');
+const watchIcons={
+  film:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  check:'<path d="m5 12 4 4 10-10"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="2.5"/>',
+  link:'<path d="m10 13 4-4M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 12a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-1 1" transform="translate(1 1) scale(.92)"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  edit:'<path d="m15 4 5 5M4 20l5-1L21 7l-4-4L5 15Z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>'
+};
+function watchIcon(name){
+ const template=document.createElement('template');
+ template.innerHTML='<svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+watchIcons[name]+'</svg>';
+ return template.content.firstElementChild;
 }
-function watchSave() {
- if (!storageSet(WATCH_KEY, JSON.stringify(watchItems))) toast('Браузер не смог сохранить список между посещениями');
- watchRender();
-}
-
-function customPoster(value) {
- if (typeof value !== 'string' || value.length > 1200) return null;
- try {
-  const url = new URL(value.trim());
-  if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
- } catch {}
+function watchHttps(value,max=4000){
+ if(typeof value!=='string'||value.length>max)return null;
+ try{const u=new URL(value.trim());if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}
  return null;
 }
-
+function customPoster(value){return watchHttps(value,1200)}
+function watchNormalize(items,preserveIds=true){
+ return items.filter(item=>item&&typeof item.name==='string'&&item.name.trim()).map(item=>({
+  id:preserveIds&&typeof item.id==='string'&&item.id?item.id:watchId(),
+  name:item.name.trim().slice(0,120),status:Object.hasOwn(watchStatus,item.status)?item.status:'none',
+  category:item.category==='moderation'?'moderation':'main',
+  source:typeof item.source==='string'?item.source.slice(0,4000):'',poster:customPoster(item.poster)||''
+ }));
+}
+function watchLoad(initialize=false){
+ try{
+  let raw=localStorage.getItem(WATCH_KEY);
+  if(raw===null&&initialize&&localStorage.getItem(WATCH_SEED_FLAG)!=='yes'){
+   const unique=new Set(),seed=[];
+   for(const item of WATCH_DEFAULTS){const key=item.category+'|'+item.name.trim().toLocaleLowerCase('ru');if(!unique.has(key)){unique.add(key);seed.push({id:watchId(),...item})}}
+   raw=JSON.stringify(seed);localStorage.setItem(WATCH_KEY,raw);
+   try{localStorage.setItem(WATCH_SEED_FLAG,'yes')}catch{}
+  }
+  if(raw===null)throw Error('Сохранённый список недоступен. Проверь хранилище браузера. Не очищай данные сайта.');
+  const items=JSON.parse(raw);
+  if(!Array.isArray(items))throw Error('Формат сохранённой коллекции не распознан.');
+  const ids=new Set();
+  for(const item of items){
+   if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id)||typeof item.name!=='string'||!item.name.trim()||!Object.hasOwn(watchStatus,item.status)||!['main','moderation'].includes(item.category))throw Error('Коллекция содержит нестандартные записи. Исходные данные не изменены.');
+   ids.add(item.id);
+  }
+  watchRaw=raw;watchItems=items;watchLoadError='';return true;
+ }catch(error){watchLoadError=error.message||'Не удалось прочитать список. Исходные данные не изменены.';return false}
+}
+function watchSave(next,render=true){
+ if(watchLoadError)return false;
+ try{
+  if(localStorage.getItem(WATCH_KEY)!==watchRaw){
+   watchLoad();watchRender();toast('Список изменился в другой вкладке. Повтори действие.');return false;
+  }
+  const raw=JSON.stringify(next);localStorage.setItem(WATCH_KEY,raw);
+  watchRaw=raw;watchItems=next;
+ }catch{toast('Не удалось сохранить список. Предыдущие данные не изменены.');return false}
+ if(render)watchRender();else watchStats();
+ return true;
+}
+function watchChange(id,changes,render=true){
+ if(!watchItems.some(x=>x.id===id))return false;
+ return watchSave(watchItems.map(x=>x.id===id?{...x,...changes}:x),render);
+}
+function watchStats(){
+ const stats=$('watchStats');stats.replaceChildren();
+ $('watchCount').textContent=watchLoadError?'':'· '+watchItems.length;
+ if(watchLoadError)return;
+ for(const [name,value,label] of [['film',watchItems.length,'в коллекции'],['check',watchItems.filter(x=>x.status==='done').length,'просмотрено'],['eye',watchItems.filter(x=>x.status==='progress').length,'смотрим']]){
+  const pill=document.createElement('span');pill.className='watch-stat';pill.append(watchIcon(name),document.createTextNode(value+' '+label));stats.append(pill);
+ }
+}
 function posterEnqueue(item,holder){
  const key=String(item.name||'').trim().toLocaleLowerCase('ru');
- const local=LOCAL_POSTERS[key];
- const custom=customPoster(item.poster);
- const url=custom||local;
+ const local=Object.hasOwn(LOCAL_POSTERS,key)?LOCAL_POSTERS[key]:null;
+ const url=customPoster(item.poster)||local;
  if(!url)return;
- // Insert the image immediately. Waiting for onload before adding a lazy
- // image to the document can prevent the browser from ever requesting it.
- const img=document.createElement('img');
- img.alt='Постер: '+item.name;
- img.decoding='async';
- img.loading='lazy';
- img.referrerPolicy='no-referrer';
- img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit;';
- img.onerror=()=>{
-  console.warn('Не удалось загрузить постер:',img.src);
-  if(img.parentNode)holder.textContent='✦';
- };
- holder.style.backgroundImage='none';
- holder.replaceChildren(img);
- img.src=new URL(url,location.origin+'/').href;
+ const img=document.createElement('img');img.alt='Постер: '+item.name;img.decoding='async';img.loading='lazy';img.referrerPolicy='no-referrer';
+ img.onerror=()=>{if(img.parentNode)holder.replaceChildren(watchIcon('film'))};
+ holder.replaceChildren(img);img.src=new URL(url,location.origin+'/').href;
 }
-
+function watchButton(name,label,cls='watch-control'){
+ const b=document.createElement('button');b.type='button';b.className=cls;b.title=label;b.setAttribute('aria-label',label);b.append(watchIcon(name));return b;
+}
+function watchCloseMenu(restore=false){
+ if(watchMenuAnchor){watchMenuAnchor.setAttribute('aria-expanded','false');if(restore&&watchMenuAnchor.isConnected)watchMenuAnchor.focus({preventScroll:true})}
+ watchMenuAnchor=null;watchMenu.hidden=true;watchMenu.replaceChildren();
+}
+function watchOpenMenu(id,anchor){
+ if(watchMenuAnchor===anchor){watchCloseMenu(true);return}
+ watchCloseMenu();
+ const item=watchItems.find(x=>x.id===id);if(!item)return;
+ watchMenuAnchor=anchor;anchor.setAttribute('aria-expanded','true');
+ for(const [name,label,fn] of [
+  ['edit','Редактировать фильм',()=>watchOpenEditor(id)],
+  ['link','Изменить ссылку',()=>watchOpenEditor(id,true)],
+  ['trash','Удалить из коллекции',async()=>{if(watchBusy)return;watchBusy=true;try{const initial=watchRaw;if(await RC.question('confirm','Удалить «'+item.name+'» из коллекции?')){if(initial!==watchRaw){toast('Список изменился. Повтори действие.');return}watchSave(watchItems.filter(x=>x.id!==id))}}finally{watchBusy=false}}]
+ ]){
+  const b=watchButton(name,label,'watch-menu-item'+(name==='trash'?' watch-danger':''));b.append(document.createTextNode(label));b.onclick=()=>{watchCloseMenu();fn()};watchMenu.append(b);
+ }
+ watchMenu.hidden=false;
+ watchPositionMenu();
+ if(!watchMenu.hidden)watchMenu.firstElementChild.focus({preventScroll:true});
+}
+function watchPositionMenu(){
+ if(!watchMenuAnchor||watchMenu.hidden)return;
+ if(!watchMenuAnchor.isConnected||!watchPanel.open){watchCloseMenu();return}
+ const p=watchPanel.getBoundingClientRect(),r=watchMenuAnchor.getBoundingClientRect(),w=watchMenu.offsetWidth,h=watchMenu.offsetHeight;
+ const body=watchPanel.querySelector('.watch-body').getBoundingClientRect();
+ if(r.bottom<=body.top||r.top>=body.bottom){watchCloseMenu();return}
+ watchMenu.style.left=Math.max(6,Math.min(p.width-w-6,r.right-p.left-w))+'px';
+ const below=r.bottom-p.top+5,above=r.top-p.top-h-5;
+ watchMenu.style.top=Math.max(6,Math.min(p.height-h-6,below+h<=p.height-6?below:above))+'px';
+}
+function watchOpenEditor(id=null,sourceFocus=false){
+ if(watchLoadError||watchBusy)return;
+ const item=id?watchItems.find(x=>x.id===id):null;if(id&&!item)return;
+ if(watchEditor.hidden)watchPriorCategory=$('watchNewCategory').value;
+ watchEditorId=id;$('watchEditorTitle').textContent=item?'Редактировать фильм':'Добавить фильм или сериал';
+ $('watchName').value=item?.name||'';$('watchSource').value=item?.source||'';$('watchPoster').value=item?.poster||'';
+ if(item)$('watchNewCategory').value=item.category;
+ $('watchFormStatus').textContent='';watchEditor.hidden=false;$('watchName').required=true;$('watchAdd').setAttribute('aria-expanded','true');
+ (sourceFocus?$('watchSource'):$('watchName')).focus();
+}
+function watchCloseEditor(restore=true){
+ watchEditor.hidden=true;watchEditorId=null;$('watchName').required=false;
+ $('watchName').value='';$('watchSource').value='';$('watchPoster').value='';$('watchFormStatus').textContent='';
+ $('watchAdd').setAttribute('aria-expanded','false');if(restore)$('watchAdd').focus({preventScroll:true});
+}
 function watchRender(){
+ watchStats();
+ if(!watchPanel.open)return;
+ watchCloseMenu();
  const list=$('watchItems'),q=$('watchSearch').value.trim().toLocaleLowerCase('ru'),cat=$('watchCategory').value;
- $('watchCount').textContent='· '+watchItems.length;
- if (!$('watchlist').open) return;
- list.replaceChildren();const filtered=watchItems.filter(x=>(cat==='all'||x.category===cat)&&x.name.toLocaleLowerCase('ru').includes(q));
- const done=watchItems.filter(x=>x.status==='done').length;
- $('watchStats').innerHTML='<span class="stat-pill">✦ '+watchItems.length+' в коллекции</span><span class="stat-pill">✓ '+done+' просмотрено</span><span class="stat-pill">◷ '+watchItems.filter(x=>x.status==='progress').length+' смотрим</span>';
+ const status=$('watchStorageStatus');status.hidden=!watchLoadError;status.textContent=watchLoadError;
+ $('watchAdd').disabled=$('watchImport').disabled=!!watchLoadError;$('watchNewCategory').disabled=!!watchLoadError;
+ if(watchLoadError){watchCloseEditor(false);list.replaceChildren();return}
+ const filtered=watchItems.filter(x=>(cat==='all'||x.category===cat)&&x.name.toLocaleLowerCase('ru').includes(q));
+ const fragment=document.createDocumentFragment();
  for(const item of filtered){
-  const row=document.createElement('article');row.className='watch-item';
-  const poster=document.createElement('div');poster.className='watch-poster';poster.textContent='✦';
+  const row=document.createElement('article');row.className='watch-item';row.dataset.id=item.id;
+  const poster=document.createElement('div');poster.className='watch-poster';poster.append(watchIcon('film'));
   const info=document.createElement('div');info.className='watch-info';
   const title=document.createElement('div');title.className='watch-title';title.textContent=item.name;
   const subtitle=document.createElement('div');subtitle.className='watch-subtitle';subtitle.textContent=item.category==='moderation'?'НА МОДЕРАЦИИ':'НАША КОЛЛЕКЦИЯ';info.append(title,subtitle);
   const actions=document.createElement('div');actions.className='watch-actions';
-  const select=document.createElement('select');select.title='Статус';for(const [value,label] of Object.entries(watchStatus)){const opt=document.createElement('option');opt.value=value;opt.textContent=label;select.append(opt)}select.value=item.status;select.onchange=()=>{item.status=select.value;watchSave()};
-  const edit=document.createElement('button');edit.textContent='✎';edit.title='Изменить название';edit.onclick=async()=>{
-   const value=await RC.question('input','Название фильма',item.name);
-   if(value===null)return;
-   const link=await RC.question('input','Ссылка на постер (https://). Оставь пустым для встроенной обложки.',item.poster||'');
-   const poster=link?.trim()?customPoster(link):null;
-   if(link?.trim()&&!poster)return toast('Нужна корректная ссылка https://');
-   if(value.trim())item.name=value.trim().slice(0,120);
-   if(link!==null)item.poster=poster||'';
-   watchSave();
-  };
-  const del=document.createElement('button');del.textContent='×';del.title='Удалить';del.onclick=async()=>{if(await RC.question('confirm','Удалить «'+item.name+'»?')){watchItems=watchItems.filter(x=>x.id!==item.id);watchSave()}};
-  const source=document.createElement('button');
-  source.textContent=item.source?'Ссылка ✓':'Ссылка';
-  source.title='Источник фильма для кинорулетки';
-  source.onclick=async()=>{
-   const value=await RC.question('input','Ссылка на видео для кинорулетки. Укажи её до розыгрыша и открой этот же фильм после выигрыша.',item.source||'');
-   if(value===null)return;
-   if(value.trim()&&!/^https:\/\//i.test(value.trim()))return toast('Нужна ссылка HTTPS');
-   item.source=value.trim().slice(0,4000);
-   watchSave();
-  };
-  actions.append(select,source,edit,del);row.append(poster,info,actions);list.append(row);posterEnqueue(item,poster)
+  const select=document.createElement('select');select.className='watch-control';select.setAttribute('aria-label','Статус: '+item.name);
+  for(const [value,label] of Object.entries(watchStatus)){const opt=document.createElement('option');opt.value=value;opt.textContent=label;select.append(opt)}select.value=item.status;
+  select.onchange=()=>{if(!watchChange(item.id,{status:select.value},false)){select.value=watchItems.find(x=>x.id===item.id)?.status||item.status}};
+  const url=watchHttps(item.source);
+  let link;
+  if(url){link=document.createElement('a');link.className='watch-control watch-link';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.title='Открыть ссылку';link.setAttribute('aria-label','Открыть ссылку: '+item.name);link.append(watchIcon('link'))}
+  else{link=watchButton('link','Добавить или исправить ссылку','watch-control watch-link');link.onclick=()=>watchOpenEditor(item.id,true)}
+  const more=watchButton('more','Действия: '+item.name,'watch-control watch-more');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','watchActionMenu');more.onclick=()=>watchOpenMenu(item.id,more);
+  actions.append(select,link,more);row.append(poster,info,actions);fragment.append(row);posterEnqueue(item,poster);
  }
- if(!filtered.length){const empty=document.createElement('div');empty.className='watch-note';empty.textContent=watchItems.length?'Ничего не найдено':'Коллекция пока пуста. Добавь первый фильм ✦';list.append(empty)}
+ if(!filtered.length){const empty=document.createElement('p');empty.className='watch-note';empty.textContent=watchItems.length?'Ничего не найдено':'Коллекция пока пуста. Добавь первый фильм ✦';fragment.append(empty)}
+ list.replaceChildren(fragment);
 }
-$('watchForm').onsubmit=e=>{e.preventDefault();const name=$('watchName').value.trim();if(!name)return;watchItems.push({id:watchId(),name,status:'none',category:$('watchNewCategory').value});$('watchName').value='';watchSave()};
-$('watchSearch').oninput=watchRender;$('watchCategory').onchange=watchRender;
-$('watchImport').onclick=()=>$('watchFile').click();
-function watchNormalize(items, preserveIds = true) {
- return items.filter(item=>item&&typeof item.name==='string'&&item.name.trim()).map(item=>({
-  id: preserveIds && typeof item.id==='string' ? item.id : watchId(),
-  name: item.name.trim().slice(0,120),
-  status: typeof item.status==='string'&&Object.hasOwn(watchStatus,item.status)?item.status:'none',
-  category: item.category==='moderation'?'moderation':'main',
-  source:typeof item.source==='string'?item.source.slice(0,4000):'',
-  poster: customPoster(item.poster)||''
- }));
-}
+$('watchAdd').onclick=()=>{if(watchEditor.hidden)watchOpenEditor();else{$('watchNewCategory').value=watchPriorCategory;watchCloseEditor()}};
+$('watchCancel').onclick=()=>{$('watchNewCategory').value=watchPriorCategory;watchCloseEditor()};
+$('watchForm').onsubmit=e=>{
+ e.preventDefault();if(watchEditor.hidden||watchBusy||watchLoadError)return;
+ const name=$('watchName').value.trim(),source=$('watchSource').value.trim(),poster=$('watchPoster').value.trim(),category=$('watchNewCategory').value;
+ const status=$('watchFormStatus');status.textContent='';
+ if(!name||name.length>120)return void(status.textContent='Укажи название фильма или сериала.');
+ if(source&&!watchHttps(source))return void(status.textContent='Для фильма нужна корректная ссылка HTTPS без логина и пароля.');
+ if(poster&&!customPoster(poster))return void(status.textContent='Для постера нужна корректная ссылка HTTPS.');
+ if(!['main','moderation'].includes(category))return;
+ const changes={name,category,source,poster};
+ const ok=watchEditorId?watchChange(watchEditorId,changes):watchSave([...watchItems,{id:watchId(),...changes,status:'none'}]);
+ if(ok)watchCloseEditor();else status.textContent='Не удалось сохранить. Проверь состояние списка.';
+};
+$('watchSearch').oninput=()=>{cancelAnimationFrame(watchFrame);watchFrame=requestAnimationFrame(watchRender)};
+$('watchCategory').onchange=watchRender;
+$('watchImport').onclick=()=>{if(!watchBusy&&!watchLoadError)$('watchFile').click()};
 function watchParseLegacy(html){const results=[];for(const [variable,category] of [['initial','main'],['moderation','moderation']]){const section=html.match(new RegExp('const\\s+'+variable+'\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*\\.map'));if(!section)continue;const regex=/\[\s*("(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27)\s*,\s*["\x27](done|no|progress|none)["\x27]\s*\]/g;for(const m of section[1].matchAll(regex)){let name;try{name=m[1][0]==='"'?JSON.parse(m[1]):m[1].slice(1,-1)}catch{continue}results.push({name,status:m[2],category})}}return results}
-$('watchFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>5e6)throw Error('Файл слишком большой');const text=await file.text();let parsed;if(/\.html?$/i.test(file.name)||/^\s*<!doctype html/i.test(text)){parsed=watchParseLegacy(text)}else{const data=JSON.parse(text);parsed=Array.isArray(data)?data:data.items}if(!Array.isArray(parsed)||!parsed.length)throw Error('Не удалось найти фильмы в файле');const entries=watchNormalize(parsed, false);if(!entries.length)throw Error('Нет подходящих записей');if(await RC.question('confirm','Импортировать '+entries.length+' записей? Нажми ОК, чтобы добавить к текущему списку.')){watchItems.push(...entries);watchSave();toast('Импортировано: '+entries.length)}}catch(err){await RC.question('notice','Ошибка импорта: '+err.message)}finally{e.target.value=''}};
-$('watchExport').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,items:watchItems},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='remedium-cinema-watchlist.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)};
-watchRender();
 
+$('watchFile').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file||watchBusy||watchLoadError){e.target.value='';return}
+ watchBusy=true;
+ try{
+  if(file.size>5e6)throw Error('Файл слишком большой');
+  const raw=await file.text();let parsed;
+  if(/\.html?$/i.test(file.name)||/^\s*<!doctype html/i.test(raw))parsed=watchParseLegacy(raw);
+  else{const data=JSON.parse(raw);parsed=Array.isArray(data)?data:data?.items}
+  if(!Array.isArray(parsed)||!parsed.length)throw Error('Не удалось найти фильмы в файле');
+  const entries=watchNormalize(parsed,false);if(!entries.length)throw Error('Нет подходящих записей');
+  const before=watchRaw;
+  if(await RC.question('confirm','Импортировать '+entries.length+' записей? Они будут добавлены к текущему списку.')){
+   if(before!==watchRaw)throw Error('Список изменился. Повтори импорт.');
+   if(watchSave([...watchItems,...entries]))toast('Импортировано: '+entries.length);
+  }
+ }catch(err){await RC.question('notice','Ошибка импорта: '+err.message)}
+ finally{watchBusy=false;e.target.value=''}
+};
+$('watchExport').onclick=()=>{
+ let content,name='remedium-cinema-watchlist.json';
+ if(watchLoadError){try{content=localStorage.getItem(WATCH_KEY)}catch{}if(content==null)return toast('Не удалось прочитать данные для копии');name='remedium-cinema-watchlist-recovery.txt'}
+ else content=JSON.stringify({version:1,items:watchItems},null,2);
+ const blob=new Blob([content],{type:watchLoadError?'text/plain':'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+document.addEventListener('pointerdown',e=>{if(watchMenuAnchor&&!watchMenu.contains(e.target)&&!watchMenuAnchor.contains(e.target))watchCloseMenu()});
+watchPanel.addEventListener('cancel',e=>{if(watchMenuAnchor){e.preventDefault();watchCloseMenu(true)}else if(!watchEditor.hidden){e.preventDefault();$('watchNewCategory').value=watchPriorCategory;watchCloseEditor()}});
+watchPanel.addEventListener('close',()=>{watchCloseMenu();watchCloseEditor(false)});
+watchPanel.querySelector('.watch-body').addEventListener('scroll',watchPositionMenu,{passive:true});
+window.addEventListener('resize',watchPositionMenu,{passive:true});
+window.addEventListener('storage',e=>{if(e.key===WATCH_KEY||e.key===null){watchLoad();watchCloseEditor(false);watchRender()}});
+watchLoad(true);watchRender();
 
 // Shared cinema features
 let currentCinemaPoll = null;
@@ -1768,6 +1874,7 @@ $('rouletteSpin').onclick = async () => {
   if (!inRoom) return toast('Сначала войди в комнату');
   if (spinRequested || (activeRoulette && !activeRoulette.finished)) return;
   const seen = new Set();
+  if(!watchLoad())return toast('Личный список недоступен. Проверь хранилище браузера.');
   const candidates = watchItems.filter(item => {
     if (item.status !== 'no' && item.status !== 'none') return false;
     const key = item.name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru');

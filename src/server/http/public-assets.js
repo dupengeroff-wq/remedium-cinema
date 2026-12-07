@@ -13,6 +13,7 @@ const publicFiles = Object.freeze({
   "app.js": "js/cinema/app.js",
   "social.js": "js/social/social.js",
   "player.css": "css/pages/player.css",
+  "watchlist.css": "css/pages/watchlist.css",
   "social.css": "css/pages/social.css",
   "profile-themes.css": "css/themes/profile-themes.css",
   "cinema-moon.webp": "assets/profile-themes/cinema-moon.webp",
@@ -53,7 +54,7 @@ app.get('/theme-contract.js',(req,res)=>{
   res.type('js').set('Cache-Control','no-cache');
   if(!compressed.send('theme-contract.js',req,res))res.send(themeBody);
 });
-for (const asset of ['achievements.js','achievements.css','reconnect.js','app.js','cinema-ui.js','player.css','social.js','social.css','account.js','navigation.js',
+for (const asset of ['achievements.js','achievements.css','reconnect.js','app.js','cinema-ui.js','player.css','watchlist.css','social.js','social.css','account.js','navigation.js',
                      'cinema-moon.webp','profile-themes.css','profile-theme-kitty.webp','profile-theme-clouds.webp']) {
   app.get('/' + asset, (req, res) => {
     res.set('Cache-Control', 'no-cache');

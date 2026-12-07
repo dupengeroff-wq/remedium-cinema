@@ -1656,10 +1656,6 @@
         }
         const meta=el('div',shortTime.format(new Date(m.createdAt))+(mine&&BigInt(readByOther)>=BigInt(m.id)?' · Прочитано':''),'direct-meta');
         meta.title=date(m.createdAt);
-        if(mine&&!m.deleted)meta.append(action('Удалить',()=>api('/api/dialogs/'+id+'/messages/'+m.id,{method:'DELETE'}),()=>{
-          stored.set(m.id,{...m,deleted:true,body:'',invite:null});
-          return refresh();
-        }));
         bubble.append(meta);
         stream.append(bubble);
       }

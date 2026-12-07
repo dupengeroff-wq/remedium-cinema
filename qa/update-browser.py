@@ -214,6 +214,7 @@ with sync_playwright() as pw:
    page.locator('.direct-more summary').click()
    assert page.locator('.direct-more .friend-menu-item').count()==1
    assert not page.get_by_text('Скрыть диалог',exact=True).count()
+   assert not page.locator('.direct-bubble').get_by_text('Удалить',exact=True).count()
    page.locator('.direct-more summary').click()
    if width==390: shot(page,'dialog-'+theme)
    # Simulated visual viewport reduction; not a physical iOS keyboard test.

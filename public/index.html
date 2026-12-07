@@ -385,6 +385,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=stage7">
 <link rel="stylesheet" href="/assets/profile-themes/return-welcome.css?v=1">
 <link rel="stylesheet" href="/assets/profile-themes/achievement-notice.css?v=2">
+<link rel="stylesheet" href="/watchlist.css?v=1">
 </head>
 <body class="cinema-page">
 <div class="stage5-wallpaper" aria-hidden="true"><i class="zt-moon"></i><i class="zt-character"></i><i class="zt-water"></i><i class="zt-ambient"></i><i class="zt-veil"></i></div>
@@ -458,13 +459,39 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   </div>
 </dialog>
 <dialog id="watchlist" class="cinema-tool cinema-tool-wide" aria-labelledby="watchlistTitle">
-  <header class="cinema-tool-head">
+  <header class="cinema-tool-head watch-head">
+    <span class="watch-head-icon"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18M3 9h4M3 15h4M17 9h4M17 15h4m-7-6 4 3-4 3Z"/></svg></span>
     <h2 id="watchlistTitle" tabindex="-1" autofocus>Наш список фильмов</h2>
-    <button class="cinema-tool-close" type="button" data-close-panel aria-label="Закрыть раздел">×</button>
+    <button class="cinema-tool-close watch-control" type="button" data-close-panel aria-label="Закрыть раздел"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </header>
-  <div class="cinema-tool-body">
-    <div class="watch-tools"><input id="watchSearch" class="field" placeholder="⌕ Найти фильм…"><select id="watchCategory" class="field"><option value="all">Все разделы</option><option value="main">Наш список</option><option value="moderation">На модерации</option></select><button id="watchImport" class="btn" type="button">↑ Импорт</button><button id="watchExport" class="btn" type="button">↓ Копия</button><input id="watchFile" type="file" accept=".json,.html,.htm,application/json,text/html" hidden></div><form class="watch-add" id="watchForm"><input id="watchName" class="field" maxlength="120" placeholder="Название фильма или сериала" required><select id="watchNewCategory" class="field"><option value="main">Наш список</option><option value="moderation">На модерации</option></select><button class="btn primary" type="submit">＋ Добавить</button></form><div class="watch-stats" id="watchStats"></div><div class="watch-items" id="watchItems"></div><div class="watch-note">Личный список на этом устройстве, без синхронизации с другим зрителем. Можно импортировать исходный HTML «Наши фильмы» или JSON-копию. Для защиты от потери данных сохраняй копию отдельно.</div>
+  <div class="cinema-tool-body watch-body">
+    <label class="watch-search"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="watchSearch" class="field" placeholder="Найти фильм или сериал…" aria-label="Найти фильм или сериал" autocomplete="off"></label>
+    <div class="watch-tools">
+      <select id="watchCategory" class="field watch-control" aria-label="Все разделы"><option value="all">Все разделы</option><option value="main">Наш список</option><option value="moderation">На модерации</option></select>
+      <button id="watchImport" class="btn watch-control" type="button"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg><span>Импорт</span></button>
+      <button id="watchExport" class="btn watch-control" type="button"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg><span>Копия</span></button>
+      <input id="watchFile" type="file" accept=".json,.html,.htm,application/json,text/html" hidden>
+    </div>
+    <form class="watch-add" id="watchForm">
+      <div class="watch-add-row">
+        <select id="watchNewCategory" class="field watch-control" aria-label="Раздел фильма"><option value="main">Наш список</option><option value="moderation">На модерации</option></select>
+        <button id="watchAdd" class="btn watch-control" type="button" aria-expanded="false" aria-controls="watchEditor"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Добавить</span></button>
+      </div>
+      <div id="watchEditor" class="watch-editor" hidden>
+        <h3 id="watchEditorTitle">Добавить фильм или сериал</h3>
+        <label>Название<input id="watchName" class="field watch-control" maxlength="120" placeholder="Название фильма или сериала" autocomplete="off"></label>
+        <label>Ссылка на фильм (необязательно)<input id="watchSource" class="field watch-control" maxlength="4000" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+        <label>Ссылка на постер (необязательно)<input id="watchPoster" class="field watch-control" maxlength="1200" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+        <div class="watch-editor-actions"><button id="watchCancel" class="btn watch-control" type="button">Отмена</button><button id="watchCommit" class="btn watch-control" type="submit">Сохранить</button></div>
+        <p id="watchFormStatus" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+    <div id="watchStats" class="watch-stats" aria-live="polite"></div>
+    <p id="watchStorageStatus" class="watch-storage-status" role="status" hidden></p>
+    <div class="watch-items" id="watchItems"></div>
+    <p class="watch-note">Личный список в этом браузере, без синхронизации с другим зрителем. Сохраняй JSON-копию отдельно.</p>
   </div>
+  <div id="watchActionMenu" class="watch-action-menu" role="group" aria-label="Действия с фильмом" hidden></div>
 </dialog>
 <dialog id="wishCompose" class="cinema-tool cinema-wish-dialog" aria-labelledby="wishTitle">
   <header class="cinema-tool-head">
@@ -512,7 +539,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <script defer src="/navigation.js?v=achievements2"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>
-<script defer src="/app.js?v=achievements2"></script>
+<script defer src="/app.js?v=watchlist1"></script>
 <script defer src="/assets/profile-themes/cinema-chat-anchor.js?v=1"></script>
 
 </body>

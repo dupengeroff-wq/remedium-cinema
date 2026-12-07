@@ -124,6 +124,8 @@ try{
 }finally{
   await store?.close();
   await pool?.end();
-  if(started)command('pg_ctl','-m','fast','-w','stop');
+  // Let already-ended pg pools finish their TCP shutdown before stopping the
+  // disposable cluster. Fast shutdown can emit 57P01 on a closing idle client.
+  if(started)command('pg_ctl','-m','smart','-t','15','-w','stop');
   await rm(directory,{recursive:true,force:true});
 }

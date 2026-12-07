@@ -1,0 +1,110 @@
+/* Component-scoped overrides. Repeat the same ID only to outrank legacy
+   theme selectors using !important and :is(#other-id, ...). */
+html body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]{
+ --wl-base:var(--theme-base,var(--rc-bg,#101014));--wl-raised:var(--theme-field,var(--rc-raised,#242428));
+ --wl-accent:var(--theme-line,var(--rc-accent,#ddd));--wl-ink:var(--theme-ink,var(--rc-ink,#fff));
+ --wl-muted:var(--theme-muted,var(--rc-muted,#bbb));--wl-line:var(--zt-edge-quiet,var(--theme-border,var(--rc-default-edge,#ffffff35)));
+ --wl-control:linear-gradient(155deg,color-mix(in srgb,var(--wl-raised) 85%,transparent),color-mix(in srgb,var(--wl-base) 70%,transparent));
+ box-sizing:border-box;width:min(580px,calc(100% - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))!important;
+ max-width:calc(100% - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;
+ position:fixed;inset:calc(var(--rc-vtop,0px) + env(safe-area-inset-top,0px)) calc(var(--rc-vright,0px) + env(safe-area-inset-right,0px)) calc(var(--rc-vbottom,0px) + env(safe-area-inset-bottom,0px)) calc(var(--rc-vleft,0px) + env(safe-area-inset-left,0px));margin:auto;
+ max-height:min(760px,calc(var(--rc-vh,100dvh) - clamp(20px,18dvh,156px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
+ padding:0!important;overflow:hidden!important;border-radius:22px!important;border:1px solid var(--wl-line)!important;
+ background:color-mix(in srgb,var(--wl-base) 67%,transparent)!important;
+ -webkit-backdrop-filter:blur(11px) saturate(115%)!important;backdrop-filter:blur(11px) saturate(115%)!important;
+ color:var(--wl-ink)!important;box-shadow:0 12px 40px #0006,inset 0 1px 0 #ffffff12!important;
+}
+html body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"][open]{display:flex!important;flex-direction:column;min-height:0}
+html body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]::backdrop{background:#0005!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#watchlist .watch-icon{display:inline-block;width:19px;height:19px;flex:none;vertical-align:middle}
+html body #watchlist#watchlist .watch-head{
+ display:grid!important;grid-template-columns:38px minmax(0,1fr) 40px;align-items:center;gap:10px;padding:12px!important;
+ flex:none;min-height:0!important;border:0!important;border-bottom:1px solid var(--wl-line)!important;background:transparent!important;
+}
+#watchlist .watch-head-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--wl-control);color:var(--wl-accent)}
+#watchlist .watch-head-icon svg{width:24px;height:24px}
+html body #watchlist#watchlist .watch-head h2{margin:0!important;min-width:0;font-size:clamp(16px,4.4vw,23px)!important;font-weight:650;line-height:1.2;overflow-wrap:normal;color:var(--wl-ink)!important}
+html body #watchlist#watchlist .watch-body{display:block!important;min-height:0;min-width:0;flex:1 1 auto;padding:12px!important;overflow:auto!important;overscroll-behavior:contain}
+html body #watchlist#watchlist .watch-control{
+ box-sizing:border-box!important;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0!important;max-width:none!important;
+ width:100%;height:44px!important;min-height:44px!important;margin:0!important;padding:8px 10px!important;
+ background:var(--wl-control)!important;border:1px solid var(--wl-line)!important;border-radius:12px!important;
+ box-shadow:inset 0 1px 0 #ffffff0d!important;color:var(--wl-ink)!important;text-shadow:none!important;
+ font-family:inherit;font-weight:500!important;font-size:14px!important;line-height:1.25!important;letter-spacing:normal!important;text-decoration:none;
+ transition:background .15s,border-color .15s;touch-action:manipulation;white-space:nowrap;appearance:none;-webkit-appearance:none;
+}
+html body #watchlist#watchlist .watch-control:is(:hover,:active){border-color:var(--wl-accent)!important;background:var(--wl-control)!important}
+html body #watchlist#watchlist .watch-control:focus-visible,#watchlist .watch-menu-item:focus-visible{outline:2px solid var(--wl-accent);outline-offset:-2px}
+html body #watchlist#watchlist .watch-control:disabled{opacity:.55;cursor:not-allowed}
+html body #watchlist#watchlist .watch-head .watch-control{width:40px!important;padding:0!important}
+html body #watchlist#watchlist .watch-search{display:flex;align-items:center;gap:9px;height:44px;margin:0 0 12px;padding:0 11px;border:1px solid var(--wl-line);border-radius:12px;background:color-mix(in srgb,var(--wl-base) 48%,transparent);color:var(--wl-ink);box-sizing:border-box}
+html body #watchlist#watchlist .watch-search input{flex:1 1 0;min-width:0;width:100%;height:100%;min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;font-size:16px!important;color:var(--wl-ink)!important}
+#watchlist .watch-search input::placeholder{color:var(--wl-muted);opacity:1}
+html body #watchlist#watchlist :is(.watch-tools,.watch-add-row){display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,.85fr);gap:8px!important;margin:0 0 12px!important;align-items:center;min-width:0}
+html body #watchlist#watchlist .watch-add{display:block!important;margin:0!important}
+html body #watchlist#watchlist .watch-add-row{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+html body #watchlist#watchlist .watch-control select,html body #watchlist#watchlist select.watch-control{display:block!important;text-align:left;appearance:none!important;-webkit-appearance:none!important;padding:7px 24px 7px 10px!important;text-overflow:clip!important;font-size:13px!important;font-weight:500!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23eee' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),var(--wl-control)!important;
+ background-position:right 8px center,center!important;background-size:12px 12px,100% 100%!important;background-repeat:no-repeat!important}
+#watchlist select option{background:var(--wl-base);color:var(--wl-ink)}
+#watchlist .watch-editor[hidden],#watchlist .watch-action-menu[hidden],#watchlist .watch-storage-status[hidden],#watchlist #watchFile[hidden]{display:none!important}
+#watchlist .watch-editor{display:grid;gap:9px;border:1px solid var(--wl-line);border-radius:14px;padding:10px;margin-bottom:12px;background:color-mix(in srgb,var(--wl-base) 65%,transparent)}
+#watchlist .watch-editor h3{margin:0;font-size:15px}
+#watchlist .watch-editor label{display:grid;gap:5px;font-size:12px;color:var(--wl-muted)}
+html body #watchlist#watchlist .watch-editor input{font-size:16px!important;white-space:normal}
+#watchlist .watch-editor-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#watchlist #watchFormStatus{margin:0;color:var(--wl-muted);font-size:12px}
+#watchlist #watchFormStatus:empty{display:none}
+html body #watchlist#watchlist .watch-stats{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.2fr) minmax(0,.9fr);gap:5px;margin:0 0 12px!important}
+#watchlist .watch-stat{display:flex;justify-content:center;align-items:center;gap:3px;padding:7px 4px;border:1px solid var(--wl-line);border-radius:999px;background:var(--wl-control);font-size:clamp(10px,2.7vw,12px);white-space:nowrap;line-height:1.25;color:var(--wl-ink);text-align:center;min-width:0;overflow-wrap:normal}
+#watchlist .watch-stat .watch-icon{width:15px;height:15px}
+html body #watchlist#watchlist .watch-items{display:grid!important;gap:10px!important;max-height:none!important;overflow:visible!important;margin:0!important;min-width:0}
+html body #watchlist#watchlist .watch-item{
+ display:grid!important;grid-template-columns:clamp(55px,20vw,112px) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:6px 12px!important;
+ align-items:start!important;min-width:0!important;padding:10px!important;border:1px solid var(--wl-line)!important;border-radius:16px!important;
+ background:linear-gradient(150deg,color-mix(in srgb,var(--wl-raised) 56%,transparent),color-mix(in srgb,var(--wl-base) 56%,transparent))!important;
+ box-shadow:none!important;overflow:visible!important;
+}
+html body #watchlist#watchlist .watch-poster{grid-column:1!important;grid-row:1/3!important;width:100%!important;height:auto!important;aspect-ratio:2/3;min-width:0!important;border-radius:10px!important;overflow:hidden!important;display:grid!important;place-items:center!important;background:var(--wl-control)!important;border:1px solid var(--wl-line)!important;box-shadow:none!important;color:var(--wl-muted)!important}
+html body #watchlist#watchlist .watch-poster img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+html body #watchlist#watchlist .watch-info{grid-column:2!important;grid-row:1!important;min-width:0!important;align-self:start!important}
+html body #watchlist#watchlist .watch-title{font-size:clamp(14px,4vw,19px)!important;font-weight:650!important;line-height:1.25!important;overflow-wrap:anywhere!important;color:var(--wl-ink)!important;text-shadow:none!important}
+html body #watchlist#watchlist .watch-subtitle{margin-top:5px!important;color:var(--wl-muted)!important;font-size:10px!important;letter-spacing:.08em!important;line-height:1.2!important;text-shadow:none!important}
+html body #watchlist#watchlist .watch-actions{grid-column:2!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr) 40px 40px!important;grid-template-rows:auto!important;align-items:end!important;align-self:end!important;gap:6px!important;max-width:none!important;width:100%!important;min-width:0!important}
+html body #watchlist#watchlist .watch-actions .watch-control{width:100%!important;min-width:0!important;max-width:none!important;height:40px!important;min-height:40px!important;padding:5px!important;grid-row:1!important}
+html body #watchlist#watchlist .watch-actions select{grid-column:1!important;font-size:12px!important}
+html body #watchlist#watchlist .watch-actions .watch-link{grid-column:2!important}
+html body #watchlist#watchlist .watch-actions .watch-more{grid-column:3!important}
+html body #watchlist#watchlist .watch-action-menu{position:absolute;z-index:5;display:grid;gap:2px;width:min(228px,calc(100% - 14px));max-height:calc(100% - 14px);overflow:auto;padding:5px;background:color-mix(in srgb,var(--wl-base) 88%,transparent);border:1px solid var(--wl-line);border-radius:14px;box-shadow:0 10px 24px #0006;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-sizing:border-box}
+html body #watchlist#watchlist .watch-menu-item{display:flex;align-items:center;gap:9px;text-align:left;width:100%;min-height:44px;padding:8px 10px;margin:0;border:0!important;border-radius:9px;background:transparent!important;box-shadow:none!important;font-family:inherit;font-size:14px;font-weight:500;line-height:1.3;color:var(--wl-ink)!important;white-space:normal}
+html body #watchlist#watchlist .watch-menu-item:is(:hover,:active){background:color-mix(in srgb,var(--wl-accent) 15%,transparent)!important}
+html body #watchlist#watchlist .watch-menu-item.watch-danger{color:#ff9da8!important}
+#watchlist .watch-storage-status{font-size:13px;color:var(--wl-muted);overflow-wrap:anywhere}
+#watchlist .watch-note{margin:10px 0 0;font-size:11px;line-height:1.4;color:var(--wl-muted)}
+@media(max-width:430px){
+ html body #watchlist#watchlist .watch-item{grid-template-columns:clamp(54px,19vw,82px) minmax(0,1fr)!important;gap:6px 9px!important;padding:9px!important}
+ html body #watchlist#watchlist .watch-actions{grid-template-columns:minmax(0,1fr) 38px 38px!important;gap:4px!important}
+ html body #watchlist#watchlist .watch-actions .watch-control{height:40px!important;min-height:40px!important}
+ html body #watchlist#watchlist .watch-control{font-size:13px!important;padding:7px 6px!important}
+ #watchlist .watch-tools .watch-icon{width:16px;height:16px}
+}
+@media(max-width:355px){
+ html body #watchlist#watchlist .watch-body{padding:9px!important}
+ html body #watchlist#watchlist .watch-item{grid-template-columns:52px minmax(0,1fr)!important;gap:5px 7px!important;padding:8px!important}
+ html body #watchlist#watchlist .watch-actions{grid-template-columns:minmax(0,1fr) 34px 34px!important;gap:3px!important}
+ html body #watchlist#watchlist .watch-actions select{font-size:11px!important;padding:4px 17px 4px 5px!important;background-position:right 4px center,center!important;background-size:10px 10px,100% 100%!important}
+ html body #watchlist#watchlist :is(.watch-tools,.watch-add-row){gap:6px!important}
+ #watchlist .watch-stat{font-size:10px;gap:3px;padding:6px 3px;white-space:normal}
+ #watchlist .watch-stat .watch-icon{width:12px;height:12px}
+ html body #watchlist#watchlist .watch-head{gap:7px;padding:9px!important}
+}
+@media(prefers-reduced-motion:reduce){#watchlist .watch-control{transition:none}}
+
+html[data-viewport-short] body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]{max-height:calc(var(--rc-vh,100dvh) - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important}
+@media(max-height:500px){html body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]{max-height:calc(var(--rc-vh,100dvh) - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important}}
+html[data-glass-quality="light"] body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]{-webkit-backdrop-filter:blur(4px)!important;backdrop-filter:blur(4px)!important}
+@media(prefers-reduced-transparency:reduce){html body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]{background:var(--wl-base)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* Keep the actual existing wallpaper, not a second copy inside the dialog.
+   The native top layer keeps the underlying header inert. */
+html[data-site-theme="zero-two"]:has(#watchlist[open]) .stage5-wallpaper{filter:none;opacity:1}
+html[data-site-theme="zero-two"]:has(#watchlist[open]) #cinemaContent .cinema-header .brand{visibility:visible}

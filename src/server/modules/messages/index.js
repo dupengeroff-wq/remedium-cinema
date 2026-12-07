@@ -125,13 +125,10 @@ export function mountMessages(app,io) {
   }));
   app.delete('/api/dialogs/:id/messages/:message',requireUser(async (req,res)=>{
     rate(req);
-    const id=req.params.id,row=await membership(id,req.user.id);
-    ensure(numeric(req.params.message),404,'Сообщение не найдено.');
-    const result=await query(`UPDATE direct_messages SET deleted_at=now(),body='',room_id=NULL,invite_code=NULL
-      WHERE conversation_id=$1 AND id=$2 AND sender_id=$3 AND deleted_at IS NULL`,[id,req.params.message,req.user.id]);
-    ensure(result.rowCount,404,'Сообщение не найдено.');
-    update(id,req.user.id,row.other_id,req.params.message);
-    res.json({ok:true});
+    // Keep old clients harmless. Membership is still checked before refusal;
+    // no UPDATE, no deletion broadcast and no change to read counters.
+    await membership(req.params.id,req.user.id);
+    res.status(405).json({error:'Удаление личных сообщений больше не поддерживается.'});
   }));
   app.delete('/api/dialogs/:id',requireUser(async (req,res)=>{
     const id=req.params.id;
