@@ -1,7 +1,8 @@
 /* One authenticated, server-confirmed notification session per page. */
 (()=>{
   const {el,button,api}=window.RC;
-  const names={silver:'Серебро',gold:'Золото',diamond:'Алмаз'};
+  const ownTheme=s=>window.CinemaAppearance.normalize(s.user.theme);
+  const onOwnAppearance=s=>{const p=location.pathname.split('/');return !(p[1]==='profile'&&p[2]&&p[2]!==s.id)&&(document.documentElement.dataset.siteTheme||'none')===ownTheme(s);};
   let session=null,socket=null,guard=()=>false,hiddenPage=false;
   const events=['connect','achievements-changed','achievements-notified'];
   // Use a conservative monotonic deadline, shorter than the server's 120s lease.
@@ -32,17 +33,19 @@
   function display(s,items){
     disposeView(s);
     if(!safe()||document.querySelector('dialog[open]'))return;
-    const d=el('dialog',null,'achievement-notice');s.dialog=d;s.ids=items.map(x=>x.id);
+    const d=el('dialog',null,'achievement-notice');s.dialog=d;s.ids=items.map(x=>x.id);d.dataset.noticeTheme=ownTheme(s);
     d.setAttribute('aria-labelledby','achievementNoticeTitle');
     const close=button('×',()=>ack(false));close.classList.add('an-close');close.setAttribute('aria-label','Закрыть');
+    const emblem=el('div','✧','an-emblem');emblem.setAttribute('aria-hidden','true');
     const title=el('h2','Новые достижения!');title.id='achievementNoticeTitle';
     const sub=el('p','В твоей коллекции появились новые звёзды','an-sub');
-    const grid=el('div',null,'an-grid');grid.style.setProperty('--an-columns',String(Math.min(items.length,3)));
-    for(const item of items){
-      const tile=el('div',null,'an-card '+item.rarity);
-      const image=el('img');image.alt=item.title;image.src=item.frontImage;image.onerror=()=>{if(image.src!==new URL(item.frontOriginal,location.href).href)image.src=item.frontOriginal;else image.onerror=null;};
-      tile.append(image,el('strong',item.title),el('small',names[item.rarity]||''));grid.append(tile);
+    const grid=el('div',null,'an-grid');grid.setAttribute('aria-label','Новые награды: '+items.length);
+    // Show one mystery card per newly earned award, up to three; do not reveal its identity or rarity.
+    for(let i=0;i<Math.min(items.length,3);i++){
+      const tile=el('div',null,'an-card');tile.setAttribute('aria-hidden','true');
+      tile.append(el('span','✧','an-star an-star-top'),el('span','?','an-mystery'),el('span','✧','an-star an-star-bottom'));grid.append(tile);
     }
+    const count=el('p',items.length>3?'Получено новых достижений: '+items.length:'','an-count');
     const status=el('p',null,'an-status');status.setAttribute('role','status');
     const view=button('Посмотреть достижения',()=>ack(true));view.classList.add('an-primary');
     const stay=button('Продолжить путешествие',()=>ack(false));stay.classList.add('an-secondary');
@@ -59,7 +62,7 @@
         const data=await request(s,'ack',{ids:s.ids});
         if(session!==s)return;
         if(data.accountId!==s.id)throw Object.assign(Error('Аккаунт изменился.'),{status:401});
-        s.claimed=false;clearLease(s);disposeView(s);
+        s.claimed=false;s.completed=true;clearLease(s);disposeView(s);
         if(navigate&&location.pathname!='/achievements'){location.href='/achievements';return;}
       }catch(error){if(session===s){
         if(error.status===401){disposeView(s);clearLease(s);session=null;}
@@ -69,18 +72,19 @@
       finally{s.acking=false;[close,view,stay].forEach(b=>b.disabled=false);schedule(s,s.dialog?4000:0);}
     }
     d.addEventListener('cancel',e=>{e.preventDefault();ack(false);});
-    d.append(close,title,sub,grid,status,view,stay);document.body.append(d);d.showModal();stay.focus();
+    d.append(close,emblem,title,sub,grid,count,status,view,stay);document.body.append(d);d.showModal();stay.focus();
   }
   async function check(s){
     if(session!==s||hiddenPage||s.busy||s.acking||document.hidden)return;
     if(s.claimed&&performance.now()>=s.deadline){clearLease(s);disposeView(s);s.claimed=false;}
     if(navigator.onLine===false)return;
+    if(s.completed){await checkInvitation(s);return;}
     s.busy=true;let delay=45000;
     try{
       if(s.releasing)await s.releasing;
       if(session!==s||hiddenPage||document.hidden)return;
       if(!s.prepared){const data=await request(s,'prepare');if(session!==s)return;if(data.accountId!==s.id)throw Object.assign(Error('Аккаунт изменился.'),{status:401});s.prepared=true;}
-      if(!safe()){disposeView(s);release(s);delay=5000;return;}
+      if(!safe()||!onOwnAppearance(s)){disposeView(s);release(s);delay=5000;return;}
       if(!s.dialog&&document.querySelector('dialog[open]')){delay=3000;return;}
       const started=performance.now();
       const data=await request(s,'claim');if(data.accountId!==s.id)throw Object.assign(Error('Аккаунт изменился.'),{status:401});
@@ -88,9 +92,9 @@
       if(s.claimed)renewLease(s,started);else clearLease(s);
       if(session!==s||hiddenPage){release(s);return;}
       if(s.claimed&&performance.now()>=s.deadline){expireLease(s);delay=1000;return;}
-      if(!safe()){disposeView(s);release(s);delay=5000;return;}
+      if(!safe()||!onOwnAppearance(s)){disposeView(s);release(s);delay=5000;return;}
       const items=data.items||[];
-      if(!items.length){disposeView(s);if(data.busy)delay=5000;return;}
+      if(!items.length){disposeView(s);if(data.busy)delay=5000;else{s.completed=true;delay=0;}return;}
       if(!s.dialog||s.ids.join('|')!==items.map(x=>x.id).join('|'))display(s,items);
       delay=s.dialog?40000:3000;
     }catch(error){if(session===s&&error.status===401){disposeView(s);clearLease(s);session=null;}else delay=15000;}
@@ -100,17 +104,63 @@
       else schedule(s,delay);
     }
   }
+  // The offer is separate from awards. Its decision is stored on the server,
+  // and a theme is changed only by the explicit accept action.
+  async function checkInvitation(s){
+    if(session!==s||s.invitationDone||s.invitationBusy||s.dialog||s.user.login!=='tvoya_lubimaya'||ownTheme(s)!=='none')return;
+    if(!safe()||!onOwnAppearance(s)||document.querySelector('dialog[open]')){schedule(s,3000);return;}
+    s.invitationBusy=true;
+    try{
+      const data=await api('/api/profile/theme-invitation');
+      if(session!==s||data.accountId!==s.id)return;
+      if(!data.eligible){s.invitationDone=true;return;}
+      if(!safe()||!onOwnAppearance(s)||document.querySelector('dialog[open]')){schedule(s,3000);return;}
+      showInvitation(s);
+    }catch(error){if(session===s&&error.status!==401)schedule(s,15000);}
+    finally{s.invitationBusy=false;}
+  }
+  function showInvitation(s){
+    const d=el('dialog',null,'achievement-notice an-invitation');s.dialog=d;d.dataset.noticeTheme='none';
+    d.setAttribute('aria-labelledby','themeInvitationTitle');
+    const close=button('×',()=>choose('keep'));close.classList.add('an-close');close.setAttribute('aria-label','Оставить свою тему и закрыть');
+    const identity=el('div',null,'an-identity');identity.append(el('strong','Ева'),el('small','@tvoya_lubimaya'));
+    const emblem=el('div','✧','an-emblem');emblem.setAttribute('aria-hidden','true');
+    const title=el('h2','Ева, хочешь стать ближе?');title.id='themeInvitationTitle';
+    const sub=el('p','Твоя тема сейчас — стандартная. Можно оставить её или выбрать тему Remedium_cavus.','an-sub');
+    const preview=el('div',null,'an-theme-pair');
+    const current=el('div',null,'an-theme-card');current.append(el('strong','Твоя тема'),el('div',null,'an-theme-preview an-default-preview'));
+    const arrow=el('span','→','an-arrow');arrow.setAttribute('aria-hidden','true');
+    const offered=el('div',null,'an-theme-card');offered.append(el('strong','Тема Remedium_cavus'),el('div',null,'an-theme-preview an-zero-preview'));
+    preview.append(current,arrow,offered);
+    const status=el('p',null,'an-status');status.setAttribute('role','status');
+    const accept=button('Выбрать тему Remedium',()=>choose('accept'));accept.classList.add('an-primary');
+    const keep=button('Оставить свою',()=>choose('keep'));keep.classList.add('an-secondary');
+    const note=el('p','Настройка изменится только после подтверждения.','an-note');
+    async function choose(choice){
+      if(session!==s||s.invitationBusy||!d.open)return;
+      s.invitationBusy=true;[close,accept,keep].forEach(b=>b.disabled=true);status.textContent='';
+      try{
+        const data=await api('/api/profile/theme-invitation',{method:'POST',body:{accountId:s.id,choice}});
+        if(session!==s||data.accountId!==s.id)return;
+        s.invitationDone=true;disposeView(s);
+        if(data.changed)location.reload();
+      }catch(error){if(session===s)status.textContent=error.message||'Не удалось сохранить выбор. Повтори попытку.';}
+      finally{s.invitationBusy=false;[close,accept,keep].forEach(b=>b.disabled=false);}
+    }
+    d.addEventListener('cancel',e=>{e.preventDefault();choose('keep');});
+    d.append(close,identity,emblem,title,sub,preview,status,accept,keep,note);document.body.append(d);d.showModal();keep.focus();
+  }
   window.CinemaAchievementNotice={
     setUser(user){
-      if(user?.id===session?.id){wake();return;}
+      if(user?.id===session?.id&&session){session.user=user;wake();return;}
       if(session){clearTimeout(session.timer);release(session);clearLease(session);disposeView(session);}
-      session=user?.id?{id:user.id,token:crypto.randomUUID(),ids:[],prepared:false}:null;wake();
+      session=user?.id?{id:user.id,user,token:crypto.randomUUID(),ids:[],prepared:false}:null;wake();
     },
     watchSocket(next){if(socket===next)return;if(socket)events.forEach(e=>socket.off(e,wake));socket=next;if(socket)events.forEach(e=>socket.on(e,wake));},
     setPlaybackGuard(fn){guard=fn;wake();},
-    playbackChanged(){if(session&&guard()&&!session.acking){disposeView(session);release(session);}wake();}
+    playbackChanged(){if(session&&guard()&&!session.acking&&!session.invitationBusy){disposeView(session);release(session);}wake();}
   };
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&session&&!session.acking){disposeView(session);release(session);}wake();});window.addEventListener('online',wake);window.addEventListener('offline',()=>{if(session&&!session.acking){disposeView(session);release(session);}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&session&&!session.acking&&!session.invitationBusy){disposeView(session);release(session);}wake();});window.addEventListener('online',wake);window.addEventListener('offline',()=>{if(session&&!session.acking&&!session.invitationBusy){disposeView(session);release(session);}});
   window.addEventListener('cinema-presentation',wake);document.addEventListener('close',e=>{if(e.target!==session?.dialog)wake();},true);
   window.addEventListener('pagehide',()=>{hiddenPage=true;if(session){clearTimeout(session.timer);release(session);clearLease(session);disposeView(session);}});
   window.addEventListener('pageshow',()=>{hiddenPage=false;wake();});
