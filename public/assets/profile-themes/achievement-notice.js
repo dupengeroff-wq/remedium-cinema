@@ -48,6 +48,11 @@
     const count=el('p',items.length>3?'Получено новых достижений: '+items.length:'','an-count');
     const status=el('p',null,'an-status');status.setAttribute('role','status');
     const view=button('Посмотреть достижения',()=>ack(true));view.classList.add('an-primary');
+    const trophy=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    trophy.setAttribute('viewBox','0 0 24 24');trophy.setAttribute('aria-hidden','true');trophy.setAttribute('class','an-trophy');
+    const stroke=document.createElementNS('http://www.w3.org/2000/svg','path');
+    stroke.setAttribute('d','M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 13v5m-4 3h8m-6-3h4');
+    stroke.setAttribute('fill','none');stroke.setAttribute('stroke','currentColor');stroke.setAttribute('stroke-width','1.6');stroke.setAttribute('stroke-linecap','round');stroke.setAttribute('stroke-linejoin','round');trophy.append(stroke);view.prepend(trophy);
     const stay=button('Продолжить путешествие',()=>ack(false));stay.classList.add('an-secondary');
     async function ack(navigate){
       if(session!==s||s.acking||!d.open)return;
@@ -107,14 +112,14 @@
   // The offer is separate from awards. Its decision is stored on the server,
   // and a theme is changed only by the explicit accept action.
   async function checkInvitation(s){
-    if(session!==s||s.invitationDone||s.invitationBusy||s.dialog||s.user.login!=='tvoya_lubimaya'||ownTheme(s)!=='none')return;
+    if(session!==s||s.invitationDone||s.invitationBusy||s.dialog||ownTheme(s)!=='none')return;
     if(!safe()||!onOwnAppearance(s)||document.querySelector('dialog[open]')){schedule(s,3000);return;}
     s.invitationBusy=true;
     try{
       const data=await api('/api/profile/theme-invitation');
       if(session!==s||data.accountId!==s.id)return;
       if(!data.eligible){s.invitationDone=true;return;}
-      if(!safe()||!onOwnAppearance(s)||document.querySelector('dialog[open]')){schedule(s,3000);return;}
+      if(!safe()||!onOwnAppearance(s)||ownTheme(s)!=='none'||document.querySelector('dialog[open]')){schedule(s,3000);return;}
       showInvitation(s);
     }catch(error){if(session===s&&error.status!==401)schedule(s,15000);}
     finally{s.invitationBusy=false;}
@@ -123,7 +128,7 @@
     const d=el('dialog',null,'achievement-notice an-invitation');s.dialog=d;d.dataset.noticeTheme='none';
     d.setAttribute('aria-labelledby','themeInvitationTitle');
     const close=button('×',()=>choose('keep'));close.classList.add('an-close');close.setAttribute('aria-label','Оставить свою тему и закрыть');
-    const identity=el('div',null,'an-identity');identity.append(el('strong','Ева'),el('small','@tvoya_lubimaya'));
+    const identity=el('div',null,'an-identity');identity.append(el('strong',s.user.nickname||'Ева'),el('small','@'+s.user.login));
     const emblem=el('div','✧','an-emblem');emblem.setAttribute('aria-hidden','true');
     const title=el('h2','Ева, хочешь стать ближе?');title.id='themeInvitationTitle';
     const sub=el('p','Твоя тема сейчас — стандартная. Можно оставить её или выбрать тему Remedium_cavus.','an-sub');
@@ -143,7 +148,14 @@
         const data=await api('/api/profile/theme-invitation',{method:'POST',body:{accountId:s.id,choice}});
         if(session!==s||data.accountId!==s.id)return;
         s.invitationDone=true;disposeView(s);
-        if(data.changed)location.reload();
+        if(data.theme&&data.theme!==ownTheme(s)){
+          const updated={...s.user,theme:data.theme,themeKey:data.themeKey};
+          // Use the existing appearance controller, without reloading the cinema
+          // or touching room membership/playback.
+          window.CinemaNav?.setUser(updated);
+          if(location.pathname.startsWith('/profile'))window.CinemaNav?.setProfileTheme(data.theme);
+          window.dispatchEvent(new CustomEvent('cinema-appearance',{detail:{userId:s.id,theme:data.theme,themeKey:data.themeKey}}));
+        }
       }catch(error){if(session===s)status.textContent=error.message||'Не удалось сохранить выбор. Повтори попытку.';}
       finally{s.invitationBusy=false;[close,accept,keep].forEach(b=>b.disabled=false);}
     }
@@ -152,7 +164,7 @@
   }
   window.CinemaAchievementNotice={
     setUser(user){
-      if(user?.id===session?.id&&session){session.user=user;wake();return;}
+      if(user?.id===session?.id&&session){const old=ownTheme(session);session.user=user;if(old!==ownTheme(session)&&session.dialog&&!session.acking&&!session.invitationBusy){disposeView(session);release(session);}wake();return;}
       if(session){clearTimeout(session.timer);release(session);clearLease(session);disposeView(session);}
       session=user?.id?{id:user.id,user,token:crypto.randomUUID(),ids:[],prepared:false}:null;wake();
     },
