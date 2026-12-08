@@ -59,3 +59,54 @@
 .an-note{margin:12px 0 0;color:var(--an-muted);font-size:11px;line-height:1.4}
 @media(max-width:350px){.achievement-notice{padding:22px 12px 16px;width:calc(100% - 24px)}.achievement-notice h2{font-size:19px}.achievement-notice .an-sub{font-size:13px}.an-theme-pair{gap:4px}}
 @media(prefers-reduced-motion:no-preference){.achievement-notice[open]{animation:an-in .24s ease-out}@keyframes an-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+
+/* Approved standalone theme invitation v4. Styles are scoped to this dialog only. */
+dialog.achievement-notice.an-invitation{
+ --ti-edge:#e6e6e642;--ti-ink:#f5f5f5;--ti-muted:#bdbdbd;
+ --ti-panel:linear-gradient(152deg,rgba(43,43,43,.86),rgba(10,10,10,.94) 52%,rgba(33,33,33,.88));
+ --ti-button:linear-gradient(156deg,#30303055,#0c0c0c99 58%,#22222255);
+ color-scheme:dark;position:fixed;inset:0;margin:auto;box-sizing:border-box;
+ width:min(440px,calc(100% - max(12px,env(safe-area-inset-left,0px)) - max(12px,env(safe-area-inset-right,0px))));
+ max-width:calc(100% - 24px);min-width:0;height:fit-content;
+ max-height:calc(100vh - 32px);max-height:calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)));
+ padding:17px 16px 16px;border:1px solid var(--ti-edge);border-radius:20px;
+ background:var(--ti-panel);color:var(--ti-ink);box-shadow:inset 0 1px #ffffff18,0 16px 40px #0007;
+ text-align:center;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ overflow:auto;overscroll-behavior:contain;animation:none;
+}
+dialog.achievement-notice.an-invitation::backdrop{
+ background:linear-gradient(180deg,#05050835,#05050875 50%,#05050825),url("/assets/profile-themes/theme-invitation-default-v4.webp") center/cover no-repeat,#08090b;
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.an-invitation *{box-sizing:border-box}
+.an-invitation .ti-identity{display:grid;gap:2px;text-align:left;padding:0 49px 12px 0;border-bottom:1px solid #ffffff20}
+.an-invitation .ti-identity strong{font-size:17px;font-weight:650}
+.an-invitation .ti-identity small{font-size:13px;color:var(--ti-muted);overflow-wrap:anywhere}
+dialog.an-invitation button{appearance:none;-webkit-appearance:none;font:inherit;color:var(--ti-ink);min-height:44px;border:1px solid var(--ti-edge);border-radius:11px;background:var(--ti-button);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;margin:0;box-shadow:none}
+dialog.an-invitation button:focus{outline:none}
+dialog.an-invitation button:focus-visible{outline:2px solid #dedede;outline-offset:3px}
+dialog.an-invitation button:active{opacity:.8}
+dialog.an-invitation .ti-close{position:absolute;right:10px;top:10px;width:44px;padding:0;display:grid;place-items:center}
+.an-invitation .ti-close svg{width:20px;height:20px}
+.an-invitation .ti-emblem{display:block;width:60px;height:44px;margin:12px auto 6px;color:#e5e5e5}
+dialog.an-invitation .ti-title{font-size:clamp(20px,5.6vw,25px);line-height:1.2;font-weight:650;letter-spacing:-.45px;margin:0 0 8px;color:var(--ti-ink);outline:none}
+dialog.an-invitation p{margin:0;color:var(--ti-muted);font-size:13px;line-height:1.45}
+.an-invitation .ti-pair{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);align-items:center;gap:7px;margin:16px 0}
+.an-invitation .ti-card{min-width:0;overflow:hidden;border:1px solid var(--ti-edge);border-radius:12px;background:#ffffff05;display:grid;grid-template-rows:34px auto;margin:0}
+.an-invitation .ti-card h3{margin:0;padding:4px 3px;display:grid;place-items:center;font-size:clamp(9px,2.85vw,12px);line-height:1.15;font-weight:600;overflow-wrap:anywhere;color:var(--ti-ink)}
+.an-invitation .ti-preview{display:block;width:100%;aspect-ratio:1 / 1.02;object-fit:cover}
+.an-invitation .ti-arrow{width:18px;height:18px;color:var(--ti-muted)}
+.an-invitation .ti-actions{display:grid;gap:8px}
+dialog.an-invitation .ti-actions button{width:100%;padding:10px 6px;font-size:14px;line-height:1.25;display:flex;align-items:center;justify-content:center;gap:8px;white-space:normal;overflow-wrap:anywhere}
+dialog.an-invitation .ti-actions .ti-accept{background:linear-gradient(156deg,#62646b65,#292b30a8);border-color:#e6e6e65c}
+.an-invitation .ti-actions svg{width:19px;height:19px;flex:none}
+dialog.an-invitation .ti-note{font-size:11px;margin-top:12px}
+dialog.an-invitation .ti-status{margin-top:8px}
+dialog.an-invitation .ti-status:empty{display:none}
+@media(max-width:350px){
+ dialog.achievement-notice.an-invitation{padding:14px 12px}
+ .an-invitation .ti-pair{gap:4px;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr)}
+ .an-invitation .ti-arrow{width:14px}
+ dialog.an-invitation .ti-actions button{font-size:13px}
+}
+@media(max-height:600px) and (orientation:landscape){.an-invitation .ti-preview{max-height:140px}}

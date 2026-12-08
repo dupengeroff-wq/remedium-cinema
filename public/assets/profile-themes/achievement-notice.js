@@ -127,20 +127,14 @@
   function showInvitation(s){
     const d=el('dialog',null,'achievement-notice an-invitation');s.dialog=d;d.dataset.noticeTheme='none';
     d.setAttribute('aria-labelledby','themeInvitationTitle');
-    const close=button('×',()=>choose('keep'));close.classList.add('an-close');close.setAttribute('aria-label','Оставить свою тему и закрыть');
-    const identity=el('div',null,'an-identity');identity.append(el('strong',s.user.nickname||'Ева'),el('small','@'+s.user.login));
-    const emblem=el('div','✧','an-emblem');emblem.setAttribute('aria-hidden','true');
-    const title=el('h2','Ева, хочешь стать ближе?');title.id='themeInvitationTitle';
-    const sub=el('p','Твоя тема сейчас — стандартная. Можно оставить её или выбрать тему Remedium_cavus.','an-sub');
-    const preview=el('div',null,'an-theme-pair');
-    const current=el('div',null,'an-theme-card');current.append(el('strong','Твоя тема'),el('div',null,'an-theme-preview an-default-preview'));
-    const arrow=el('span','→','an-arrow');arrow.setAttribute('aria-hidden','true');
-    const offered=el('div',null,'an-theme-card');offered.append(el('strong','Тема Remedium_cavus'),el('div',null,'an-theme-preview an-zero-preview'));
-    preview.append(current,arrow,offered);
-    const status=el('p',null,'an-status');status.setAttribute('role','status');
-    const accept=button('Выбрать тему Remedium',()=>choose('accept'));accept.classList.add('an-primary');
-    const keep=button('Оставить свою',()=>choose('keep'));keep.classList.add('an-secondary');
-    const note=el('p','Настройка изменится только после подтверждения.','an-note');
+    // Approved standalone theme-choice demo, mounted in the real authenticated dialog.
+    // The markup is static; account fields are set with textContent.
+    d.innerHTML="<div class=\"ti-identity\"><strong>Ева</strong><small>@tvoya_lubimaya</small></div><button type=\"button\" class=\"ti-close\" id=\"ti-close\" aria-label=\"Закрыть и оставить свою тему\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg></button>\n<svg class=\"ti-emblem\" viewBox=\"0 0 72 52\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.15\" aria-hidden=\"true\"><path d=\"M36 8q2 15 16 18-14 3-16 18-2-15-16-18 14-3 16-18Z\"/><path d=\"M25 47C8 42 5 25 14 12M47 47C64 42 67 25 58 12\"/><g fill=\"currentColor\" stroke=\"none\"><path d=\"M11 16q-7-4-7-11 7 3 7 11M11 25q-8-2-10-9 9 2 10 9M15 34q-9 0-13-7 9 0 13 7M21 42q-10 3-15-3 9-3 15 3M61 16q7-4 7-11-7 3-7 11M61 25q8-2 10-9-9 2-10 9M57 34q9 0 13-7-9 0-13 7M51 42q10 3 15-3-9-3-15 3\"/></g></svg>\n<h2 class=\"ti-title\" id=\"themeInvitationTitle\" tabindex=\"-1\" autofocus>Ева, хочешь стать ближе?</h2><p class=\"ti-sub\">Твоя тема сейчас — стандартная. Можно оставить её или выбрать тему Remedium_cavus.</p>\n<div class=\"ti-pair\"><article class=\"ti-card\"><h3>Твоя тема</h3><img class=\"ti-preview\" src=\"/assets/profile-themes/theme-invitation-default-v4.webp\" alt=\"Стандартная тема: серебристая луна над морем\"></article><svg class=\"ti-arrow\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12h17m-6-6 6 6-6 6\"/></svg><article class=\"ti-card\"><h3>Тема Remedium_cavus</h3><img class=\"ti-preview\" src=\"/assets/profile-themes/theme-invitation-zero-v4.webp\" alt=\"Тема Zero Two: героиня протягивает руку на фоне красной луны\"></article></div>\n<div class=\"ti-actions\"><button type=\"button\" class=\"ti-accept\" id=\"ti-accept\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" aria-hidden=\"true\"><path d=\"M12 2q1 8 10 10-9 2-10 10Q11 14 2 12 11 10 12 2Z\"/></svg>Выбрать тему Remedium</button><button type=\"button\" id=\"ti-keep\">Оставить свою</button></div><p class=\"ti-status\" role=\"status\"></p><p class=\"ti-note\">Настройка изменится только после подтверждения.</p>";
+    const close=d.querySelector('#ti-close'),accept=d.querySelector('#ti-accept'),keep=d.querySelector('#ti-keep');
+    const status=d.querySelector('.ti-status');
+    d.querySelector('.ti-identity strong').textContent=s.user.nickname||'Ева';
+    d.querySelector('.ti-identity small').textContent='@'+s.user.login;
+    close.onclick=()=>choose('keep');accept.onclick=()=>choose('accept');keep.onclick=()=>choose('keep');
     async function choose(choice){
       if(session!==s||s.invitationBusy||!d.open)return;
       s.invitationBusy=true;[close,accept,keep].forEach(b=>b.disabled=true);status.textContent='';
@@ -160,7 +154,7 @@
       finally{s.invitationBusy=false;[close,accept,keep].forEach(b=>b.disabled=false);}
     }
     d.addEventListener('cancel',e=>{e.preventDefault();choose('keep');});
-    d.append(close,identity,emblem,title,sub,preview,status,accept,keep,note);document.body.append(d);d.showModal();keep.focus();
+    document.body.append(d);d.showModal();d.querySelector('.ti-title').focus({preventScroll:true});
   }
   window.CinemaAchievementNotice={
     setUser(user){
