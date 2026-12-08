@@ -156,6 +156,7 @@
       ownThemeKey=user.themeKey??user.theme;
       pageState.setAccount(user);
       paintPage();
+      window.CinemaAchievementNotice?.setUser(user);
       if(changed)window.dispatchEvent(new CustomEvent('cinema-appearance',{detail:{userId:user.id,theme:normalize(user.theme),themeKey:ownThemeKey}}));
     } catch { /* Keep only the current authenticated account palette while disconnected. */ }
   }

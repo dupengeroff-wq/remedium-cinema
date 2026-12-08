@@ -1,5 +1,5 @@
 import {badgeKeys,canChooseBadge,visibleBadge} from './badges.js';
-import {query} from '../../db/pool.js';
+import {query,transaction} from '../../db/pool.js';
 import {defaultPrivacy,requireUser,publicUser} from '../auth/index.js';
 import {catalogSearchAvailable,withHistoryCovers} from '../covers/index.js';
 import {historyStatusSql,historyFilters,personalRating,personalRatingSummary,pairedRatings} from '../ratings/core.js';
@@ -256,6 +256,42 @@ export function mountProfiles(app,io) {
     res.json({user:publicUser(row)});
   }));
 
+  // This personal offer is not a general theme API. It is scoped to the
+  // authenticated recipient, and its answer is persisted as a namespaced
+  // preference alongside existing account preferences (no schema migration).
+  const invitationKey='remediumThemeInvitation20261208';
+  const invitationLogin='tvoya_lubimaya';
+  app.get('/api/profile/theme-invitation',requireUser(async(req,res)=>{
+    const accountId=req.user.id;
+    if(req.user.login!==invitationLogin)return res.json({accountId,eligible:false});
+    const {rows:[row]}=await query(`SELECT u.profile_theme,p.settings
+      FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1 AND u.login=$2`,[accountId,invitationLogin]);
+    res.json({accountId,eligible:Boolean(row&&displayTheme(row.profile_theme)==='none'&&!row.settings?.[invitationKey])});
+  }));
+  app.post('/api/profile/theme-invitation',requireUser(async(req,res)=>{
+    const accountId=req.user.id,choice=req.body?.choice;
+    ensure(req.user.login===invitationLogin,403,'Это предложение недоступно.');
+    ensure(req.body?.accountId===accountId,409,'Аккаунт изменился. Обнови страницу.');
+    ensure(choice==='accept'||choice==='keep',400,'Некорректный выбор.');
+    const result=await transaction(async db=>{
+      // Serialize answers across devices; a stale accept never replaces a
+      // preference the recipient changed in the meantime.
+      const {rows:[row]}=await db.query('SELECT profile_theme FROM users WHERE id=$1 AND login=$2 FOR UPDATE',[accountId,invitationLogin]);
+      ensure(row,404,'Профиль не найден.');
+      const {rows:[prefs]}=await db.query('SELECT settings FROM profile_privacy WHERE user_id=$1 FOR UPDATE',[accountId]);
+      if(prefs?.settings?.[invitationKey])return {changed:false,...themePreference(row.profile_theme)};
+      const eligible=displayTheme(row.profile_theme)==='none';
+      const changed=eligible&&choice==='accept';
+      if(changed)await db.query('UPDATE users SET profile_theme=$2 WHERE id=$1',[accountId,'zero-two']);
+      const savedChoice=eligible?choice:'keep';
+      await db.query(`INSERT INTO profile_privacy(user_id,settings) VALUES($1,$2::jsonb)
+        ON CONFLICT(user_id) DO UPDATE SET settings=profile_privacy.settings || $3::jsonb,updated_at=now()`,
+        [accountId,JSON.stringify({...defaultPrivacy,[invitationKey]:savedChoice}),JSON.stringify({[invitationKey]:savedChoice})]);
+      return {changed,...themePreference(changed?'zero-two':row.profile_theme)};
+    });
+    if(result.changed)io.to('user:'+accountId).emit('appearance-changed');
+    res.json({accountId,...result});
+  }));
   app.patch('/api/profile/theme',requireUser(async (req,res)=>{
     const theme=req.body?.theme;
     ensure(req.body?.userId===undefined || req.body.userId===req.user.id,409,'Аккаунт изменился. Обнови страницу.');
