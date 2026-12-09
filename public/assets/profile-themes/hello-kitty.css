@@ -1,0 +1,119 @@
+/* Existing hello-kitty-pink only. Shared geometry comes from approved-layout.css
+   and the own-profile geometry extracted from zero-two.css by apply.mjs. */
+html[data-site-theme="hello-kitty-pink"] {
+  --kitty-rgb:255 111 165;
+  --kitty-light:color-mix(in srgb,white 67%,rgb(var(--kitty-rgb)));
+  --kitty-line:rgb(var(--kitty-rgb) / .73);
+  --kitty-soft-line:rgb(var(--kitty-rgb) / .47);
+  --kitty-glow:0 0 12px rgb(var(--kitty-rgb) / .19),inset 0 1px rgb(var(--kitty-rgb) / .13);
+  --kitty-surface:linear-gradient(154deg,rgb(66 15 38 / .48),rgb(16 5 12 / .69) 58%,rgb(56 12 31 / .52));
+  --kitty-field:linear-gradient(155deg,rgb(60 13 34 / .38),rgb(19 5 13 / .66));
+  --kitty-dialog:linear-gradient(155deg,rgb(65 15 35 / .86),rgb(18 5 12 / .94));
+  --kitty-art:url('./hello-kitty-movie-night.webp');
+  --theme-line:rgb(var(--kitty-rgb));--theme-base:#200b15;--theme-art:var(--kitty-art);
+  --theme-border:var(--kitty-soft-line);--theme-panel:var(--kitty-surface);--theme-field:var(--kitty-field);
+  --theme-button:var(--kitty-field);--theme-glow:var(--kitty-glow);--theme-active:linear-gradient(145deg,rgb(var(--kitty-rgb) / .29),rgb(39 8 22 / .76));
+  --rc-bg:var(--theme-base);--rc-surface:#391326;--rc-raised:#4c1930;--rc-subtle:#3e1427;
+  --rc-border:var(--kitty-soft-line);--rc-border-interactive:var(--kitty-line);--rc-ink:#fff5f9;--rc-muted:#e4c4d2;
+  --rc-accent:var(--theme-line);--rc-primary:#8f2d55;--rc-on-primary:var(--rc-ink);--rc-focus:var(--kitty-light);
+  --rc-card:var(--kitty-surface);--profile-accent-rgb:var(--kitty-rgb);--profile-accent-light-rgb:255 207 225;
+  --bg:var(--theme-base);--text:var(--rc-ink);--muted:var(--rc-muted);--border:var(--kitty-soft-line);--accent:var(--theme-line);
+  background:var(--theme-base);
+}
+html[data-site-theme="hello-kitty-pink"] body {
+  --glass-line:var(--kitty-soft-line);--glass-muted:var(--rc-muted);--glass-surface:var(--kitty-surface);
+  color:var(--rc-ink);background:var(--theme-base)!important;isolation:isolate;
+}
+html[data-site-theme="hello-kitty-pink"] body:is(.cinema-page,.social-page) {
+  background:linear-gradient(rgb(20 5 13 / .34),rgb(20 5 13 / .60)),var(--kitty-art) center center/cover no-repeat fixed,var(--theme-base)!important;
+}
+/* A single wallpaper, no underlying historical night/cosmos artwork. */
+html[data-site-theme="hello-kitty-pink"] :is(#cosmos,.nebula,.zero-atmosphere){display:none}
+html[data-site-theme="hello-kitty-pink"] body.profile-page::before,
+html[data-site-theme="hello-kitty-pink"] body.profile-page::after,
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-view::before{content:none}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty {
+  --profile-accent-rgb:var(--kitty-rgb);--profile-accent-light-rgb:255 207 225;--kitty-ink:var(--kitty-light);
+  --kitty-line:rgb(var(--kitty-rgb) / .73);--kitty-soft-line:rgb(var(--kitty-rgb) / .47);
+  --kitty-surface:linear-gradient(154deg,rgb(66 15 38 / .48),rgb(16 5 12 / .69) 58%,rgb(56 12 31 / .52));
+  --kitty-glow:0 0 12px rgb(var(--kitty-rgb) / .19),inset 0 1px rgb(var(--kitty-rgb) / .13);
+}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-view{--glass-muted:var(--rc-muted)}
+html[data-site-theme="hello-kitty-pink"] :is(.profile-view .profile-card,.social-panel,.rating-summary,#playerShell:not(.is-fullscreen),#cinemaChat:not([hidden]),.movieform,.twin-stars) {
+  border-color:var(--kitty-line);background:var(--kitty-surface);box-shadow:var(--kitty-glow);
+}
+html[data-site-theme="hello-kitty-pink"] :is(.stat,.person-row,.history-row,.profile-history-tile .history-poster,.watch-item,.feature-entry,.roulette-stage,.roulette-card,.social-avatar) {
+  border-color:var(--kitty-soft-line);background:var(--kitty-field);box-shadow:var(--kitty-glow);
+}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-card-bow{color:var(--kitty-light);background:var(--theme-base)}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty :is(.profile-card-bow .social-icon,.profile-name-heart .social-icon,.profile-tools .profile-edit,.profile-heading-ribbon .social-icon,.stat .social-icon){color:var(--kitty-light);filter:drop-shadow(0 0 5px rgb(var(--kitty-rgb) / .55))}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-heading-ribbon::before,
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-heading-ribbon::after{background:linear-gradient(90deg,transparent,var(--kitty-line));box-shadow:0 0 6px rgb(var(--kitty-rgb) / .42)}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-more-stats summary{color:var(--kitty-light)}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-view .profile-section + .profile-section{border-color:rgb(var(--kitty-rgb) / .18)}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-history-tile{box-shadow:none}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-history-heading .btn{border-color:var(--kitty-soft-line);background:var(--kitty-field);box-shadow:var(--kitty-glow)}
+html[data-site-theme="hello-kitty-pink"] :is(.cinema-menu,.social-dialog,.cinema-tool,.picker,.toast,.ac-detail){border-color:var(--kitty-line);background:var(--kitty-dialog);box-shadow:var(--kitty-glow)}
+html[data-site-theme="hello-kitty-pink"] :is(.direct-room,.dialogs-layout,.dialogs-layout .social-panel){background:transparent!important;box-shadow:none!important;border-color:transparent}
+html[data-site-theme="hello-kitty-pink"] :is(.direct-bubble,#cinemaChat .bubble){background:var(--kitty-field)!important;border-color:var(--kitty-soft-line)!important}
+html[data-site-theme="hello-kitty-pink"] :is(.direct-bubble.mine,#cinemaChat .msg.mine .bubble){background:var(--theme-active)!important}
+html[data-site-theme="hello-kitty-pink"] :is(.btn,.iconbtn,.field,select):focus-visible{outline-color:var(--kitty-light)}
+html[data-site-theme="hello-kitty-pink"] .profile-view .own-profile-card .approved-own-actions{display:none}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-tools .profile-edit-action{display:grid}
+/* Local picker specimen: does not modify user avatar or any other theme. */
+.profile-theme-card[data-theme="hello-kitty-pink"]{--profile-accent-rgb:255 111 165;--profile-accent-light-rgb:255 207 225}
+.profile-theme-card[data-theme="hello-kitty-pink"] .profile-theme-sample{background:linear-gradient(rgb(18 5 12 / .06),rgb(18 5 12 / .24)),url('./hello-kitty-avatar.webp') center/cover no-repeat}
+@media (min-width:700px){html[data-site-theme="hello-kitty-pink"] body:is(.cinema-page,.social-page){background-position:center,right center!important;background-size:cover,auto 100vh!important}}
+@media (max-width:699px){html[data-site-theme="hello-kitty-pink"] body:is(.cinema-page,.social-page){background-attachment:scroll,scroll,scroll!important;background-size:100% 100%,100% auto,auto!important;background-position:center,center top,center!important}}
+
+/* Exact Zero Two own-profile geometry, no artwork or palette. */
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-hero{align-items:flex-start;gap:clamp(12px,3vw,18px)}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-avatar-frame{width:clamp(100px,29vw,136px);height:clamp(100px,29vw,136px);flex:0 0 clamp(100px,29vw,136px);align-self:start}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-avatar-frame .social-avatar.large{font-size:32px}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-details{padding-block:3px;padding-inline-end:44px}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-hero h1{font-size:clamp(21px,5.6vw,28px);line-height:1.15;margin-bottom:5px}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-details p{font-size:13px;line-height:1.35;margin-bottom:5px}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-details p:last-child{font-size:14px;margin:0}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-tools{inset:6px 6px auto auto;gap:2px}
+html[data-site-theme="hello-kitty-pink"] .own-profile-card .profile-tools .profile-edit-action{display:grid}
+html[data-site-theme="hello-kitty-pink"] .profile-view .own-profile-card .approved-own-actions{display:none}
+
+/* Existing page layout stays shared; these rules align the remaining material
+   exceptions with the existing borderless controls and avoid legacy colors. */
+html[data-site-theme="hello-kitty-pink"] {--theme-muted:var(--rc-muted);--theme-ink:var(--rc-ink);--theme-active-text:var(--rc-ink)}
+html[data-site-theme="hello-kitty-pink"] body{position:relative}
+html[data-site-theme="hello-kitty-pink"] :is(.cinema-header,.social-top){border:0!important}
+html[data-site-theme="hello-kitty-pink"] :is(.social-panel,.profile-view .profile-card,.player-shell:not(.is-fullscreen),.cinema-page #cinemaChat:not([hidden]),.movieform,.auth-panel){
+  background:var(--kitty-surface)!important;border:1px solid var(--kitty-line)!important;box-shadow:var(--kitty-glow)!important;
+}
+html[data-site-theme="hello-kitty-pink"] :is(.stat,.person-row,.history-row,.feature-entry,#watchlist .watch-item,.roulette-stage,.roulette-card,.direct-bubble,.social-avatar,.watch-poster,.rating-summary){
+  background:var(--kitty-field)!important;border-color:var(--kitty-soft-line)!important;box-shadow:var(--kitty-glow)!important;
+}
+html[data-site-theme="hello-kitty-pink"] :is(.cinema-tool,.social-dialog,#finishMovieDialog,.picker,.site-question,.auth-about,#entry .modal,#watchlist.cinema-tool){
+  border:1px solid var(--kitty-line)!important;border-radius:var(--rc-radius-dialog);background:var(--kitty-dialog)!important;box-shadow:var(--kitty-glow)!important;
+}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-name-heart{position:absolute;margin-inline-start:.27em;pointer-events:none}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-hero h1{position:relative}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-avatar-frame::after{content:none}
+html[data-site-theme="hello-kitty-pink"] .profile-avatar-frame .social-avatar.large{border:1px solid var(--kitty-line)!important}
+html[data-site-theme="hello-kitty-pink"] :is(.profile-tools .profile-edit,.profile-view .profile-shared .profile-shared-history.btn,.auth-input .btn,.social-back){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+html[data-site-theme="hello-kitty-pink"] .profile-view .profile-actions .btn{border:1px solid var(--kitty-soft-line)!important}
+html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-view .profile-section + .profile-section{border:0}
+html[data-site-theme="hello-kitty-pink"] .profile-view .profile-history-tile .history-poster{border-color:var(--kitty-soft-line)}
+html[data-site-theme="hello-kitty-pink"] :is(.dialogs-layout .social-panel,.dialogs-layout .direct-room){background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important}
+html[data-site-theme="hello-kitty-pink"] .dialogs-layout .dialog-list{border-inline-end:1px solid var(--kitty-soft-line)!important}
+html[data-site-theme="hello-kitty-pink"] .cinema-page #cinemaChat :is(.chathead,.chatinput){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-site-theme="hello-kitty-pink"] #playerShell:not(.is-fullscreen) .placeholder{justify-content:flex-end;padding:18px 12px}
+html[data-site-theme="hello-kitty-pink"] #playerShell:not(.is-fullscreen) .placeholder .planet{display:none}
+html[data-site-theme="hello-kitty-pink"] #playerShell:not(.is-fullscreen) .placeholder::before{content:"✧";font-size:24px;color:var(--kitty-light);text-shadow:var(--kitty-glow)}
+html[data-site-theme="hello-kitty-pink"] #playerShell:not(.is-fullscreen):not(.has-media) .screen{background:linear-gradient(rgb(20 5 13 / .42),rgb(20 5 13 / .72)),var(--kitty-art) center 55%/cover no-repeat!important}
+html[data-site-theme="hello-kitty-pink"] select option{background:var(--theme-base);color:var(--rc-ink)}
+html[data-site-theme="hello-kitty-pink"] :is(.profile-theme-grid,.profile-theme-card){scrollbar-color:var(--kitty-soft-line) transparent}
+html[data-site-theme="hello-kitty-pink"] .profile-theme-card:not([aria-pressed="true"]){border-color:var(--kitty-soft-line)}
+html[data-site-theme="hello-kitty-pink"] .achievement-notice[data-notice-theme="hello-kitty-pink"]:not(.an-invitation){--an-accent:var(--rc-accent);--an-edge:var(--kitty-soft-line);--an-surface:var(--kitty-dialog);box-shadow:var(--kitty-glow)}
+html[data-site-theme="hello-kitty-pink"] #playerShell.is-fullscreen,html[data-site-theme="hello-kitty-pink"] #playerShell.is-fullscreen .screen{background:#000!important}
+html[data-site-theme="hello-kitty-pink"][data-glass-quality="light"]{--kitty-glow:0 0 6px rgb(var(--kitty-rgb) / .12)}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce){html[data-site-theme="hello-kitty-pink"]{--kitty-glow:0 0 6px rgb(var(--kitty-rgb) / .12)}}
+@media(min-width:700px){html[data-site-theme="hello-kitty-pink"] body:is(.cinema-page,.social-page){background-position:center,right top,center!important;background-size:cover,auto 100vh,auto!important}}

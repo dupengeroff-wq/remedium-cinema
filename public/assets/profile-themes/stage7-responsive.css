@@ -8,30 +8,30 @@
  --rc-vleft:var(--rc-visible-left,0px);--rc-vright:var(--rc-visible-right,0px);
 }
 @supports(height:100dvh){:root{--rc-vh:var(--rc-visible-height,100dvh)}}
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) :is(.wrap,.social-main,.social-top){
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) :is(.wrap,.social-main,.social-top){
  padding-left:max(var(--rc-gutter),var(--rc-safe-left));padding-right:max(var(--rc-gutter),var(--rc-safe-right));
 }
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .cinema-page .cinema-header{
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .cinema-page .cinema-header{
  height:calc(var(--rc-header-h) + var(--rc-safe-top));padding-top:var(--rc-safe-top)
 }
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .social-top{
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .social-top{
  min-height:calc(var(--rc-header-h) + var(--rc-safe-top));padding-top:max(8px,var(--rc-safe-top))
 }
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .social-main{padding-bottom:max(24px,var(--rc-safe-bottom))}
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .wrap{padding-bottom:max(24px,var(--rc-safe-bottom))}
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .social-main{padding-bottom:max(24px,var(--rc-safe-bottom))}
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .wrap{padding-bottom:max(24px,var(--rc-safe-bottom))}
 html .cinema-menu:not(.is-pinned){
  top:var(--rc-vtop);left:var(--rc-vleft);block-size:var(--rc-vh);
  max-height:var(--rc-vh);padding-top:max(14px,var(--rc-safe-top));
  padding-right:max(14px,var(--rc-safe-right));padding-bottom:max(14px,var(--rc-safe-bottom));padding-left:max(14px,var(--rc-safe-left))
 }
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .cinema-menu:not(.is-pinned){
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .cinema-menu:not(.is-pinned){
  padding:max(14px,var(--rc-safe-top)) max(14px,var(--rc-safe-right)) max(14px,var(--rc-safe-bottom)) max(14px,var(--rc-safe-left))
 }
 html[data-viewport-short] .cinema-menu .cinema-menu-scroll nav{flex:none;overflow:visible}
 html[data-viewport-short] .cinema-menu-scroll .cinema-menu-head{position:sticky;top:0;z-index:1;background:var(--zero-field,#0c0c0c)}
 /* Native top-layer dialogs remain native. Insets and height are measured from
    the visible viewport, not the keyboard-obscured layout viewport. */
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) :is(.cinema-tool,.social-dialog,.site-question,#finishMovieDialog,.auth-about){
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) :is(.cinema-tool,.social-dialog,.site-question,#finishMovieDialog,.auth-about){
  position:fixed;inset:calc(var(--rc-vtop) + var(--rc-safe-top)) calc(var(--rc-vright) + var(--rc-safe-right)) calc(var(--rc-vbottom) + var(--rc-safe-bottom)) calc(var(--rc-vleft) + var(--rc-safe-left));
  margin:auto;max-width:max(0px,calc(100% - 24px - var(--rc-safe-left) - var(--rc-safe-right) - var(--rc-vleft) - var(--rc-vright)));
  max-height:max(0px,calc(var(--rc-vh) - 24px - var(--rc-safe-top) - var(--rc-safe-bottom)));
@@ -75,27 +75,27 @@ html .direct-compose .direct-send,html #cinemaChat #send{flex:0 0 44px;min-width
 html .chatinput input{flex:1 1 0;min-width:0}
 html .chat-status{min-width:0;flex-wrap:wrap;justify-content:flex-end}
 html :is(.direct-stream,.messages){scroll-padding-bottom:12px}
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .dialogs-layout.open .direct-room{
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .dialogs-layout.open .direct-room{
  height:clamp(160px,calc(var(--rc-vh) - 110px - var(--rc-safe-top) - var(--rc-safe-bottom)),610px);
 }
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .direct-compose{padding-bottom:var(--rc-safe-bottom)}
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .direct-compose{padding-bottom:var(--rc-safe-bottom)}
 /* 700px single consistent breakpoint; very short viewports do not retain
    a tall minimum. The page remains scrollable if even 160px cannot fit. */
-@media(min-width:700px){html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .dialogs-layout{display:grid}}
+@media(min-width:700px){html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .dialogs-layout{display:grid}}
 html[data-viewport-short] .dialogs-layout{min-height:0}
 html[data-viewport-short] .direct-room{overflow-y:auto}
 html[data-viewport-short] .direct-stream{min-height:32px}
 html[data-viewport-short] .direct-compose textarea.field{max-height:72px}
-html[data-viewport-short]:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .cinema-page #cinemaChat:not([hidden]){
+html[data-viewport-short]:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .cinema-page #cinemaChat:not([hidden]){
  height:clamp(200px,calc(var(--rc-vh) - 52px - var(--rc-safe-top) - var(--rc-safe-bottom)),290px)
 }
 @media(min-width:900px) and (max-width:1199px) and (min-height:501px){
- html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .cinema-page .stage{grid-template-columns:minmax(0,1fr) minmax(265px,.57fr)}
- html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) #playerShell{grid-column:1;grid-row:1}
- html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .cinema-page #cinemaChat:not([hidden]){grid-column:2;grid-row:1/span 4;height:clamp(290px,46dvh,480px)}
- html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) #movieSetup{grid-column:1;grid-row:2}
- html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .cosmos-features{grid-column:1;grid-row:3}
- html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .meta{grid-column:1;grid-row:4}
+ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .cinema-page .stage{grid-template-columns:minmax(0,1fr) minmax(265px,.57fr)}
+ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) #playerShell{grid-column:1;grid-row:1}
+ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .cinema-page #cinemaChat:not([hidden]){grid-column:2;grid-row:1/span 4;height:clamp(290px,46dvh,480px)}
+ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) #movieSetup{grid-column:1;grid-row:2}
+ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .cosmos-features{grid-column:1;grid-row:3}
+ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .meta{grid-column:1;grid-row:4}
 }
 /* Focus rings and touch geometry do not replace theme colors. */
 html :is(button,a[href],input,textarea,select,summary):focus-visible{outline:2px solid var(--rc-focus,#f5f5f5);outline-offset:2px}
@@ -114,7 +114,7 @@ html :is(input.field,textarea.field,select.field,.auth-input input){font-size:16
  html .direct-meta .btn{min-height:44px;min-width:44px}
 }
 @media(max-width:350px){
- html:is(:not([data-site-theme]),[data-site-theme="zero-two"]) .profile-view .profile-shared .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"]) .profile-view .profile-shared .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  html .direct-head{flex-wrap:wrap;gap:6px}
  html .direct-head .grow{flex:1 1 120px}
  html .profile-actions .btn,html .movie-invite-friend .btn{white-space:normal}
