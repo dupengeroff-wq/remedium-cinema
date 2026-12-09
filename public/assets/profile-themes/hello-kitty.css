@@ -132,3 +132,10 @@ html[data-site-theme="hello-kitty-pink"] .stage5-wallpaper i{display:none}
 html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-heading-ribbon{flex:1 1 0;min-width:0}
 html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-heading-ribbon .social-icon{flex:none}
 html[data-site-theme="hello-kitty-pink"] #socialMain :is(.directory,.dialogs-layout){--dir-line:rgb(var(--kitty-rgb) / .32)}
+
+/* Same visibility rules as Zero Two on mobile: the dialog retains its
+   dimensions, and only the decorative wallpaper remains behind its glass. */
+@media(max-width:699px){
+ html[data-site-theme="hello-kitty-pink"]:has(:is(.cinema-tool,.social-dialog,#finishMovieDialog,.site-question)[open]) #cinemaContent{visibility:hidden}
+ html[data-site-theme="hello-kitty-pink"]:has(#watchlist[open]) #cinemaContent .cinema-header .brand{visibility:visible}
+}
