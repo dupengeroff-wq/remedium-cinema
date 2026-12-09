@@ -518,8 +518,11 @@ function updateHost() {
   $('roomInviteActions').hidden = !isHost;
   $('movieSetup').hidden = !isHost;
   $('invite').disabled = !canControl || inviting;
-  $('load').disabled = !canControl;
-  $('url').disabled = !canControl;
+  movieSourceToggle.disabled = !canControl;
+  if (!isHost) { cancelMovieSourceAttempt(); closeMovieSource(false); }
+  $('load').disabled = !canControl || !!sourceAttempt;
+  $('url').disabled = !canControl || !!sourceAttempt;
+  queueMicrotask(() => {syncMovieSourceButton(); refreshMovieSourceConfirmation();});
   const shareLabel = isHost ? 'Пригласить друга на фильм' : 'Поделиться видео с другом';
   $('shareMovie').hidden = !inRoom || !media;
   $('finishMovie').hidden = !canFinishMovie();
@@ -543,12 +546,149 @@ function updateHost() {
   updateVkRecovery();
 }
 
-$('load').onclick = async () => {
-  const url = $('url').value.trim();
-  if (!url) return toast('Вставь ссылку на видео');
-  const response=await request('media',{url});
-  if (!response.ok) toast(response.error || 'Не удалось загрузить видео');
+// Presentation of the existing source input; the room's media command is unchanged.
+const movieSourceToggle = $('movieSourceToggle');
+const movieSourcePanel = $('movieSourcePanel');
+const movieSourceStatus = $('movieSourceStatus');
+let sourceAttempt = null, sourcePositionFrame = 0;
+function setMovieSourceStatus(text = '') {
+  movieSourceStatus.textContent = text;
+  movieSourceStatus.hidden = !text;
+  if (!movieSourcePanel.hidden) scheduleMovieSourcePosition();
+}
+function syncMovieSourceButton() {
+  const height = $('invite').getBoundingClientRect().height;
+  if (height > 0) $('roomInviteActions').style.setProperty('--movie-source-size', height + 'px');
+}
+// The absolute panel and the player share the page's positioned container.
+ // Scrolling moves both together, including WebKit's asynchronous scroll frames.
+function positionMovieSource() {
+  sourcePositionFrame = 0;
+  if (movieSourcePanel.hidden) return;
+  const viewport = window.visualViewport;
+  const vx = viewport?.offsetLeft || 0, vy = viewport?.offsetTop || 0;
+  const vw = viewport?.width || document.documentElement.clientWidth;
+  const vh = viewport?.height || window.innerHeight;
+  const player = $('playerShell').getBoundingClientRect();
+  const parent = movieSourcePanel.offsetParent;
+  if (!parent || !player.width || !player.height) return;
+  const origin = parent.getBoundingClientRect();
+  const width = Math.max(1, Math.min(280, player.width - 24, vw - 16));
+  // Preserve all child sizes. A short player/keyboard may require internal
+  // scrolling, but never touches the player or the surrounding page layout.
+  const maxHeight = Math.max(1, Math.min(player.height - 8, vh - 16));
+  movieSourcePanel.style.width = width + 'px';
+  movieSourcePanel.style.maxHeight = maxHeight + 'px';
+  const panel = movieSourcePanel.getBoundingClientRect();
+  const centeredLeft = player.left + (player.width - panel.width) / 2;
+  const centeredTop = player.top + (player.height - panel.height) / 2;
+  // Only adapt when the centered panel cannot fit in the visible viewport.
+  // Normal geometry is exact and resumes automatically after viewport recovery.
+  const left = Math.max(vx + 8, Math.min(centeredLeft, vx + vw - 8 - panel.width));
+  const top = Math.max(vy + 8, Math.min(centeredTop, vy + vh - 8 - panel.height));
+  movieSourcePanel.style.left = (left - origin.left - parent.clientLeft + parent.scrollLeft) + 'px';
+  movieSourcePanel.style.top = (top - origin.top - parent.clientTop + parent.scrollTop) + 'px';
+}
+function scheduleMovieSourcePosition() {
+  if (!movieSourcePanel.hidden && !sourcePositionFrame)
+    sourcePositionFrame = requestAnimationFrame(positionMovieSource);
+}
+function closeMovieSource(restoreFocus = false) {
+  if (movieSourcePanel.hidden) return;
+  const hadFocus = movieSourcePanel.contains(document.activeElement);
+  movieSourcePanel.hidden = true;
+  movieSourceToggle.setAttribute('aria-expanded', 'false');
+  if (sourcePositionFrame) cancelAnimationFrame(sourcePositionFrame);
+  sourcePositionFrame = 0;
+  if (restoreFocus && hadFocus && !movieSourceToggle.disabled)
+    movieSourceToggle.focus({preventScroll:true});
+}
+movieSourceToggle.onclick = () => {
+  if (!movieSourcePanel.hidden) return closeMovieSource(true);
+  if (!inRoom || !isHost) return;
+  movieSourcePanel.hidden = false;
+  movieSourceToggle.setAttribute('aria-expanded', 'true');
+  positionMovieSource(); // no autofocus, scroll lock, or document reflow
 };
+$('movieSourceClose').onclick = () => closeMovieSource(true);
+document.addEventListener('pointerdown', event => {
+  if (!movieSourcePanel.hidden && !movieSourcePanel.contains(event.target) &&
+      !movieSourceToggle.contains(event.target)) closeMovieSource(false);
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !movieSourcePanel.hidden) {
+    event.preventDefault(); event.stopPropagation(); closeMovieSource(true);
+  }
+}, true);
+window.addEventListener('resize', () => {syncMovieSourceButton(); scheduleMovieSourcePosition();}, {passive:true});
+window.addEventListener('scroll', scheduleMovieSourcePosition, {capture:true, passive:true});
+window.visualViewport?.addEventListener('resize', scheduleMovieSourcePosition, {passive:true});
+window.visualViewport?.addEventListener('scroll', scheduleMovieSourcePosition, {passive:true});
+$('url').addEventListener('focus', scheduleMovieSourcePosition);
+$('url').addEventListener('blur', scheduleMovieSourcePosition);
+if (window.ResizeObserver) new ResizeObserver(() => {
+  syncMovieSourceButton(); scheduleMovieSourcePosition();
+}).observe($('invite'));
+if (window.ResizeObserver) {
+  const sourceGeometryObserver = new ResizeObserver(scheduleMovieSourcePosition);
+  sourceGeometryObserver.observe($('playerShell'));
+  sourceGeometryObserver.observe(movieSourcePanel);
+}
+function cancelMovieSourceAttempt() {
+  if (sourceAttempt) clearTimeout(sourceAttempt.timer);
+  sourceAttempt = null;
+}
+function finishMovieSourceAttempt(attempt, error = '') {
+  if (sourceAttempt !== attempt) return;
+  cancelMovieSourceAttempt();
+  setMovieSourceStatus(error);
+  updateHost();
+  if (!error && $('url').value.trim() === attempt.url) closeMovieSource(true);
+}
+function refreshMovieSourceConfirmation() {
+  const attempt = sourceAttempt;
+  if (!attempt?.accepted || room !== attempt.room || !isHost) return;
+  if (mediaId === attempt.previousMediaId || !mediaId) return;
+  if (attempt.mediaId && attempt.mediaId !== mediaId)
+    return finishMovieSourceAttempt(attempt, 'Фильм уже сменился. Проверь ссылку.');
+  attempt.mediaId = mediaId;
+  if (mediaReady) return finishMovieSourceAttempt(attempt);
+  const error = $('playerStatus').textContent;
+  if (error && error !== 'Загружаем видео…')
+    return finishMovieSourceAttempt(attempt, error);
+  const nativeHint = $('nativePlaybackHint');
+  if (!nativeHint.classList.contains('hidden') && nativeHint.textContent)
+    return finishMovieSourceAttempt(attempt, nativeHint.textContent);
+}
+const movieSourcePlaybackObserver = new MutationObserver(refreshMovieSourceConfirmation);
+for (const id of ['playerStatus','nativePlaybackHint']) {
+  movieSourcePlaybackObserver.observe($(id), {childList:true, characterData:true, subtree:true, attributes:true, attributeFilter:['class']});
+}
+$('load').onclick = async () => {
+  if (!inRoom || !isHost || sourceAttempt) return;
+  const url = $('url').value.trim();
+  if (!url) return setMovieSourceStatus('Вставь ссылку на видео');
+  const attempt = {url, room, previousMediaId:mediaId, accepted:false, mediaId:null};
+  sourceAttempt = attempt;
+  setMovieSourceStatus('Проверяем ссылку…');
+  updateHost();
+  try {
+    const response = await request('media', {url});
+    if (sourceAttempt !== attempt) return;
+    if (!response.ok) return finishMovieSourceAttempt(attempt, response.error || 'Не удалось загрузить видео');
+    attempt.accepted = true;
+    setMovieSourceStatus('Источник принят. Открываем видео…');
+    attempt.timer = setTimeout(() => {
+      finishMovieSourceAttempt(attempt, 'Не удалось подтвердить готовность видео. Проверь ссылку или открой ролик в плеере.');
+    }, 24000);
+    refreshMovieSourceConfirmation();
+  } catch {
+    finishMovieSourceAttempt(attempt, 'Не удалось загрузить видео. Попробуй ещё раз.');
+  }
+};
+$('url').addEventListener('input', () => {
+  if (!sourceAttempt) setMovieSourceStatus();
+});
 
 function showMedia(m, recovery = null){
   hidePauseNotice();
@@ -1120,6 +1260,9 @@ socket.on('reaction-update', update => {
 });
 
 function resetRoomView() {
+  cancelMovieSourceAttempt();
+  closeMovieSource(false);
+  setMovieSourceStatus();
   media = null;
   mediaId = null;
   syncVersion = -1;
@@ -1149,7 +1292,7 @@ function applyRoomState(state, joinedNow = false) {
     mediaId = state.mediaId;
     syncVersion = -1;
     showMedia(media);
-    $('url').value = media?.url || '';
+    if (movieSourcePanel.hidden && !sourceAttempt) $('url').value = media?.url || '';
   }
   updateHost();
   if (Array.isArray(state.messages) && JSON.stringify(messages)!==JSON.stringify(state.messages)) {
