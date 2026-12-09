@@ -1,5 +1,5 @@
 /* Stage5: approved v0.4.1 tokens. Only Default/Zero Two; no legacy palette changes. */
-html:not([data-site-theme]), html[data-site-theme="zero-two"], html[data-site-theme="hello-kitty-pink"] {
+html:not([data-site-theme]), html[data-site-theme="zero-two"], html[data-site-theme="hello-kitty-pink"], html[data-site-theme="coraline"] {
   font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --rc-bg: #020203;
   --rc-surface: #141414;

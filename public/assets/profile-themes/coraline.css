@@ -1,0 +1,145 @@
+/* Coraline: isolated visual material, shared approved geometry.
+   The page's authenticated appearance contract owns the root selector.
+   Personal avatars, posters and achievement images remain unchanged. */
+html[data-site-theme="coraline"]{
+ --coraline-rgb:112 221 235;
+ --coraline-base:#091421;
+ --coraline-ink:#eaf4f8;
+ --coraline-muted:#a8bec9;
+ --coraline-light:#82e4f0;
+ --coraline-edge:rgb(var(--coraline-rgb) / .64);
+ --coraline-quiet:rgb(var(--coraline-rgb) / .40);
+ --coraline-panel:linear-gradient(150deg,rgb(19 46 59 / .57),rgb(9 20 33 / .73) 62%,rgb(16 37 50 / .62));
+ --coraline-control:linear-gradient(156deg,rgb(19 46 59 / .48),rgb(9 20 33 / .56) 65%,rgb(16 37 50 / .40));
+ --coraline-dialog:linear-gradient(152deg,rgb(19 46 59 / .79),rgb(9 20 33 / .88) 65%,rgb(16 37 50 / .72));
+ --coraline-active:linear-gradient(155deg,rgb(46 116 132 / .53),rgb(12 33 46 / .78));
+ --coraline-glow:0 0 11px rgb(var(--coraline-rgb) / .16),inset 0 1px rgb(var(--coraline-rgb) / .12);
+ --coraline-blur:var(--rc-blur-panel);
+ --coraline-drawer:var(--rc-blur-drawer);
+ --coraline-modal:var(--rc-blur-backdrop);
+ --coraline-wallpaper:url('./coraline-background.webp');
+ --rc-bg:var(--coraline-base);--rc-surface:#132e3b;--rc-raised:#193b49;--rc-subtle:#102532;
+ --rc-border:var(--coraline-quiet);--rc-border-interactive:var(--coraline-edge);
+ --rc-ink:var(--coraline-ink);--rc-muted:var(--coraline-muted);--rc-accent:rgb(var(--coraline-rgb));
+ --rc-primary:#286270;--rc-on-primary:var(--coraline-ink);--rc-focus:var(--coraline-light);
+ --rc-card:var(--coraline-panel);
+ --theme-base:var(--coraline-base);--theme-field:#132e3b;--theme-line:var(--rc-accent);
+ --theme-ink:var(--rc-ink);--theme-muted:var(--rc-muted);--theme-border:var(--coraline-quiet);
+ --theme-panel:var(--coraline-dialog);--theme-button:var(--coraline-control);
+ --theme-active:var(--coraline-active);--theme-active-text:var(--rc-ink);--theme-glow:var(--coraline-glow);
+ --profile-accent-rgb:var(--coraline-rgb);--profile-accent-light-rgb:130 228 240;
+ --bg:var(--coraline-base);--text:var(--rc-ink);--muted:var(--rc-muted);
+ --border:var(--coraline-quiet);--accent:var(--rc-accent);--pink:var(--rc-accent);--cyan:var(--coraline-light);
+ --surface:var(--rc-surface);--surface2:var(--rc-raised);
+ background:var(--coraline-base);color-scheme:dark;accent-color:var(--rc-accent);
+}
+html[data-site-theme="coraline"] body{
+ --glass-line:var(--coraline-quiet);--glass-muted:var(--rc-muted);--glass-surface:var(--coraline-panel);
+ color:var(--rc-ink);background:var(--coraline-base)!important;isolation:isolate;
+}
+html[data-site-theme="coraline"] body.profile-page::before,
+html[data-site-theme="coraline"] body.profile-page::after{content:none}
+html[data-site-theme="coraline"] :is(#cosmos,.nebula,.zero-atmosphere){display:none}
+html[data-site-theme="coraline"] .stage5-wallpaper{
+ display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+ background:linear-gradient(rgb(9 20 33 / .12),rgb(9 20 33 / .24)),var(--coraline-wallpaper) center/cover no-repeat,var(--coraline-base);
+}
+html[data-site-theme="coraline"] .stage5-wallpaper i{display:none}
+@media(max-width:699px){
+ html[data-site-theme="coraline"]{--coraline-wallpaper:url('./coraline-background-mobile.webp')}
+}
+@media(min-width:700px){
+ html[data-site-theme="coraline"] .stage5-wallpaper{
+  background:linear-gradient(90deg,#091421 3%,rgb(9 20 33 / .84) 30%,rgb(9 20 33 / .13) 100%),var(--coraline-wallpaper) right center/auto 100% no-repeat,var(--coraline-base);
+ }
+}
+html[data-site-theme="coraline"] :is(.cinema-page .cinema-header,.social-top){background:linear-gradient(rgb(9 20 33 / .35),transparent)}
+/* Match the same existing Default panel border widths, without changing box geometry. */
+html[data-site-theme="coraline"] :is(.social-panel,.profile-view .profile-card,.player-shell:not(.is-fullscreen),.cinema-page #cinemaChat:not([hidden]),.movieform,.twin-stars){
+ background:var(--coraline-panel)!important;border:1px solid var(--coraline-edge)!important;box-shadow:var(--coraline-glow)!important;
+ -webkit-backdrop-filter:blur(var(--coraline-blur))!important;backdrop-filter:blur(var(--coraline-blur))!important;
+}
+html[data-site-theme="coraline"] :is(.stat,.person-row,.history-row,.feature-entry,#watchlist .watch-item,.direct-bubble,.roulette-stage,.roulette-card){
+ background:var(--coraline-control)!important;border-color:var(--coraline-quiet)!important;box-shadow:var(--coraline-glow)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-site-theme="coraline"] :is(.field,.btn:not(.primary),.iconbtn,.my-badge,.chip,.cinema-menu-toggle,.cinema-tool-close,.auth-input){
+ background:var(--coraline-control)!important;color:var(--rc-ink)!important;border-color:var(--coraline-quiet)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset 0 1px rgb(var(--coraline-rgb) / .12)!important;
+}
+html[data-site-theme="coraline"] :is(.btn.primary,#load,.auth-submit){
+ background:var(--coraline-active)!important;color:var(--rc-ink)!important;border:1px solid var(--coraline-edge)!important;box-shadow:var(--coraline-glow)!important;
+}
+html[data-site-theme="coraline"] :is(.profile-tools .profile-edit,.profile-edit,.profile-shared-history){
+ background:none!important;border-color:transparent!important;box-shadow:none!important;
+}
+html[data-site-theme="coraline"] .profile-view .profile-actions .btn{
+ background:var(--coraline-control)!important;color:var(--rc-ink)!important;border:1px solid var(--coraline-quiet)!important;box-shadow:var(--coraline-glow)!important;
+}
+html[data-site-theme="coraline"] :is(.cinema-tool:not(#watchlist),.social-dialog,.picker,.site-question,#finishMovieDialog,.auth-about,#entry .modal,.ac-detail){
+ background:var(--coraline-dialog)!important;border:1px solid var(--coraline-edge)!important;box-shadow:var(--coraline-glow),0 16px 40px #0008!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--rc-ink);
+}
+html[data-site-theme="coraline"] :is(.cinema-tool:not(#watchlist),.social-dialog,.site-question,#finishMovieDialog,.auth-about)::backdrop,
+html[data-site-theme="coraline"] :is(.overlay,.picker-overlay){
+ background:#0008!important;-webkit-backdrop-filter:blur(var(--coraline-modal))!important;backdrop-filter:blur(var(--coraline-modal))!important;
+}
+html[data-site-theme="coraline"] .cinema-menu{
+ background:var(--coraline-dialog);border-color:var(--coraline-quiet);-webkit-backdrop-filter:blur(var(--coraline-drawer));backdrop-filter:blur(var(--coraline-drawer));
+}
+html[data-site-theme="coraline"] :is(.cinema-nav-row[aria-current="page"],.dialog-row[aria-current="page"],.choice.active,.direct-bubble.mine){
+ background:var(--coraline-active)!important;
+}
+html[data-site-theme="coraline"] .cinema-page #cinemaChat :is(.chathead,.chatinput),
+html[data-site-theme="coraline"] :is(.dialogs-layout .social-panel,.dialogs-layout .direct-room,.direct-head,.direct-compose){
+ background:transparent!important;border-color:var(--coraline-quiet)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;
+}
+html[data-site-theme="coraline"] #cinemaChat .chatinput .field,
+html[data-site-theme="coraline"] #cinemaChat .bubble{
+ background:var(--coraline-control)!important;border-color:var(--coraline-quiet)!important;
+}
+html[data-site-theme="coraline"] #cinemaChat .msg.mine .bubble{background:var(--coraline-active)!important}
+html[data-site-theme="coraline"] :is(.profile-hero .social-avatar,.history-poster,.direct-invite,.rating-summary,.auth-menu,.toast,.cinema-tool-head,.settings-section,.privacy-row,.chathead,.direct-head){
+ border-color:var(--coraline-quiet);
+}
+html[data-site-theme="coraline"] :is(.profile-hero .social-avatar,.history-poster){box-shadow:var(--coraline-glow)}
+html[data-site-theme="coraline"] :is(.muted,.direct-meta,.social-note,.watch-note,.feature-note,.account-field,.stat span,.profile-theme-description){color:var(--rc-muted)}
+html[data-site-theme="coraline"] :is(.accent,.star-point,.profile-more-stats summary){color:var(--rc-accent)}
+html[data-site-theme="coraline"] :is(.unread,.cinema-nav-count:not(:empty)){background:var(--rc-accent);color:var(--coraline-base)}
+html[data-site-theme="coraline"] :is(.btn,.field,.iconbtn):focus-visible{outline:2px solid var(--rc-focus);outline-offset:2px}
+html[data-site-theme="coraline"] :is(.field,.auth-input input)::placeholder{color:var(--rc-muted)}
+html[data-site-theme="coraline"] select option{background:var(--rc-surface);color:var(--rc-ink)}
+/* The existing avatar frame is already positioned by approved-layout.css.
+   These strictly out-of-flow graphics do not replace avatar content. */
+html[data-site-theme="coraline"] .profile-view .profile-avatar-frame::after{
+ content:"";position:absolute;inset:auto -3px -3px auto;width:25px;height:25px;
+ background:url('./coraline-button.svg') center/contain no-repeat;pointer-events:none;
+}
+html[data-site-theme="coraline"] .profile-view .profile-card-bow{
+ display:block;position:absolute;inset:-9px auto auto 12px;width:68px;height:15px;
+ background:url('./coraline-thread.svg') center/contain no-repeat;pointer-events:none;
+}
+html[data-site-theme="coraline"] .profile-card-bow>*{visibility:hidden}
+html[data-site-theme="coraline"] .achievement-notice[data-notice-theme="coraline"]:not(.an-invitation){
+ --an-accent:var(--rc-accent);--an-edge:var(--coraline-edge);--an-surface:var(--coraline-dialog);
+ --an-control:var(--coraline-control);--an-active:var(--coraline-active);
+}
+html[data-site-theme="coraline"] #playerShell.is-fullscreen,
+html[data-site-theme="coraline"] #playerShell.is-fullscreen .screen{background:#000!important}
+/* The choice specimen is scoped to its own card even in a different active theme. */
+.profile-theme-card[data-theme="coraline"]{
+ --profile-accent-rgb:112 221 235;--profile-accent-light-rgb:130 228 240;
+}
+.profile-theme-card[data-theme="coraline"] .profile-theme-sample{
+ background:url('./coraline-preview.webp') 24% center/cover no-repeat,#091421;
+}
+html[data-site-theme="coraline"][data-glass-quality="light"]{
+ --coraline-glow:0 0 5px rgb(var(--coraline-rgb) / .10);
+ --coraline-blur:0px;--coraline-drawer:0px;--coraline-modal:4px;
+}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce){
+ html[data-site-theme="coraline"]{--coraline-glow:0 0 5px rgb(var(--coraline-rgb) / .10);--coraline-blur:0px;--coraline-drawer:0px;--coraline-modal:4px}
+}
+@media(prefers-reduced-transparency:reduce){
+ html[data-site-theme="coraline"]{--coraline-panel:#132e3b;--coraline-control:#102532;--coraline-dialog:#091421}
+}

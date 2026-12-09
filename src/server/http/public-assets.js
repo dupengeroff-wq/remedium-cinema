@@ -22,7 +22,7 @@ const publicFiles = Object.freeze({
 
 const appearanceText = Object.freeze([
   'achievement-notice.css','achievement-notice.js','directory.css','appearance.js','stage7-viewport.js','site.css','approved-tokens.css','approved-layout.css',
-  'default.css','zero-two.css','appearance-gate.css','stage6-motion.css','stage7-responsive.css','stage8-ratings.css'
+  'default.css','zero-two.css','coraline.css','appearance-gate.css','stage6-motion.css','stage7-responsive.css','stage8-ratings.css'
 ]);
 const catalogBody='const LOCAL_POSTERS = Object.freeze('+JSON.stringify(catalogPosters)+');';
 const themeBody='window.CinemaThemeContract = '+JSON.stringify(browserThemeContract)+';';

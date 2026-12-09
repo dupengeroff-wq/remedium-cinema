@@ -234,7 +234,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   await request('/api/profile/theme',{method:'PATCH',token:b.token,body:{theme:'other'},expect:400});
   await request('/api/profile/theme',{method:'PATCH',token:b.token,body:{theme:'hello-kitty-pink'},from:'https://unrelated.example',expect:403});
   await request('/api/profiles/'+a.id+'/theme',{method:'PATCH',token:b.token,body:{theme:'hello-kitty-pink'},expect:404});
-  for(const theme of ['cosmos','sakura','clouds','lavender','cyberpunk','icy-night','nefertiti','sakura-night','none']){
+  for(const theme of ['cosmos','sakura','clouds','lavender','cyberpunk','icy-night','nefertiti','sakura-night','coraline','none']){
     assert.deepEqual((await request('/api/profile/theme',{method:'PATCH',token:b.token,body:{theme}})).json,{theme:displayTheme(theme),themeKey:theme});
     assert.equal((await request('/api/profiles/'+b.id,{token:a.token})).json.theme,displayTheme(theme));
   }

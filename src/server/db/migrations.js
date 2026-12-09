@@ -18,7 +18,8 @@ export const migrationFiles = Object.freeze([
   '016_return_welcome.sql',
   '017_public_ids_owner.sql',
   '018_achievements.sql',
-  '019_achievement_notifications.sql'
+  '019_achievement_notifications.sql',
+  '020_coraline_theme.sql'
 ]);
 // HTTP startup/readiness must never apply DDL implicitly.
 export async function assertSchemaReady(getPool) {

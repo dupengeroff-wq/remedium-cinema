@@ -245,7 +245,7 @@
     const selected=CinemaAppearance.normalize(theme);
     document.body.dataset.profileTheme=selected;
     CinemaNav.setProfileTheme(selected);
-    document.body.classList.toggle('profile-themed',selected!=='none' && selected!=='zero-two');
+    document.body.classList.toggle('profile-themed',selected!=='none' && selected!=='zero-two' && selected!=='coraline');
     document.body.classList.toggle('profile-kitty',selected==='hello-kitty-pink');
   }
 
