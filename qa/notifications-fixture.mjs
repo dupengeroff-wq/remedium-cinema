@@ -7,6 +7,8 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {generateVAPIDKeys} from 'web-push';
 import {notificationFixture} from '../test/notification-fixture.js';
 
 const fixture=await notificationFixture();
@@ -22,10 +24,30 @@ try{
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=128x72:rate=15',
     '-t','32','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',videoFile]);
   const video=await readFile(videoFile);
+  const pwa=process.argv.includes('--pwa');
+  const appKeys=pwa?generateVAPIDKeys():null;
+  const appOptions=appKeys?{preload:fileURLToPath(new URL('../test/push-transport-fixture.js',import.meta.url)),env:{
+    REMEDIUM_TEST_PUSH_LOG:join(directory,'push-log'),
+    REMEDIUM_VAPID_PUBLIC:appKeys.publicKey,REMEDIUM_VAPID_PRIVATE:appKeys.privateKey,
+    REMEDIUM_VAPID_SUBJECT:'https://fixture.invalid/'
+  }}:{};
+  const worker=pwa?await readFile(new URL('../public/remedium-sw.js',import.meta.url),'utf8'):'';
   async function browserSite(cwd){
-    let target;
+    let target, update=false, offline=false;
     const connections=new Set();
     const proxy=createServer(tls,(req,res)=>{
+      if(pwa&&!cwd&&req.method==='POST'&&['/qa-offline','/qa-online'].includes(req.url)){
+        offline=req.url==='/qa-offline';res.writeHead(204).end();return;
+      }
+      if(offline){res.destroy();return;}
+      if(pwa&&!cwd&&req.url==='/qa-sw-update'&&req.method==='POST'){
+        update=true;res.writeHead(204).end();return;
+      }
+      if(pwa&&!cwd&&update&&req.url==='/remedium-sw.js'){
+        res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-cache','Service-Worker-Allowed':'/'})
+          .end(worker.replace("prefix+'v1'","prefix+'v2'"));
+        return;
+      }
       if(req.url==='/qa-video.mp4'){
         const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
         const start=range?Number(range[1]):0;
@@ -63,7 +85,7 @@ try{
     await once(proxy,'listening');
     proxies.push(()=>{for(const socket of connections)socket.destroy();proxy.close();});
     const origin='https://127.0.0.1:'+proxy.address().port;
-    target=(await fixture.start(cwd,origin)).origin;
+    target=(await fixture.start(cwd,origin,cwd?undefined:appOptions)).origin;
     return origin;
   }
   const dialog=randomUUID();

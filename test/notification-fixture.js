@@ -51,16 +51,18 @@ export async function notificationFixture({preMigration}={}) {
     return {id,cookie:'__Host-rc-session='+raw};
   }
 
-  async function start(cwd=root,appOrigin) {
+  async function start(cwd=root,appOrigin,{preload,env={}}={}) {
     const listener=net.createServer().listen(0,'127.0.0.1');
     await once(listener,'listening');
     const {port}=listener.address();
     await new Promise(resolve=>listener.close(resolve));
     const origin='http://127.0.0.1:'+port;
-    const child=spawn(process.execPath,['server.js'],{cwd,env:{...process.env,NODE_ENV:'test',
+    const args=preload?['--import',preload,'server.js']:['server.js'];
+    const child=spawn(process.execPath,args,{cwd,env:{...process.env,NODE_ENV:'test',
       DATABASE_URL:database,REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:appOrigin||origin,
       CINEMA_DATA_DIR:'',CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:'',SUPABASE_URL:'',SUPABASE_SECRET_KEY:'',
-      UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:''},stdio:['ignore','pipe','pipe']});
+      UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
+      REMEDIUM_VAPID_PUBLIC:'',REMEDIUM_VAPID_PRIVATE:'',REMEDIUM_VAPID_SUBJECT:'',...env},stdio:['ignore','pipe','pipe']});
     let logs='';
     for(const stream of [child.stdout,child.stderr])stream.on('data',data=>{logs=(logs+data).slice(-6000);});
     const app={origin,async stop(){

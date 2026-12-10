@@ -7,6 +7,8 @@ import {createPublicTextStore} from './public-text.js';
 const publicFiles = Object.freeze({
   "achievements.js": "js/social/achievements.js",
   "achievements.css": "css/pages/achievements.css",
+  "pwa.js": "js/core/pwa.js",
+  "pwa.css": "css/pages/pwa.css",
   "account.js": "js/core/account.js",
   "notifications.js": "js/core/notifications.js",
   "notifications.css": "css/pages/notifications.css",
@@ -48,6 +50,22 @@ app.get(['/', '/index.html'], (req, res) => {
   res.set('Cache-Control', 'no-cache');
   if(!compressed.send('index.html',req,res))res.sendFile(path.join(publicDir, 'index.html'));
 });
+app.get('/manifest.webmanifest',(_,res)=>{
+  res.type('application/manifest+json').set('Cache-Control','no-cache');
+  res.sendFile(path.join(publicDir,'manifest.webmanifest'));
+});
+app.get('/remedium-sw.js',(_,res)=>{
+  res.type('js').set({'Cache-Control':'no-cache','Service-Worker-Allowed':'/',
+    'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'"});
+  res.sendFile(path.join(publicDir,'remedium-sw.js'));
+});
+app.get('/offline-v1.html',(_,res)=>{
+  res.set('Cache-Control','public, max-age=31536000, immutable');
+  res.sendFile(path.join(publicDir,'offline-v1.html'));
+});
+app.use('/assets/pwa',express.static(path.join(publicDir,'assets','pwa'),{
+  index:false,dotfiles:'deny',maxAge:'1y',immutable:true,redirect:false
+}));
 app.get('/catalog-posters.js',(req,res)=>{
   res.type('js').set('Cache-Control','no-cache');
   if(!compressed.send('catalog-posters.js',req,res))res.send(catalogBody);
@@ -56,7 +74,7 @@ app.get('/theme-contract.js',(req,res)=>{
   res.type('js').set('Cache-Control','no-cache');
   if(!compressed.send('theme-contract.js',req,res))res.send(themeBody);
 });
-for (const asset of ['achievements.js','achievements.css','reconnect.js','app.js','cinema-ui.js','player.css','watchlist.css','social.js','social.css','account.js','navigation.js','notifications.js','notifications.css',
+for (const asset of ['achievements.js','achievements.css','reconnect.js','app.js','cinema-ui.js','player.css','watchlist.css','social.js','social.css','pwa.js','pwa.css','account.js','navigation.js','notifications.js','notifications.css',
                      'cinema-moon.webp','profile-themes.css','profile-theme-kitty.webp','profile-theme-clouds.webp']) {
   app.get('/' + asset, (req, res) => {
     res.set('Cache-Control', 'no-cache');

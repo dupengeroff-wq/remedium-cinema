@@ -46,14 +46,14 @@ function sessionToken(req) {
 }
 export const publicUser = row => ({id:row.id,publicId:row.public_id==null?null:String(row.public_id).padStart(3,'0'),login:row.login,nickname:row.nickname,role:row.role,avatar:row.avatar_key?'/api/avatars/'+row.id:null,...themePreference(row.profile_theme),friendCode:row.friend_code});
 
-export async function authFor(req) {
+export async function authFor(req,{touch=true}={}) {
   const token = sessionToken(req);
   if (!token) return null;
   const {rows:[row]} = await query(`
     SELECT u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
     FROM auth_sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()`,[hashToken(token)]);
-  if (!row) return null;
+  if (!row || !touch) return row??null;
   if (!row.welcome_last_active_at || Date.now()-new Date(row.welcome_last_active_at).getTime()>=300000)
     await touchReturnActivity({query},[row.id]);
   sessionTouch.touch(row);
@@ -78,6 +78,9 @@ async function issueSession(req,res,user) {
   await transaction(async client=>{
     const {rowCount}=await client.query('SELECT 1 FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[user.id,user.password_hash]);
     ensure(rowCount,409,'Пароль изменился. Войди с актуальным паролем.');
+    const previous=sessionToken(req);
+    if(previous)await client.query(`UPDATE auth_sessions SET push_detached_at=statement_timestamp()
+      WHERE token_hash=$1 AND push_detached_at IS NULL`,[hashToken(previous)]);
     await touchReturnActivity(client,[user.id],true);
     await client.query('INSERT INTO auth_sessions(id,user_id,token_hash,user_agent,expires_at) VALUES ($1,$2,$3,$4,$5)',
       [crypto.randomUUID(),user.id,hashToken(token),text(req.headers['user-agent'],200),new Date(Date.now()+ttl)]);

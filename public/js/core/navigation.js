@@ -21,6 +21,7 @@
   ];
   const icons={
     trophy:'M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8m-6-2h4',
+    download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
     logout:'M10 4H5v16h5 M9 12h12 M16 7l5 5-5 5',
     home:'M3 10.5 12 3l9 7.5 M5 9.5V21h14V9.5 M10 21v-6h4v6',
     profile:'M15.2 8a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0ZM5 20v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V20',
@@ -157,6 +158,7 @@
       pageState.setAccount(user);
       paintPage();
       window.CinemaAchievementNotice?.setUser(user);
+    window.CinemaPwa?.setUser(user);
     window.CinemaNotifications?.setUser(user);
       if(changed)window.dispatchEvent(new CustomEvent('cinema-appearance',{detail:{userId:user.id,theme:normalize(user.theme),themeKey:ownThemeKey}}));
     } catch { /* Keep only the current authenticated account palette while disconnected. */ }
@@ -214,6 +216,7 @@
     paintPage();
     window.CinemaReturnWelcome?.setUser(user);
     window.CinemaAchievementNotice?.setUser(user);
+    window.CinemaPwa?.setUser(user);
     window.CinemaNotifications?.setUser(user);
     account.hidden=!user;
     const name=user?.nickname||'';
@@ -258,6 +261,15 @@
     list.append(item);
   }
 
+  if(window.CinemaPwa&&!CinemaPwa.standalone()){
+    const item=el('li');
+    const install=el('button',null,'cinema-nav-row');
+    install.type='button';
+    install.append(icon('download'),el('span','Установить приложение','cinema-nav-label'));
+    install.addEventListener('click',()=>{setOpen(false);CinemaPwa.install(toggle);});
+    item.append(install);list.append(item);
+    window.addEventListener('appinstalled',()=>{item.hidden=true;});
+  }
   const logoutGroup=el('div',null,'cinema-menu-logout');
   const logout=el('button',null,'cinema-nav-row');
   logout.type='button';

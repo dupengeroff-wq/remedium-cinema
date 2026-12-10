@@ -1230,6 +1230,8 @@
     }));
     const notifications=window.CinemaNotifications?.settingsSection();
     if(notifications)root.append(notifications);
+    const push=window.CinemaPwa?.settingsSection();
+    if(push)root.append(push);
     root.append(form('Изменить пароль',[
       el('h3','Пароль'),field('Текущий пароль','currentPassword',{type:'password',autocomplete:'current-password',required:true}).group,
       field('Новый пароль','password',{type:'password',autocomplete:'new-password',required:true}).group,

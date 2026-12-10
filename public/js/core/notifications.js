@@ -86,6 +86,7 @@
 
   function updateBadge(count) {
     unread=count;
+    window.CinemaPwa?.badge(count);
     badge.hidden=count===0;
     badge.textContent=count>99?'99+':String(count);
     bell.setAttribute('aria-label',count?'Уведомления, непрочитанных: '+count:'Уведомления');
@@ -349,7 +350,13 @@
     items=[];through='0';next=null;loaded=false;clockOffset=0;
     list.replaceChildren();setNotice('');updateBadge(0);
     settingsView?.reset();
-    if(id)wake(0);
+    if(id){
+      wake(0);
+      if(location.pathname==='/'&&location.search==='?notifications=1'){
+        history.replaceState(null,'','/'+location.hash);
+        queueMicrotask(()=>{if(account===id&&!document.querySelector('dialog[open]'))open();});
+      }
+    }
   }
 
   function watchSocket(nextSocket) {

@@ -1,0 +1,115 @@
+import {createHash} from 'node:crypto';
+import {authFor,requireUser} from '../auth/index.js';
+import {notificationCount} from '../notifications/store.js';
+import {ensure,limiter,uuid,wrap} from '../../http/helpers.js';
+import {query} from '../../db/pool.js';
+import {pushConfiguration,pushEndpoint,sendWebPush,subscriptionKeys} from './transport.js';
+import {claimDeliveries,finishDelivery,opening,prefs,prepareDelivery,pushCategories,savePrefs,subscribe,unsubscribe} from './store.js';
+
+const settingsLimit=limiter(16,60000,req=>req.user.id);
+const openingLimit=limiter(90,60000,req=>req.user.id);
+const labels={
+  message:'Новое сообщение',invite:'Приглашение в кинозал',friend_request:'Новая заявка в друзья',
+  friend_accepted:'У тебя новый друг',achievement:'Новое достижение!',system:'Новости REMEDIUM CINEMA'
+};
+
+export function pushRoute(row) {
+  if(row.kind==='message'||row.kind==='invite')
+    return row.message_exists&&uuid(row.conversation_id)?'/messages/'+row.conversation_id:'/messages';
+  if(row.kind==='friend_request')return row.incoming?'/friends?tab=requests':'/friends';
+  if(row.kind==='friend_accepted')return uuid(row.sender_id)?'/profile/'+row.sender_id:'/friends';
+  if(row.kind==='achievement')return '/achievements';
+  return '/?notifications=1';
+}
+function group(row,id) {
+  return createHash('sha256').update(row.binding+':'+(row.kind==='message'&&row.conversation_id?row.conversation_id:id))
+    .digest('base64url').slice(0,32);
+}
+
+export function mountPush(app) {
+  const config=pushConfiguration();
+  app.get('/api/push/capability',(_,res)=>res.json({available:Boolean(config)}));
+  const read=handler=>requireUser((req,res)=>{settingsLimit(req);return handler(req,res);});
+  const write=handler=>read((req,res)=>{
+    ensure(req.body?.accountId===req.user.id,409,'Аккаунт изменился. Обнови страницу.');
+    return handler(req,res);
+  });
+  app.get('/api/push/settings',read(async(req,res)=>{
+    res.json({accountId:req.user.id,publicKey:config?.publicKey??null,...await prefs(req.user.id,req.user.session_id)});
+  }));
+  app.patch('/api/push/settings',write(async(req,res)=>{
+    const settings=req.body.settings;
+    ensure(settings && typeof settings==='object' && !Array.isArray(settings) && Object.keys(settings).length &&
+      Object.entries(settings).every(([key,v])=>Object.hasOwn(pushCategories,key)&&typeof v==='boolean'),400,'Проверь категории уведомлений.');
+    res.json({accountId:req.user.id,settings:await savePrefs(req.user.id,settings)});
+  }));
+  app.post('/api/push/subscribe',write(async(req,res)=>{
+    ensure(config,503,'Push пока недоступен.');
+    const input=req.body.subscription, endpoint=pushEndpoint(input?.endpoint), date=input?.expirationTime;
+    ensure(endpoint && subscriptionKeys(input.keys) && (date==null||(Number.isSafeInteger(date)&&date>Date.now()&&date<8640000000000000)),
+      400,'Устройство передало неподдерживаемую подписку.');
+    await subscribe(req.user.id,req.user.session_id,{endpoint,p256dh:input.keys.p256dh,auth:input.keys.auth,expiration:date==null?null:new Date(date)});
+    res.json({accountId:req.user.id,enabled:true});
+  }));
+  app.post('/api/push/unsubscribe',write(async(req,res)=>{
+    const endpoint=req.body.endpoint??null;
+    ensure(endpoint===null||pushEndpoint(endpoint),400,'Подписка не найдена.');
+    await unsubscribe(req.user.id,req.user.session_id,endpoint);
+    res.json({accountId:req.user.id,enabled:false});
+  }));
+  app.get('/api/push/deliver/:id',wrap(async(req,res)=>{
+    const auth=await authFor(req,{touch:false});
+    ensure(auth,401,'Войди в аккаунт.');
+    req.user=auth;
+    openingLimit(req);
+    const id=req.params.id;
+    ensure(uuid(id),404,'Уведомление недоступно.');
+    const row=await opening(id,auth.id,auth.session_id);
+    ensure(row&&labels[row.kind],404,'Уведомление недоступно.');
+    const {unread}=await notificationCount(auth.id);
+    res.json({title:labels[row.kind],show:row.show,path:pushRoute(row),badge:unread,tag:group(row,id)});
+  }));
+}
+
+export async function drainPush(details,send=sendWebPush) {
+  const jobs=await claimDeliveries();
+  // Four at a time leaves capacity in the shared application pool.
+  for(let i=0;i<jobs.length;i+=4)await Promise.all(jobs.slice(i,i+4).map(async job=>{
+    const row=await prepareDelivery(job);
+    if(!row)return;
+    const topic=createHash('sha256').update(row.subscription_id+':'+(row.kind==='message'&&row.conversation_id?row.conversation_id:row.id))
+      .digest('base64url').slice(0,32);
+    let status;
+    try{await send(row,details,topic);}catch(error){
+      status=Number(error.statusCode)||0;
+      const expired=[404,410].includes(status);
+      const transient=status===0||status===429||status>=500;
+      const retry=transient&&row.attempts<4?[20,75,240][row.attempts-1]:0;
+      await finishDelivery(row,{expired,retry});
+      return;
+    }
+    await finishDelivery(row,{success:true});
+  }));
+  return jobs.length;
+}
+
+export function startPush() {
+  const details=pushConfiguration();
+  if(!details)return ()=>{};
+  let timer,stopped=false,nextCleanup=0;
+  async function run(){
+    try{
+      const processed=await drainPush(details);
+      if(Date.now()>nextCleanup){
+        nextCleanup=Date.now()+3600000;
+        // Expire only delivery bookkeeping. The notification history lives elsewhere.
+        await query(`DELETE FROM push_deliveries WHERE id IN (SELECT id FROM push_deliveries
+          WHERE finished_at<statement_timestamp()-interval '30 days' ORDER BY finished_at LIMIT 500)`);
+      }
+      schedule(processed?6000:16000);
+    }catch(error){console.warn('Push queue:',error.code||error.name);schedule(30000);}
+  }
+  function schedule(delay){if(!stopped){timer=setTimeout(run,delay);timer.unref();}}
+  schedule(3000);
+  return ()=>{stopped=true;clearTimeout(timer);};
+}
