@@ -42,7 +42,7 @@
   bell.setAttribute('aria-expanded','false');
   bell.setAttribute('aria-haspopup','dialog');
   bell.hidden=true;
-  header.append(bell);
+  (header.querySelector('.social-brand-group')||header).append(bell);
 
   const dialog=el('dialog',null,'rc-notifications');
   dialog.id='rcNotifications';

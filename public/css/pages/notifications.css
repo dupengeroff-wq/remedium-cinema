@@ -1,16 +1,23 @@
 .cinema-header,.social-top{position:relative}
-.cinema-header>.rc-notifications-toggle,.social-top>.rc-notifications-toggle{
+.cinema-header>.rc-notifications-toggle,.social-top .rc-notifications-toggle{
   position:absolute;inset-inline-end:max(1px,env(safe-area-inset-right,0px));
 }
 .social-top{--notifications-inset:max(var(--rc-gutter-phone,14px),env(safe-area-inset-right,0px))}
-.social-top>.rc-notifications-toggle{inset-inline-end:var(--notifications-inset)}
-.social-top:has(>.rc-notifications-toggle:not([hidden])) #socialNav:not(:empty){
+.social-top .rc-notifications-toggle{inset-inline-end:var(--notifications-inset)}
+/* Keep the original text's flex footprint, including any existing wrapped row. */
+.social-top:has(.rc-notifications-toggle:not([hidden])) #socialNav[data-back-label]::before{
+  content:attr(data-back-label);visibility:hidden;display:inline-flex;align-items:center;
+  min-height:44px;padding-inline:8px;
+}
+.social-top:has(.rc-notifications-toggle:not([hidden])) #socialNav .social-back{
   position:absolute;inset-inline-end:calc(var(--notifications-inset) + 48px);
 }
 @media(max-width:430px){
-  .social-top:has(>.rc-notifications-toggle:not([hidden])) #socialNav .rc-back-label{display:none}
-  .social-top:has(>.rc-notifications-toggle:not([hidden])) #socialNav .social-back{
-    justify-content:center;min-width:36px;padding-inline:0
+  .social-top:has(.rc-notifications-toggle:not([hidden])) #socialNav .social-back{
+    justify-content:center;min-width:36px;padding-inline:0;font-size:0;
+  }
+  .social-top:has(.rc-notifications-toggle:not([hidden])) #socialNav .social-back::before{
+    content:"←";font-size:14px;
   }
 }
 .rc-notifications-toggle svg,.rc-notifications-heading svg{width:20px;height:20px;pointer-events:none}

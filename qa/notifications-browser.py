@@ -173,9 +173,13 @@ try:
                 if route == '/messages':
                     back, button = after.locator('.social-back').bounding_box(), after.locator(bell).bounding_box()
                     brand = after.locator('.social-brand').bounding_box()
-                    assert brand['x'] + brand['width'] <= back['x'] + 1, (size, brand, back)
+                    menu = after.locator('#cinemaMenuToggle').bounding_box()
+                    original_back = before.locator('.social-back').bounding_box()
+                    if back['y'] < brand['y'] + brand['height'] and brand['y'] < back['y'] + back['height']:
+                        assert brand['x'] + brand['width'] <= back['x'] + 1, (size, brand, back)
                     assert back['x'] + back['width'] <= button['x'] + 1, (size, back, button)
-                    assert abs(back['y'] - button['y']) <= 1, (size, back, button)
+                    assert abs(menu['y'] - button['y']) <= 1, (size, menu, button)
+                    assert abs(original_back['y'] - back['y']) <= 1, (size, original_back, back)
                 if route == '/':
                     verify_panel(after, size)
                     same_geometry(current, rectangle(after, selectors), (route, size, 'open'))

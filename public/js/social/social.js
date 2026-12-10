@@ -50,10 +50,8 @@
       (segment[1] && previousPage==='/messages')
     );
     const back=canReturn?previousPage+previous.search:(segment[1]?'/messages':'/');
-    const backLink=link('←',back,'social-back');
-    backLink.append(el('span',' Назад','rc-back-label'));
-    backLink.setAttribute('aria-label','Назад');
-    navigation.append(backLink);
+    navigation.dataset.backLabel='← Назад';
+    navigation.append(link(navigation.dataset.backLabel,back,'social-back'));
   }
 
   const empty=text=>el('p',text,'social-note');
