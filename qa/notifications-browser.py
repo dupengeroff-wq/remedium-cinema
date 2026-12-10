@@ -132,6 +132,9 @@ try:
             verify_panel(page, (390, 844))
             expect(page.locator(panel).get_by_text('Новая заявка в друзья')).to_be_visible()
             expect(page.locator(panel).get_by_text('Первый кадр')).to_be_visible()
+            art = page.locator('.rc-notifications-art.is-achievement img')
+            expect(art).to_have_count(1)
+            assert art.evaluate('async image=>{await image.decode();return image.naturalWidth>24}')
             screenshot(page, 'theme-' + theme)
             page.keyboard.press('Escape')
             expect(page.locator(panel)).not_to_be_visible()
@@ -169,7 +172,10 @@ try:
                 assert after.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1')
                 if route == '/messages':
                     back, button = after.locator('.social-back').bounding_box(), after.locator(bell).bounding_box()
+                    brand = after.locator('.social-brand').bounding_box()
+                    assert brand['x'] + brand['width'] <= back['x'] + 1, (size, brand, back)
                     assert back['x'] + back['width'] <= button['x'] + 1, (size, back, button)
+                    assert abs(back['y'] - button['y']) <= 1, (size, back, button)
                 if route == '/':
                     verify_panel(after, size)
                     same_geometry(current, rectangle(after, selectors), (route, size, 'open'))

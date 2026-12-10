@@ -2,14 +2,15 @@
 .cinema-header>.rc-notifications-toggle,.social-top>.rc-notifications-toggle{
   position:absolute;inset-inline-end:max(1px,env(safe-area-inset-right,0px));
 }
-.social-top>.rc-notifications-toggle{
-  inset-inline-end:max(var(--rc-gutter-phone,14px),env(safe-area-inset-right,0px));
+.social-top{--notifications-inset:max(var(--rc-gutter-phone,14px),env(safe-area-inset-right,0px))}
+.social-top>.rc-notifications-toggle{inset-inline-end:var(--notifications-inset)}
+.social-top:has(>.rc-notifications-toggle:not([hidden])) #socialNav:not(:empty){
+  position:absolute;inset-inline-end:calc(var(--notifications-inset) + 48px);
 }
-.social-top:has(>.rc-notifications-toggle:not([hidden])) #socialNav{margin-inline-end:50px}
-@media(max-width:375px){
+@media(max-width:430px){
   .social-top:has(>.rc-notifications-toggle:not([hidden])) #socialNav .rc-back-label{display:none}
   .social-top:has(>.rc-notifications-toggle:not([hidden])) #socialNav .social-back{
-    justify-content:center;min-width:40px;padding-inline:0
+    justify-content:center;min-width:36px;padding-inline:0
   }
 }
 .rc-notifications-toggle svg,.rc-notifications-heading svg{width:20px;height:20px;pointer-events:none}
@@ -111,7 +112,7 @@ a.rc-notifications-item:hover{background:color-mix(in srgb,var(--notice-line) 9%
 .rc-notifications-settings>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
 .rc-notifications-settings .form-status:empty{display:none}
 @media(min-width:700px){
-  .social-top>.rc-notifications-toggle{inset-inline-end:max(var(--rc-gutter-tablet,24px),env(safe-area-inset-right,0px))}
+  .social-top{--notifications-inset:max(var(--rc-gutter-tablet,24px),env(safe-area-inset-right,0px))}
 }
 @media(prefers-reduced-transparency:reduce){
   .rc-notifications{background-color:var(--theme-base,var(--rc-bg));-webkit-backdrop-filter:none;backdrop-filter:none}
