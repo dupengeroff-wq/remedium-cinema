@@ -558,7 +558,9 @@ function setMovieSourceStatus(text = '') {
 }
 function syncMovieSourceButton() {
   const height = $('invite').getBoundingClientRect().height;
-  if (height > 0) $('roomInviteActions').style.setProperty('--movie-source-size', height + 'px');
+  const actions = $('roomInviteActions');
+  const size = height + 'px';
+  if (height > 0 && actions.style.getPropertyValue('--movie-source-size') !== size) actions.style.setProperty('--movie-source-size', size);
 }
 // The absolute panel and the player share the page's positioned container.
  // Scrolling moves both together, including WebKit's asynchronous scroll frames.
@@ -626,9 +628,19 @@ window.visualViewport?.addEventListener('resize', scheduleMovieSourcePosition, {
 window.visualViewport?.addEventListener('scroll', scheduleMovieSourcePosition, {passive:true});
 $('url').addEventListener('focus', scheduleMovieSourcePosition);
 $('url').addEventListener('blur', scheduleMovieSourcePosition);
-if (window.ResizeObserver) new ResizeObserver(() => {
-  syncMovieSourceButton(); scheduleMovieSourcePosition();
-}).observe($('invite'));
+if (window.ResizeObserver) {
+  // A size write inside the observer delivery can cause WebKit to deliver
+  // another resize notification in the same frame. Keep the existing size
+  // calculation, but coalesce writes in the next animation frame.
+  let inviteResizeFrame = 0;
+  new ResizeObserver(() => {
+    if (inviteResizeFrame) return;
+    inviteResizeFrame = requestAnimationFrame(() => {
+      inviteResizeFrame = 0;
+      syncMovieSourceButton(); scheduleMovieSourcePosition();
+    });
+  }).observe($('invite'));
+}
 if (window.ResizeObserver) {
   const sourceGeometryObserver = new ResizeObserver(scheduleMovieSourcePosition);
   sourceGeometryObserver.observe($('playerShell'));

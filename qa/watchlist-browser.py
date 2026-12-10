@@ -35,7 +35,9 @@ def make_route(theme,legacy=None):
   if p=='/api/auth/me':return respond({'user':{'id':'11111111-1111-4111-8111-111111111111','login':'qa','nickname':'QA account','role':'member','theme':theme,'themeKey':legacy or theme,'friendCode':'QA-123'}})
   if p=='/api/dialogs/unread':return respond({'unread':0})
   if p.endswith('/return-welcome'):return respond({'userId':'11111111-1111-4111-8111-111111111111','days':0})
-  if p.endswith('/prepare'):return respond({'accountId':'11111111-1111-4111-8111-111111111111','pending':0})
+  if p=='/api/achievements/notifications/prepare':return respond({'accountId':'11111111-1111-4111-8111-111111111111','pending':0})
+  if p=='/api/achievements/notifications/claim':return respond({'accountId':'11111111-1111-4111-8111-111111111111','items':[],'busy':False})
+  if p=='/api/profile/theme-invitation':return respond({'accountId':'11111111-1111-4111-8111-111111111111','eligible':False})
   if p.startswith('/api/'):return respond({'error':'fixture route not needed'},404)
   if p=='/socket.io/socket.io.js':return r.fulfill(content_type='application/javascript',body=socketjs)
   if p=='/theme-contract.js':return r.fulfill(content_type='application/javascript',body='window.CinemaThemeContract='+json.dumps(contract))
@@ -61,6 +63,7 @@ with sync_playwright() as pw:
   # cinema app listener opens the real native dialog.
   page.evaluate("document.getElementById('entry').classList.add('hidden'); CinemaNav.setOpen(true); document.querySelector('#nav-watchlist').click()")
   page.locator('#watchlist[open]').wait_for()
+  page.wait_for_load_state('networkidle')
   return ctx,page
  def dimensions(page,width,height):
   q=page.locator('#watchlist')
@@ -148,6 +151,7 @@ with sync_playwright() as pw:
  other.evaluate("(key)=>{const a=JSON.parse(localStorage.getItem(key));a[0].status='done';localStorage.setItem(key,JSON.stringify(a))}",KEY)
  page.wait_for_function("document.querySelector('.watch-item select').value==='done'")
  assert saved(page)[0]['legacyExtra']==fixture[0]['legacyExtra']
+ other.wait_for_load_state('networkidle')
  check('same-browser tab storage synchronization; unknown legacy field preserved')
  # Fail a save without losing the previous raw localStorage or UI state.
  page.evaluate("(key)=>{window.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('QA quota','QuotaExceededError');return window.originalSetItem.call(this,k,v)}}",KEY)
@@ -160,6 +164,7 @@ with sync_playwright() as pw:
  ctx,page=setup('zero-two',390,844,initial='{"malformed":true}')
  assert page.locator('#watchStorageStatus').is_visible() and page.locator('#watchAdd').is_disabled()
  assert page.evaluate("(key)=>localStorage.getItem(key)",KEY)=='{"malformed":true}'
+ page.wait_for_load_state('networkidle')
  ctx.close();check('damaged existing storage never overwritten or reseeded')
  assert not errors,errors
  browser.close()
