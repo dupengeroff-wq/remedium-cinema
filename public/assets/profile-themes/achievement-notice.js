@@ -23,6 +23,7 @@
     clearTimeout(s.timer);s.timer=setTimeout(()=>check(s),delay);
   }
   function wake(){if(session)schedule(session);}
+  function awardsChanged(){if(session){session.completed=false;wake();}}
   function release(s){
     // Best effort on leaving a page. An unclean disconnect is covered by the server lease.
     if(!s.claimed||s.acking)return;
@@ -162,7 +163,7 @@
       if(session){clearTimeout(session.timer);release(session);clearLease(session);disposeView(session);}
       session=user?.id?{id:user.id,user,token:crypto.randomUUID(),ids:[],prepared:false}:null;wake();
     },
-    watchSocket(next){if(socket===next)return;if(socket)events.forEach(e=>socket.off(e,wake));socket=next;if(socket)events.forEach(e=>socket.on(e,wake));},
+    watchSocket(next){if(socket===next)return;if(socket)events.forEach(e=>socket.off(e,e==='achievements-changed'?awardsChanged:wake));socket=next;if(socket)events.forEach(e=>socket.on(e,e==='achievements-changed'?awardsChanged:wake));},
     setPlaybackGuard(fn){guard=fn;wake();},
     playbackChanged(){if(session&&guard()&&!session.acking&&!session.invitationBusy){disposeView(session);release(session);}wake();}
   };

@@ -148,7 +148,7 @@ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="h
 }
 
 /* Old theme tools and history cards remain available without altering historical palettes. */
-html[data-site-theme]:not([data-site-theme="zero-two"]) .approved-own-actions,
+html[data-site-theme]:not([data-site-theme="zero-two"],[data-site-theme="coraline"]) .approved-own-actions,
 .stage5-history-caption{display:none}
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .stage5-history-caption{
  display:grid;gap:3px;min-width:0;padding:5px 3px 7px;text-align:left;background:transparent;
