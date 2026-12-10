@@ -39,7 +39,9 @@ html[data-site-theme="coraline"] body{
 }
 html[data-site-theme="coraline"] body.profile-page::before,
 html[data-site-theme="coraline"] body.profile-page::after{content:none}
-html[data-site-theme="coraline"] :is(#cosmos,.nebula,.zero-atmosphere){display:none}
+html[data-site-theme="coraline"] :is(#cosmos,.nebula){display:none}
+/* Retain the existing empty grid slot and its 12px gap, exactly as Default. */
+html[data-site-theme="coraline"] .zero-atmosphere{visibility:hidden}
 html[data-site-theme="coraline"] .stage5-wallpaper{
  display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
  background:linear-gradient(rgb(9 20 33 / .12),rgb(9 20 33 / .24)),var(--coraline-wallpaper) center/cover no-repeat,var(--coraline-base);

@@ -35,6 +35,6 @@ test('all separate Coraline graphic assets exist and WebP files are genuine',asy
   }
   for(const page of ['index.html','social.html']){
     const html=await readFile(new URL('../public/'+page,import.meta.url),'utf8');
-    assert.match(html,/\/assets\/profile-themes\/coraline\.css\?v=1/);
+    assert.match(html,/\/assets\/profile-themes\/coraline\.css\?v=2/);
   }
 });
