@@ -50,7 +50,10 @@
       (segment[1] && previousPage==='/messages')
     );
     const back=canReturn?previousPage+previous.search:(segment[1]?'/messages':'/');
-    navigation.append(link('← Назад',back,'social-back'));
+    const backLink=link('←',back,'social-back');
+    backLink.append(el('span',' Назад','rc-back-label'));
+    backLink.setAttribute('aria-label','Назад');
+    navigation.append(backLink);
   }
 
   const empty=text=>el('p',text,'social-note');
@@ -1227,6 +1230,8 @@
       for(const friend of friends) list.append(personRow(friend,[link('Посмотреть','/profile?view=friend&friend='+friend.id)]));
       showModal('Посмотреть глазами друга',list);
     }));
+    const notifications=window.CinemaNotifications?.settingsSection();
+    if(notifications)root.append(notifications);
     root.append(form('Изменить пароль',[
       el('h3','Пароль'),field('Текущий пароль','currentPassword',{type:'password',autocomplete:'current-password',required:true}).group,
       field('Новый пароль','password',{type:'password',autocomplete:'new-password',required:true}).group,
@@ -1329,7 +1334,7 @@
     list.tabIndex=0;
     section.insertBefore(tabs,list);
     main.replaceChildren(section);
-    let people=[],selected=0,revision=0,searchRevision=0,timer;
+    let people=[],selected=options.get('tab')==='requests'?1:0,revision=0,searchRevision=0,timer;
     const query=()=>input.value.trim().normalize('NFKC').replace(/^@/,'').toLowerCase();
     const remove=id=>api('/api/friends/'+id,{method:'DELETE'});
 
@@ -1348,13 +1353,18 @@
       cancel.focus();
     }
 
+    function requestInvite(id) {
+      const clientId=crypto.randomUUID();
+      return ()=>api('/api/friends/'+id+'/invite',{method:'POST',body:{clientId}});
+    }
+
     function moreActions(p) {
       const menu=el('details',null,'friend-more');
       const toggle=iconControl(el('summary'),'more','Действия для '+p.nickname);
       const del=button('Удалить из друзей',()=>confirmRemoval(p,menu));
       const options=el('div',null,'friend-menu');
       const write=menuItem(messageButton(p),'chat','Написать сообщение');
-      const invite=menuItem(action('',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id}),'filmstrip','Пригласить в кинозал');
+      const invite=menuItem(action('',requestInvite(p.id),({id})=>{location.href='/messages/'+id}),'filmstrip','Пригласить в кинозал');
       menuItem(del,'trash','Удалить из друзей').classList.add('friend-remove');
       options.append(menuItem(profileLink(p,''),'people','Открыть профиль'),write,invite,del);
       menu.append(toggle,options);
@@ -1386,7 +1396,7 @@
       const controls=el('div',null,'friend-actions');
       const tool=(name,label,work)=>iconControl(action('',work,refresh),name,label+' · '+p.nickname);
       if(p.relationship==='friend'){
-        const invite=action('',()=>api('/api/friends/'+p.id+'/invite',{method:'POST'}),({id})=>{location.href='/messages/'+id});
+        const invite=action('',requestInvite(p.id),({id})=>{location.href='/messages/'+id});
         controls.append(iconControl(messageButton(p),'chat','Написать · '+p.nickname),
           iconControl(invite,'filmstrip','Пригласить в кинозал · '+p.nickname),moreActions(p));
       }else if(p.relationship==='incoming'){

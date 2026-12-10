@@ -13,7 +13,7 @@ test('Coraline is an independent persistable theme, without changing Default or 
   assert.equal(displayTheme('COSMOS'),'none');
   assert.equal(displayTheme('sakura'),'sakura-night');
   assert.equal(browserThemeContract.choices.none,'Default');
-  assert.equal(migrationFiles.at(-1),'020_coraline_theme.sql');
+  assert(migrationFiles.includes('020_coraline_theme.sql'));
   assert.equal(migrationAllowed({NODE_ENV:'production',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://localhost/test'}),false);
 });
 test('Coraline migration only expands the previous allowed values and does not update rows/defaults',async()=>{

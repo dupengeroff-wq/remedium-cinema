@@ -444,7 +444,7 @@ $('shareMovie').onclick = async () => {
         try {
           let dialog;
           if (shareAsHost) {
-            dialog = await RC.api('/api/friends/' + encodeURIComponent(person.id) + '/invite', {method:'POST'});
+            dialog = await RC.api('/api/friends/' + encodeURIComponent(person.id) + '/invite', {method:'POST',body:{clientId}});
           } else {
             dialog = await RC.api('/api/dialogs', {method:'POST', body:{userId:person.id}});
             await RC.api('/api/dialogs/' + dialog.id + '/messages', {method:'POST', body:{body,clientId}});

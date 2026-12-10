@@ -63,7 +63,10 @@
     window.CinemaViewport?.refresh();
     icon('full', on ? 'exit' : 'full', on ? 'Выйти из полного экрана' : 'На весь экран');
     byId('full').setAttribute('aria-pressed', String(on));
-    if(on) byId('finishMovieDialog')?.close();
+    if (on) {
+      byId('finishMovieDialog')?.close();
+      window.CinemaNotifications?.closeForFullscreen();
+    }
     if (!on) {
       clearTimeout(hideTimer);
       shell.classList.remove('controls-hidden');

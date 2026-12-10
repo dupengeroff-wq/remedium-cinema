@@ -157,6 +157,7 @@
       pageState.setAccount(user);
       paintPage();
       window.CinemaAchievementNotice?.setUser(user);
+    window.CinemaNotifications?.setUser(user);
       if(changed)window.dispatchEvent(new CustomEvent('cinema-appearance',{detail:{userId:user.id,theme:normalize(user.theme),themeKey:ownThemeKey}}));
     } catch { /* Keep only the current authenticated account palette while disconnected. */ }
   }
@@ -213,6 +214,7 @@
     paintPage();
     window.CinemaReturnWelcome?.setUser(user);
     window.CinemaAchievementNotice?.setUser(user);
+    window.CinemaNotifications?.setUser(user);
     account.hidden=!user;
     const name=user?.nickname||'';
     nickname.textContent=name;
@@ -378,6 +380,7 @@
     if(observedSocket===socket)return;
     disposeUnreadSocket?.();
     window.CinemaAchievementNotice?.watchSocket(socket);
+    window.CinemaNotifications?.watchSocket(socket);
     observedSocket=socket;
     function updatePresence() {
       if(observedSocket!==socket)return;

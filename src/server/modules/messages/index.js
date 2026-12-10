@@ -3,7 +3,7 @@ import {query,transaction} from '../../db/pool.js';
 import {requireUser,hashToken} from '../auth/index.js';
 import {ensure,limiter,pair,text,uuid} from '../../http/helpers.js';
 import {person,relationship} from '../profiles/index.js';
-import {newInvite} from '../rooms/index.js';
+import {ownRoom,writeInvite} from '../rooms/index.js';
 
 const rate=limiter(28,60000,req=>req.user.id);
 const numeric=value=>typeof value==='string' && /^\d{1,18}$/.test(value);
@@ -47,13 +47,14 @@ async function openDialog(a,b) {
   });
 }
 
-async function insertMessage(id,from,clientId,body,invite=null) {
+async function insertMessage(id,from,clientId,body,inviteRoom=null) {
   return transaction(async client=>{
     const row=await membership(id,from,client,true);
     const {rows:[prior]}=await client.query(
       'SELECT * FROM direct_messages WHERE conversation_id=$1 AND sender_id=$2 AND client_id=$3',[id,from,clientId]);
     if(prior) return {message:publicMessage(prior),to:row.other_id};
     ensure((await relationship(from,row.other_id,client,true))?.status==='accepted',403,'Отправлять сообщения могут друзья.');
+    const invite=inviteRoom?await writeInvite(client,inviteRoom,from,row.other_id):null;
     const {rows:[msg]}=await client.query(`INSERT INTO direct_messages(conversation_id,sender_id,client_id,body,room_id,invite_code)
       VALUES($1,$2,$3,$4,$5,$6) RETURNING *`,[id,from,clientId,body,invite?.room||null,invite?.invite||null]);
     await client.query('UPDATE conversations SET updated_at=now() WHERE id=$1',[id]);
@@ -143,8 +144,10 @@ export function mountMessages(app,io) {
     ensure(uuid(to) && to!==req.user.id,400,'Выбери друга.');
     ensure((await relationship(req.user.id,to))?.status==='accepted',403,'Приглашение можно отправить другу.');
     const id=await openDialog(req.user.id,to);
-    const invite=await newInvite(req.user,to);
-    const {message}=await insertMessage(id,req.user.id,crypto.randomUUID(),'Приглашение в кинозал',invite);
+    const clientId=req.body?.clientId??crypto.randomUUID();
+    ensure(uuid(clientId),400,'Некорректное приглашение.');
+    const room=await ownRoom(req.user);
+    const {message}=await insertMessage(id,req.user.id,clientId,'Приглашение в кинозал',room.id);
     update(id,req.user.id,to);
     res.status(201).json({id,message});
   }));

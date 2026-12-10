@@ -38,11 +38,15 @@ export async function admitGuest(roomId,userId,invite,hasOtherGuest) {
 
 export async function newInvite(user,recipient=null) {
   const room=await ownRoom(user);
+  return writeInvite({query},room.id,user.id,recipient);
+}
+
+export async function writeInvite(db,roomId,ownerId,recipient) {
   const code=crypto.randomBytes(16).toString('hex');
-  await query(`UPDATE cinema_rooms SET invite_hash=$2,invite_for=$3,
+  await db.query(`UPDATE cinema_rooms SET invite_hash=$2,invite_for=$3,
     invite_expires_at=now()+interval '12 hours',updated_at=now() WHERE id=$1 AND owner_id=$4`,
-    [room.id,hashToken(code),recipient,user.id]);
-  return {room:room.id,invite:code};
+    [roomId,hashToken(code),recipient,ownerId]);
+  return {room:roomId,invite:code};
 }
 
 export async function saveRoom(id,state,history) {

@@ -3,9 +3,11 @@ import {query,transaction} from '../../db/pool.js';
 import {defaultPrivacy,requireUser,publicUser} from '../auth/index.js';
 import {catalogSearchAvailable,withHistoryCovers} from '../covers/index.js';
 import {historyStatusSql,historyFilters,personalRating,personalRatingSummary,pairedRatings} from '../ratings/core.js';
-import {ensure,pair,text,uuid} from '../../http/helpers.js';
+import {ensure,limiter,pair,text,uuid} from '../../http/helpers.js';
 
 import {profileThemes,displayTheme,themePreference,profileCrown} from './appearance.js';
+
+const friendshipWriteLimit=limiter(36,60000,req=>req.user.id);
 
 export const person = row => ({
   id:row.id,publicId:row.public_id==null?null:String(row.public_id).padStart(3,'0'),login:row.login,nickname:row.nickname,avatar:row.avatar_key?'/api/avatars/'+row.id:null
@@ -333,6 +335,7 @@ export function mountProfiles(app,io) {
   }));
 
   app.post('/api/friends/:id',requireUser(async (req,res)=>{
+    friendshipWriteLimit(req);
     const id=req.params.id;
     ensure(uuid(id)&&id!==req.user.id,400,'Выбери другого пользователя.');
     ensure((await query('SELECT 1 FROM users WHERE id=$1',[id])).rowCount,404,'Профиль не найден.');
@@ -343,6 +346,7 @@ export function mountProfiles(app,io) {
   }));
 
   app.patch('/api/friends/:id',requireUser(async (req,res)=>{
+    friendshipWriteLimit(req);
     const id=req.params.id;
     ensure(uuid(id)&&id!==req.user.id,404,'Заявка не найдена.');
     ensure(req.body?.action==='accept'||req.body?.action==='decline',400,'Неизвестное действие.');
@@ -353,14 +357,17 @@ export function mountProfiles(app,io) {
       : await query(`DELETE FROM friendships WHERE user_a_id=$1 AND user_b_id=$2 AND status='pending' AND requester_id<>$3`,args);
     ensure(result.rowCount,404,'Заявка не найдена.');
     io.to('user:'+id).emit('friends-update');
+    io.to('user:'+req.user.id).emit('notifications-changed');
     res.json({ok:true});
   }));
 
   app.delete('/api/friends/:id',requireUser(async (req,res)=>{
+    friendshipWriteLimit(req);
     const id=req.params.id;
     ensure(uuid(id)&&id!==req.user.id,404,'Профиль не найден.');
     await query('DELETE FROM friendships WHERE user_a_id=$1 AND user_b_id=$2',pair(id,req.user.id));
     io.to('user:'+id).emit('friends-update');
+    io.to('user:'+req.user.id).emit('notifications-changed');
     res.json({ok:true});
   }));
 }
