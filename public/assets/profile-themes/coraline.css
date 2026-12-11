@@ -181,7 +181,5 @@ html[data-site-theme="coraline"] .own-profile-card .profile-details p{
 }
 html[data-site-theme="coraline"] .own-profile-card .profile-details p:last-child{font-size:14px;margin:0}
 
-/* Profile card: remove only the bottom Edit Profile / Friends row.
-   Keep the existing pencil + brush tools and all card geometry untouched. */
-html[data-site-theme="coraline"] .own-profile-card > .profile-actions,
-html[data-site-theme="coraline"] .own-profile-card .profile-actions{display:none!important}
+/* Match Zero Two: remove the dedicated bottom action row only. */
+html[data-site-theme="coraline"] .profile-view .own-profile-card .approved-own-actions{display:none!important}
