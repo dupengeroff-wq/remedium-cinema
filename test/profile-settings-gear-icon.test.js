@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 test('profile settings gear uses an eightfold-symmetric classic SVG and stays centered',async()=>{
-  const [js,css]=await Promise.all([
+  const [js,css,html,workflow]=await Promise.all([
     readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8'),
-    readFile(new URL('../public/css/pages/social.css',import.meta.url),'utf8')
+    readFile(new URL('../public/css/pages/social.css',import.meta.url),'utf8'),
+    readFile(new URL('../public/social.html',import.meta.url),'utf8'),
+    readFile(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8')
   ]);
   const match=js.match(/settings:'([^']+)'/);
   assert.ok(match,'settings icon path must exist');
@@ -28,4 +30,8 @@ test('profile settings gear uses an eightfold-symmetric classic SVG and stays ce
   assert.match(css,/\.profile-settings-action \.social-icon\{[^}]*width:22px;height:22px;[^}]*drop-shadow/);
   assert.match(css,/\.profile-settings-action\{color:#ffe8f1\}/);
   assert.doesNotMatch(css,/profile-theme-toggle[^}]*drop-shadow/);
+  assert.match(html,/social\\.css\\?v=classic-gear-1/);
+  assert.match(html,/social\\.js\\?v=classic-gear-1/);
+  assert.match(workflow,/settings:'M 18\\.652 9\\.245/);
+  assert.match(workflow,/theme\\.append\\(icon\\('brush'\\)\\)/);
 });
