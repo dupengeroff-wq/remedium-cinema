@@ -13,10 +13,18 @@ test('Zero Two White is no longer an available theme and old values fall back sa
   assert.equal(themeChoices['zero-two'],'Zero Two (002)');
 });
 
-test('the account appearance menu only offers the original dark Zero Two',async()=>{
-  const js=await readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8');
-  assert.match(js,/key:'zero-two',title:'Тёмное'/);
-  assert.doesNotMatch(js,/key:'zero-two-white'|Белая Zero Two|account-appearance-light/);
+test('the account settings appearance menu and its screen are removed from the source',async()=>{
+  const [js,css]=await Promise.all([
+    readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8'),
+    readFile(new URL('../public/assets/profile-themes/site.css',import.meta.url),'utf8')
+  ]);
+  assert.doesNotMatch(js,/Оформление интерфейса|Тёмная и светлая Zero Two|account-appearance-panel|account-appearance-choice/);
+  assert.doesNotMatch(css,/account-appearance-panel|account-appearance-choice|account-appearance-preview/);
+  assert.match(js,/\['profile','edit','Редактирование профиля'/);
+  assert.match(js,/\['notifications','bell','Уведомления'/);
+  assert.match(js,/heading\.tabIndex=-1/);
+  assert.match(js,/heading\.focus\(\{preventScroll:true\}\)/);
+  assert.doesNotMatch(css,/account-appearance-/);
 });
 
 test('no active white-theme stylesheet or artwork remains publicly served',async()=>{
