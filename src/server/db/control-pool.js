@@ -21,12 +21,13 @@ function getPool() {
     throw new Error('CONTROL_DATABASE_URL must use a Neon pooled endpoint');
   }
 
+  const testLocal = process.env.NODE_ENV === 'test' && connection.hostname === 'ep-control-pooler.test';
   for (const option of ['sslmode','sslcert','sslkey','sslrootcert']) connection.searchParams.delete(option);
   pool = new pg.Pool({
     connectionString: connection.toString(),
-    ssl: {rejectUnauthorized: true},
-    enableChannelBinding: true,
-    max: 2,
+    ssl: testLocal ? false : {rejectUnauthorized: true},
+    enableChannelBinding: !testLocal,
+    max: testLocal ? 1 : 2,
     idleTimeoutMillis: 20000,
     connectionTimeoutMillis: 8000,
     statement_timeout: 10000,
