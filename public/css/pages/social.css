@@ -468,10 +468,11 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
 }
 
 
-/* Keep the profile gear out of view while its account settings dialog is open. */
-body.account-settings-dialog-open .profile-settings-action{
-  visibility:hidden;
-  pointer-events:none;
+/* Hide only the account-settings gear while its dialog is open. The theme brush stays available.
+   site.css gives this button visibility:visible!important, so this scoped override must win. */
+body.account-settings-dialog-open .profile-tools .profile-settings-action{
+  visibility:hidden!important;
+  pointer-events:none!important;
 }
 
 /* Profile settings share the transparent surfaces of the profile page. */
