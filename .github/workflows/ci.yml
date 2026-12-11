@@ -57,8 +57,8 @@ jobs:
           grep -Fq "profile-theme-picker-open" /tmp/remedium-social.js
           grep -Fq "profileGearMetal" /tmp/remedium-social.js
           grep -Fq "url(#profileGearMetal)" /tmp/remedium-social.js
-          grep -Fq "--profile-tool-edge-inset:6px" /tmp/remedium-profile-tools.css
-          grep -Fq "--profile-tools-gap:2px" /tmp/remedium-profile-tools.css
+          grep -Fq -- "--profile-tool-edge-inset:6px" /tmp/remedium-profile-tools.css
+          grep -Fq -- "--profile-tools-gap:2px" /tmp/remedium-profile-tools.css
           grep -Fq "body.profile-theme-picker-open" /tmp/remedium-profile-tools.css
           grep -Fq "document.body.classList.add('account-settings-dialog-open')" /tmp/remedium-social.js
           grep -Fq "document.body.classList.remove('account-settings-dialog-open')" /tmp/remedium-social.js
