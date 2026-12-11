@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: remedium-audited-fixes
+  group: remedium-audited-fixes-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
