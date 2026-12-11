@@ -181,42 +181,34 @@ html[data-site-theme="coraline"] .own-profile-card .profile-details p{
 }
 html[data-site-theme="coraline"] .own-profile-card .profile-details p:last-child{font-size:14px;margin:0}
 
-/* Coraline cinema surfaces: theme the empty player and the room-chat backdrop.
-   These overrides are scoped to the Coraline theme and do not alter layout or playback. */
+/* Coraline cinema: replace the empty-state planet with the approved movie-night artwork.
+   Keep the existing player/chat dimensions and all non-Coraline themes untouched. */
 html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .screen{
- background-color:var(--coraline-base)!important;
- background-image:
-  linear-gradient(145deg,rgb(5 18 29 / .38),rgb(7 20 32 / .62)),
-  radial-gradient(ellipse at 50% 34%,rgb(130 228 240 / .22),transparent 46%),
-  var(--coraline-wallpaper)!important;
- background-position:center!important;
- background-size:cover!important;
- background-repeat:no-repeat!important;
+  background:var(--coraline-base)!important;
 }
 html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .placeholder{
- background:radial-gradient(ellipse at 50% 30%,rgb(130 228 240 / .12),transparent 58%),
- linear-gradient(180deg,rgb(9 28 42 / .12),rgb(5 16 27 / .30));
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:0 22px 17%;text-align:center;overflow:hidden;
+  background:linear-gradient(180deg,transparent 0 47%,rgb(5 18 29 / .18) 62%,rgb(5 16 27 / .68) 100%)!important;
 }
-html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .planet-core{
- background:radial-gradient(circle at 28% 22%,#e6fbff 0%,#9cebf2 18%,#4c9eae 43%,#1b5369 69%,#0a2234 100%)!important;
- box-shadow:inset -17px -12px 25px rgb(1 10 18 / .58),0 0 24px rgb(112 221 235 / .34),0 0 48px rgb(112 221 235 / .16)!important;
+html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .placeholder::before{
+  content:"";position:absolute;inset:0 0 auto;height:63%;pointer-events:none;
+  background:linear-gradient(180deg,rgb(5 18 29 / .02),rgb(5 18 29 / .04) 72%,rgb(5 18 29 / .24)),
+    url("./coraline-cinema.webp") center center/cover no-repeat;
+  -webkit-mask-image:linear-gradient(#000 0%,#000 76%,transparent 100%);
+  mask-image:linear-gradient(#000 0%,#000 76%,transparent 100%);
 }
-html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .planet:before,
-html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .planet:after{
- border-color:rgb(130 228 240 / .78)!important;
- box-shadow:0 0 12px rgb(112 221 235 / .38),0 0 24px rgb(112 221 235 / .16)!important;
+html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .placeholder .planet{
+  display:none!important;
 }
 html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .placeholder h2{
- color:var(--coraline-ink)!important;text-shadow:0 0 18px rgb(112 221 235 / .18);
+  position:relative;margin:0 0 7px;color:var(--coraline-ink)!important;
+  text-shadow:0 0 18px rgb(112 221 235 / .18);
 }
 html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscreen) .placeholder p{
- color:var(--coraline-muted)!important;
+  position:relative;margin:0;color:var(--coraline-muted)!important;
 }
-/* The chat keeps its existing dimensions; a cool moonlit wash tints the wallpaper
-   visible through the message area instead of leaving a charcoal/black patch. */
+/* The chat area stays clean: no moon, sphere, ring or replacement decoration. */
 html[data-site-theme="coraline"] body.cinema-page #cinemaChat .messages{
- background:
-  radial-gradient(ellipse 68% 58% at 88% 78%,rgb(112 221 235 / .20),transparent 72%),
-  radial-gradient(ellipse 54% 46% at 82% 84%,rgb(24 79 101 / .34),transparent 76%),
-  linear-gradient(155deg,rgb(9 20 33 / .08),rgb(9 20 33 / .30))!important;
+  background:transparent!important;
 }
