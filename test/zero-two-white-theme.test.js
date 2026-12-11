@@ -1,28 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
-import {browserThemeContract,displayTheme,profileThemes,themePreference} from '../src/server/modules/profiles/theme-contract.js';
+import {DEFAULT_THEME,themeChoices,profileThemes,displayTheme,themePreference,browserThemeContract} from '../src/server/modules/profiles/theme-contract.js';
+import {migrationFiles} from '../src/server/db/migrations.js';
 
-test('Zero Two White is a supported persisted and browser theme',()=>{
-  assert.equal(browserThemeContract.choices['zero-two-white'],'Zero Two White');
-  assert.equal(displayTheme('zero-two-white'),'zero-two-white');
-  assert.equal(themePreference('zero-two-white').themeKey,'zero-two-white');
-  assert.equal(profileThemes.has('zero-two-white'),true);
+test('Zero Two White is no longer an available theme and old values fall back safely',()=>{
+  assert.equal(Object.hasOwn(themeChoices,'zero-two-white'),false);
+  assert.equal(Object.hasOwn(browserThemeContract.choices,'zero-two-white'),false);
+  assert.equal(profileThemes.has('zero-two-white'),false);
+  assert.equal(displayTheme('zero-two-white'),DEFAULT_THEME);
+  assert.deepEqual(themePreference('zero-two-white'),{theme:DEFAULT_THEME,themeKey:'zero-two-white'});
+  assert.equal(themeChoices['zero-two'],'Zero Two (002)');
 });
 
-test('Zero Two White has a real, optimized copy of the supplied artwork',async()=>{
-  const path=new URL('../public/assets/profile-themes/zero-two-white.webp',import.meta.url);
-  const [bytes,info]=await Promise.all([readFile(path),stat(path)]);
-  assert.ok(info.size>5000 && info.size<300000, 'artwork should be present and web-optimized');
-  assert.equal(bytes.subarray(0,4).toString(),'RIFF');
-  assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+test('the account appearance menu only offers the original dark Zero Two',async()=>{
+  const js=await readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8');
+  assert.match(js,/key:'zero-two',title:'Тёмное'/);
+  assert.doesNotMatch(js,/key:'zero-two-white'|Белая Zero Two|account-appearance-light/);
 });
 
-test('white theme CSS is light, responsive, and uses the supplied artwork',async()=>{
+test('no active white-theme stylesheet or artwork remains publicly served',async()=>{
   const css=await readFile(new URL('../public/assets/profile-themes/site.css',import.meta.url),'utf8');
-  assert.match(css,/html\[data-site-theme="zero-two-white"\]/);
-  assert.match(css,/color-scheme:light/);
-  assert.match(css,/zero-two-white\.webp/);
-  assert.match(css,/@media\(min-width:700px\)/);
-  assert.match(css,/account-appearance-choice/);
+  assert.doesNotMatch(css,/zero-two-white|Zero Two White|account-appearance-light/);
+  await assert.rejects(stat(new URL('../public/assets/profile-themes/zero-two-white.webp',import.meta.url)),{code:'ENOENT'});
+  const [index,social]=await Promise.all([
+    readFile(new URL('../public/index.html',import.meta.url),'utf8'),
+    readFile(new URL('../public/social.html',import.meta.url),'utf8')
+  ]);
+  assert.doesNotMatch(index+social,/zero-two-white-1/);
+  assert.match(index,/zero-two-dark-only-1/);
+  assert.match(social,/zero-two-dark-only-1/);
+});
+
+test('025 safely converts existing white selections to dark Zero Two and removes the database allowlist',async()=>{
+  const sql=await readFile(new URL('../migrations/025_remove_zero_two_white_theme.sql',import.meta.url),'utf8');
+  assert.match(sql,/UPDATE\s+users\s+SET\s+profile_theme\s*=\s*'zero-two'\s+WHERE\s+profile_theme\s*=\s*'zero-two-white'/i);
+  assert.match(sql,/VALIDATE\s+CONSTRAINT/i);
+  assert.match(sql,/DROP\s+CONSTRAINT\s+users_profile_theme_check/i);
+  assert.doesNotMatch(sql,/DROP\s+TABLE|TRUNCATE|DELETE\s+FROM/i);
+  assert(migrationFiles.includes('024_zero_two_white_theme.sql'));
+  assert(migrationFiles.includes('025_remove_zero_two_white_theme.sql'));
 });
