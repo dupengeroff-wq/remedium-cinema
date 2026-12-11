@@ -30,8 +30,8 @@ test('profile settings gear uses an eightfold-symmetric classic SVG and stays ce
   assert.match(css,/\.profile-settings-action \.social-icon\{[^}]*width:22px;height:22px;[^}]*drop-shadow/);
   assert.match(css,/\.profile-settings-action\{color:#ffe8f1\}/);
   assert.doesNotMatch(css,/profile-theme-toggle[^}]*drop-shadow/);
-  assert.match(html,/social\\.css\\?v=classic-gear-1/);
-  assert.match(html,/social\\.js\\?v=classic-gear-1/);
-  assert.match(workflow,/settings:'M 18\\.652 9\\.245/);
-  assert.match(workflow,/theme\\.append\\(icon\\('brush'\\)\\)/);
+  assert.ok(html.includes('social.css?v=classic-gear-1'));
+  assert.ok(html.includes('social.js?v=classic-gear-1'));
+  assert.ok(workflow.includes("settings:'M 18.652 9.245"));
+  assert.ok(workflow.includes("theme.append(icon('brush'))"));
 });
