@@ -13,7 +13,7 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
   assert.ok(match,'settings icon path must exist');
   const path=match[1];
   const polygon=path.split(' Z')[0];
-  const points=[...polygon.matchAll(/(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)/g)]
+  const points=[...polygon.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)]
     .map(item=>[Number(item[1]),Number(item[2])]);
   assert.equal(points.length,56,'gear must contain 8 identical teeth with 7 vertices each');
   for(const [x,y] of points){
@@ -22,7 +22,7 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
     assert.ok(points.some(([px,py])=>Math.hypot(px-rotated[0],py-rotated[1])<0.012),
       'each tooth vertex must repeat under a 45-degree rotation');
   }
-  assert.match(path,/M 15\\.5 12 A 3\\.5 3\\.5 0 1 1 8\\.5 12 A 3\\.5 3\\.5 0 1 1 15\\.5 12$/,
+  assert.match(path,/M 15\.5 12 A 3\.5 3\.5 0 1 1 8\.5 12 A 3\.5 3\.5 0 1 1 15\.5 12$/,
     'center opening must be a true circle');
   assert.match(js,/gradient\.setAttribute\('id','profileGearMetal'\)/);
   assert.match(js,/path\.setAttribute\('stroke','url\(#profileGearMetal\)'\)/);
@@ -38,7 +38,7 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
   assert.match(toolsCss,/--profile-tool-icon-size:21px/);
   assert.match(toolsCss,/flex-direction:column!important/);
   assert.match(toolsCss,/gap:var\(--profile-tools-gap\)!important/);
-  assert.match(toolsCss,/body\.account-settings-dialog-open[\\s\\S]*body\.profile-theme-picker-open/);
+  assert.match(toolsCss,/body\.account-settings-dialog-open[\s\S]*body\.profile-theme-picker-open/);
   assert.match(toolsCss,/visibility:hidden!important;pointer-events:none!important/);
   assert.doesNotMatch(toolsCss,/profile-theme-toggle[^}]*visibility:hidden/);
   assert.ok(html.indexOf('profile-tools.css?v=metal-1')>html.indexOf('coraline.css?v=3'),
