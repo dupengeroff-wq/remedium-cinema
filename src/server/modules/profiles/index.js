@@ -53,7 +53,7 @@ const historySql=`
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
   ${coverJoins}
   LEFT JOIN film_ratings fr ON fr.user_id=$3::uuid AND fr.movie_id=w.movie_id AND fr.user_id=p.user_id
-  WHERE p.user_id=$1 AND p.credited_seconds>0 AND p.history_deleted_at IS NULL
+  WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
     AND ($4='' OR strpos(lower(coalesce(w.history_title,r.title,d.title,w.movie_title,'')),lower($4))>0)
     AND ($5='all' OR (${historyStatusSql})=$5)
     AND ($6='all' OR ($6='rated' AND fr.score IS NOT NULL) OR ($6='unrated' AND fr.score IS NULL))
@@ -69,7 +69,7 @@ async function historyRows(id,viewer,offset,filters=historyFilters({},false)) {
     SELECT DISTINCT s.watch_session_id,u.id,u.nickname
     FROM shared_watch_intervals s
     JOIN users u ON u.id=CASE WHEN s.user_a_id=$2 THEN s.user_b_id ELSE s.user_a_id END
-    JOIN watch_participants p ON p.watch_session_id=s.watch_session_id AND p.user_id=u.id AND p.credited_seconds>0
+    JOIN watch_participants p ON p.watch_session_id=s.watch_session_id AND p.user_id=u.id AND EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
     LEFT JOIN profile_privacy privacy ON privacy.user_id=u.id
     WHERE s.watch_session_id=ANY($1::uuid[]) AND $2 IN (s.user_a_id,s.user_b_id)
       AND privacy.settings->'hideProfile' IS DISTINCT FROM 'true'::jsonb
