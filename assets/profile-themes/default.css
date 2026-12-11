@@ -26,10 +26,10 @@ html:not([data-site-theme]) :is(.field,.btn:not(.primary),.iconbtn,.my-badge,.ch
 }
 html:not([data-site-theme]) :is(.btn.primary,#load,.auth-submit){background:linear-gradient(160deg,#f0f0f0,#c8c8c8)!important;color:#141414!important;border:1px solid #e7e7e7!important;box-shadow:inset 0 1px #ffffffa0,0 4px 16px #fff1!important}
 html:not([data-site-theme]) :is(.profile-tools .profile-edit,.profile-edit,.profile-shared-history){background:none!important;border-color:transparent!important;box-shadow:none!important}
-/* Default theme: match the reference profile tools layout — pencil above brush. */
+/* Default theme uses the same vertical profile-tool geometry as every other theme. */
 html:not([data-site-theme]) .own-profile-card .profile-tools{
- position:absolute;inset:44px 42px auto auto;display:flex;flex-direction:column;
- align-items:center;gap:30px;z-index:2
+ position:absolute;inset:6px 6px auto auto;display:flex;flex-direction:column;
+ align-items:center;gap:18px;z-index:2
 }
 html:not([data-site-theme]) .own-profile-card .profile-tools .profile-edit{
  position:relative;inset:auto;display:grid;place-items:center;flex:0 0 44px;
