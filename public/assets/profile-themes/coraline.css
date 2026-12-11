@@ -163,3 +163,20 @@ html[data-site-theme="coraline"] .profile-view .own-profile-card .profile-tools 
  visibility:visible!important;opacity:1!important;color:var(--rc-ink)!important
 }
 
+/* Coraline own profile: use the exact Zero Two profile geometry; only the theme materials differ. */
+html[data-site-theme="coraline"] .own-profile-card .profile-hero{
+ align-items:flex-start;gap:clamp(12px,3vw,18px)
+}
+html[data-site-theme="coraline"] .own-profile-card .profile-avatar-frame{
+ width:clamp(100px,29vw,136px);height:clamp(100px,29vw,136px);
+ flex:0 0 clamp(100px,29vw,136px);align-self:start
+}
+html[data-site-theme="coraline"] .own-profile-card .profile-avatar-frame .social-avatar.large{font-size:32px}
+html[data-site-theme="coraline"] .own-profile-card .profile-details{padding-block:3px;padding-inline-end:44px}
+html[data-site-theme="coraline"] .own-profile-card .profile-hero h1{
+ font-size:clamp(21px,5.6vw,28px);line-height:1.15;margin-bottom:5px
+}
+html[data-site-theme="coraline"] .own-profile-card .profile-details p{
+ font-size:13px;line-height:1.35;margin-bottom:5px
+}
+html[data-site-theme="coraline"] .own-profile-card .profile-details p:last-child{font-size:14px;margin:0}
