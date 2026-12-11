@@ -82,6 +82,7 @@
     people:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
     edit:'M14 5l5 5M4 20l1.1-5L16.5 3.6a2 2 0 0 1 2.8 0l1.1 1.1a2 2 0 0 1 0 2.8L9 19Z',
     brush:'M11.6 11.8C14.7 7.7 18.5 3.4 21 2.1c.8-.4 1.3.2.9 1.1-1.2 2.9-4.4 7.8-7.5 11.2Z M10.3 13.8c-2.3-.7-4.3.7-4.9 3.2-.4 1.8-1.4 3.3-3.4 3.9 4.3 1.4 8.9.6 10.1-2.2.7-1.7.1-3.4-1.8-4.9Z',
+    settings:'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM19.4 13.5a7.8 7.8 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.8 7.8 0 0 0-2.6-1.5L14.4 3h-3.6l-.3 2.4A7.8 7.8 0 0 0 8 6.9l-2-.8-1.8 3.1L6 10.5a7.8 7.8 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.8 7.8 0 0 0 2.6 1.5L11 21h3.6l.3-2.4a7.8 7.8 0 0 0 2.7-1.5l2 .8 1.8-3.1Z',
     bow:'M9 9.5 4.8 6.8A2.4 2.4 0 0 0 1 8.8v6.4a2.4 2.4 0 0 0 3.8 2L9 14.5m6-5 4.2-2.7a2.4 2.4 0 0 1 3.8 2v6.4a2.4 2.4 0 0 1-3.8 2L15 14.5M9 12a3 3 0 1 1 6 0 3 3 0 0 1-6 0Z',
     heart:'M12 20.5 3.8 12.3a4.8 4.8 0 0 1 6.8-6.8L12 7l1.4-1.5a4.8 4.8 0 0 1 6.8 6.8Z',
     check:'m5 12 4 4L19 6',
@@ -942,11 +943,11 @@
       CinemaNav.setUser({...person,theme:data.theme,themeKey:data.themeKey});
       const tools=el('div',null,'profile-tools');
       const edit=button('',()=>settings(data));
-      edit.className='profile-edit profile-edit-action';
-      edit.setAttribute('aria-label','Редактировать профиль');
+      edit.className='profile-edit profile-settings-action';
+      edit.setAttribute('aria-label','Настройки аккаунта');
       edit.setAttribute('aria-haspopup','dialog');
-      edit.title='Редактировать профиль';
-      edit.append(icon('edit'));
+      edit.title='Настройки аккаунта';
+      edit.append(icon('settings'));
       const theme=button('',()=>showThemePicker(data,theme));
       theme.className='profile-edit profile-theme-toggle';
       theme.setAttribute('aria-label','Выбор темы профиля');
@@ -1192,62 +1193,112 @@
     box.append(grid,hide,status,save);update();return box;
   }
   function settings(data) {
-    const root=el('div',null,'profile-settings');
+    const root=el('div',null,'profile-settings account-settings');
     const redraw=async()=>{await renderProfile();modal.close()};
-    root.append(avatarSettings(data,redraw));
-    root.append(form('Сохранить профиль',[
-      field('Ник','nickname',{required:true,maxLength:40,value:data.person.nickname}).group,
-      field('Описание','bio',{multiline:true,maxLength:240,value:data.person.bio}).group
-    ],body=>api('/api/profile',{method:'PATCH',body}),redraw));
-    const toggles={watchTime:'Время просмотра',films:'Количество фильмов',sessions:'Количество сеансов',
-      shared:'Совместная статистика',registration:'Дата регистрации',history:'История просмотров',
-      friends:'Общие друзья',presence:'Статус присутствия и последний визит',hideStats:'Скрыть всю статистику',hideProfile:'Скрыть профиль целиком'};
-    const inputs={};
-    const controls=Object.entries(toggles).map(([key,label])=>{
-      const row=el('label',label,'privacy-row');
-      const input=el('input');
-      input.type='checkbox';
-      input.checked=!!data.privacy[key];
-      inputs[key]=input;
-      row.append(input);
-      return row;
-    });
-    root.append(form('Сохранить приватность',[el('h3','Приватность'),...controls],()=>api('/api/profile/privacy',{
-      method:'PATCH',body:Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.checked]))
-    })),action('Посмотреть мой профиль глазами друга',()=>api('/api/profile/friend-preview'),({friends})=>{
-      if(!friends.length){location.href='/profile?view=friend';return}
-      const list=el('div',null,'person-list');
-      for(const friend of friends) list.append(personRow(friend,[link('Посмотреть','/profile?view=friend&friend='+friend.id)]));
-      showModal('Посмотреть глазами друга',list);
-    }));
-    const notifications=window.CinemaNotifications?.settingsSection();
-    if(notifications)root.append(notifications);
-    const push=window.CinemaPwa?.settingsSection();
-    if(push)root.append(push);
-    root.append(form('Изменить пароль',[
-      el('h3','Пароль'),field('Текущий пароль','currentPassword',{type:'password',autocomplete:'current-password',required:true}).group,
-      field('Новый пароль','password',{type:'password',autocomplete:'new-password',required:true}).group,
-      field('Подтверждение','confirmation',{type:'password',autocomplete:'new-password',required:true}).group
-    ],body=>api('/api/auth/password',{method:'POST',body}),result=>{
-      codesPanel(detail,result.recoveryCodes,()=>location.reload());
-    }));
-    root.append(form('Выпустить новые резервные коды',[
-      field('Текущий пароль','password',{type:'password',autocomplete:'current-password',required:true}).group
-    ],body=>api('/api/auth/recovery-codes',{method:'POST',body}),result=>{
-      codesPanel(detail,result.recoveryCodes,()=>settings(data));
-    }));
-    root.append(action('Активные сеансы',()=>api('/api/auth/sessions'),({sessions})=>{
-      const list=el('div',null,'person-list');
-      for(const item of sessions){
-        const row=el('div',null,'person-row');
-        row.append(el('div',(item.current?'Текущий сеанс · ':'')+date(item.created_at)+' · '+(item.user_agent||'Браузер'),'grow'),
-          action('Завершить',()=>api('/api/auth/sessions/'+item.id,{method:'DELETE'}),()=>item.current?location.reload():row.remove()));
-        list.append(row);
+    const screens={
+      profile:()=> {
+        const view=el('div',null,'account-settings-screen');
+        view.append(avatarSettings(data,redraw));
+        view.append(form('Сохранить профиль',[
+          field('Ник','nickname',{required:true,maxLength:40,value:data.person.nickname}).group,
+          field('Описание','bio',{multiline:true,maxLength:240,value:data.person.bio}).group
+        ],body=>api('/api/profile',{method:'PATCH',body}),redraw));
+        return view;
+      },
+      notifications:()=> {
+        const view=el('div',null,'account-settings-screen');
+        const notifications=window.CinemaNotifications?.settingsSection();
+        const push=window.CinemaPwa?.settingsSection();
+        if(notifications)view.append(notifications);
+        if(push)view.append(push);
+        if(!view.childElementCount)view.append(empty('Настройки уведомлений пока недоступны.'));
+        return view;
+      },
+      privacy:()=> {
+        const view=el('div',null,'account-settings-screen');
+        const toggles={watchTime:'Время просмотра',films:'Количество фильмов',sessions:'Количество сеансов',
+          shared:'Совместная статистика',registration:'Дата регистрации',history:'История просмотров',
+          friends:'Общие друзья',presence:'Статус присутствия и последний визит',hideStats:'Скрыть всю статистику',hideProfile:'Скрыть профиль целиком'};
+        const inputs={};
+        const controls=Object.entries(toggles).map(([key,label])=>{
+          const row=el('label',label,'privacy-row');
+          const input=el('input');input.type='checkbox';input.checked=!!data.privacy[key];inputs[key]=input;row.append(input);return row;
+        });
+        view.append(form('Сохранить приватность',[...controls],()=>api('/api/profile/privacy',{
+          method:'PATCH',body:Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.checked]))
+        })),action('Посмотреть мой профиль глазами друга',()=>api('/api/profile/friend-preview'),({friends})=>{
+          if(!friends.length){location.href='/profile?view=friend';return}
+          const list=el('div',null,'person-list');
+          for(const friend of friends)list.append(personRow(friend,[link('Посмотреть','/profile?view=friend&friend='+friend.id)]));
+          showModal('Посмотреть глазами друга',list);
+        }));
+        return view;
+      },
+      security:()=> {
+        const view=el('div',null,'account-settings-screen');
+        view.append(form('Изменить пароль',[
+          field('Текущий пароль','currentPassword',{type:'password',autocomplete:'current-password',required:true}).group,
+          field('Новый пароль','password',{type:'password',autocomplete:'new-password',required:true}).group,
+          field('Подтверждение нового пароля','confirmation',{type:'password',autocomplete:'new-password',required:true}).group
+        ],body=>api('/api/auth/password',{method:'POST',body}),result=>{
+          codesPanel(detail,result.recoveryCodes,()=>settings(data));
+        }));
+        view.append(form('Выпустить новые резервные коды',[
+          field('Текущий пароль','password',{type:'password',autocomplete:'current-password',required:true}).group
+        ],body=>api('/api/auth/recovery-codes',{method:'POST',body}),result=>{
+          codesPanel(detail,result.recoveryCodes,()=>settings(data));
+        }));
+        view.append(action('Активные сеансы',()=>api('/api/auth/sessions'),({sessions})=>{
+          const list=el('div',null,'person-list');
+          for(const item of sessions){
+            const row=el('div',null,'person-row');
+            row.append(el('div',(item.current?'Текущий сеанс · ':'')+date(item.created_at)+' · '+(item.user_agent||'Браузер'),'grow'),
+              action('Завершить',()=>api('/api/auth/sessions/'+item.id,{method:'DELETE'}),()=>item.current?location.reload():row.remove()));
+            list.append(row);
+          }
+          showModal('Активные сеансы',list);
+        }));
+        view.append(link('Скачать мои данные','/api/export'));
+        view.append(action('Выйти из аккаунта',()=>api('/api/auth/logout',{method:'POST'}),()=>{
+          CinemaNav.setUser(null);location.href='/';
+        }));
+        return view;
       }
-      showModal('Активные сеансы',list);
-    }),link('Скачать мои данные','/api/export'),
-    action('Выйти из аккаунта',()=>api('/api/auth/logout',{method:'POST'}),()=>{CinemaNav.setUser(null);location.href='/'}));
-    showModal('Редактировать профиль',root);
+    };
+    const labels=[
+      ['profile','edit','Редактирование профиля','Аватар, имя и описание'],
+      ['notifications','bell','Уведомления','Сообщения и события'],
+      ['security','lock','Безопасность аккаунта','Пароль, резервные коды и сеансы'],
+      ['privacy','people','Приватность','Видимость профиля и статистики']
+    ];
+    function openSection(key){
+      const [id,iconName,title,description]=labels.find(item=>item[0]===key);
+      const back=button('Настройки аккаунта',showHome,'account-settings-back');
+      back.prepend(icon('back'));
+      const heading=el('div',null,'account-settings-heading');
+      heading.append(el('h3',title),el('p',description,'muted'));
+      root.replaceChildren(back,heading,screens[key]());
+      root.dataset.section=key;
+      modal.scrollTop=0;
+    }
+    function showHome(){
+      const heading=el('div',null,'account-settings-heading');
+      heading.append(el('h3','Настройки аккаунта'),el('p','Управление твоим профилем и аккаунтом','muted'));
+      const menu=el('div',null,'account-settings-menu');
+      for(const [key,iconName,title,description] of labels){
+        const item=button('',()=>openSection(key),'account-settings-item');
+        item.append(icon(iconName));
+        const copy=el('span',null,'account-settings-item-copy');
+        copy.append(el('strong',title),el('small',description));
+        item.append(copy);
+        menu.append(item);
+      }
+      root.replaceChildren(heading,menu);
+      delete root.dataset.section;
+      modal.scrollTop=0;
+    }
+    showHome();
+    showModal('Настройки аккаунта',root);
   }
 
   function messageButton(person,preview=false) {
