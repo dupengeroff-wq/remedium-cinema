@@ -45,18 +45,20 @@ export async function query(text, params) {
 }
 
 export async function transaction(work) {
-  const client = await getPool().connect();
+  let client;
   try {
+    client = await getPool().connect();
     await client.query('BEGIN');
     const result = await work(client);
     await client.query('COMMIT');
     return result;
   } catch (error) {
     if (error.code) event('database');
-    await client.query('ROLLBACK').catch(() => {});
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    event('database');
     throw error;
   } finally {
-    client.release();
+    client?.release();
   }
 }
 
