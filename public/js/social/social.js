@@ -250,9 +250,12 @@
     document.body.classList.toggle('profile-kitty',selected==='hello-kitty-pink');
   }
 
-  function fillProfileAvatar(frame,person,_theme) {
-    // The theme decorates the profile; it must not replace its owner's identity.
-    frame.replaceChildren(avatar(person,true));
+  function fillProfileAvatar(frame,person,theme) {
+    // Coraline uses the theme's own character portrait; other themes keep the owner's avatar.
+    const source=theme==='coraline'
+      ? {...person,avatar:'/assets/profile-themes/coraline-avatar.webp'}
+      : person;
+    frame.replaceChildren(avatar(source,true));
   }
 
   function showThemePicker(data,trigger) {
