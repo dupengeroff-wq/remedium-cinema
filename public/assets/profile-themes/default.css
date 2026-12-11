@@ -29,7 +29,7 @@ html:not([data-site-theme]) :is(.profile-tools .profile-edit,.profile-edit,.prof
 /* Default theme uses the same vertical profile-tool geometry as every other theme. */
 html:not([data-site-theme]) .own-profile-card .profile-tools{
  position:absolute;inset:6px 6px auto auto;display:flex;flex-direction:column;
- align-items:center;gap:18px;z-index:2
+ align-items:center;gap:2px;z-index:2
 }
 html:not([data-site-theme]) .own-profile-card .profile-tools .profile-edit{
  position:relative;inset:auto;display:grid;place-items:center;flex:0 0 44px;
