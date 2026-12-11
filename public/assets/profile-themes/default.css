@@ -59,3 +59,4 @@ html:not([data-site-theme])[data-glass-quality="light"]{--rc-default-blur:0px;--
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  html:not([data-site-theme]){--rc-default-main:linear-gradient(145deg,#222222d6,#101010cc)}
 }
+
