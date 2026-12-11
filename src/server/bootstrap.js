@@ -2,6 +2,7 @@ import express from 'express';
 import {createServer} from 'node:http';
 import {Server} from 'socket.io';
 import {close as closeDatabase} from './db/pool.js';
+import {close as closeControlDatabase} from './db/control-pool.js';
 import {installRealtime} from './realtime/index.js';
 import {registerHttp} from './http/app.js';
 import {startPush} from './modules/push/index.js';
@@ -13,7 +14,8 @@ app.set('trust proxy',1);
 const http = createServer(app);
 const io = new Server(http, {maxHttpBufferSize: 100_000});
 const stopPush=startPush();
-const {shutdown}=installRealtime(io,closeDatabase);
+const closeDatabases=async()=>{await Promise.all([closeDatabase(),closeControlDatabase()]);};
+const {shutdown}=installRealtime(io,closeDatabases);
 function stop() {stopPush();shutdown();}
 registerHttp(app,io,express);
 registerPublicAssets(app,express);

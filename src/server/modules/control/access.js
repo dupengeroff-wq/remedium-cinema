@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {authFor,verifyCurrentPassword} from '../auth/index.js';
-import {query} from '../../db/pool.js';
+import {query} from '../../db/control-pool.js';
 import {HttpError,ensure,limiter,sameOrigin,wrap} from '../../http/helpers.js';
 
 const traffic=limiter(120,60000,r=>r.ip);
@@ -18,7 +18,7 @@ export const guard=wrap(async(req,res,next)=>{
     'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
     'X-Frame-Options':'SAMEORIGIN','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});
   traffic(req);
-  req.user=await authFor(req,{touch:false});
+  req.user=await authFor(req,{touch:false,db:query});
   ensure(req.user,401,'Войди на сайт.');
   ensure(req.user.can_control,403,'Доступ закрыт.');
   ensure(!req.get('Sec-Fetch-Site')||['same-origin','none'].includes(req.get('Sec-Fetch-Site')),403,'Открой панель с сайта.');
@@ -46,7 +46,7 @@ export async function verify(req){
   const recent=await query(`SELECT 1 FROM control_audit WHERE actor=$1 AND action='verify'
     AND result='denied' AND reason='403' AND happened_at>now()-interval '10 minutes' OFFSET 4 LIMIT 1`,[req.user.id]);
   ensure(!recent.rowCount,429,'Повтори подтверждение через 10 минут.');
-  const hash=await verifyCurrentPassword(req.user.id,req.body.password);
+  const hash=await verifyCurrentPassword(req.user.id,req.body.password,query);
   await audit(req,'verify');
   req.operation='publish';
   return {hash,at:Date.now()};

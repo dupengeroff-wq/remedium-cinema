@@ -46,10 +46,10 @@ function sessionToken(req) {
 }
 export const publicUser = row => ({id:row.id,...(row.can_control?{canControl:true}:{}),publicId:row.public_id==null?null:String(row.public_id).padStart(3,'0'),login:row.login,nickname:row.nickname,role:row.role,avatar:row.avatar_key?'/api/avatars/'+row.id:null,...themePreference(row.profile_theme),friendCode:row.friend_code});
 
-export async function authFor(req,{touch=true}={}) {
+export async function authFor(req,{touch=true,db=query}={}) {
   const token = sessionToken(req);
   if (!token) return null;
-  const {rows:[row]} = await query(`
+  const {rows:[row]} = await db(`
     SELECT (u.role='creator' AND s.push_detached_at IS NULL AND EXISTS(SELECT FROM control_owner WHERE user_id=u.id)) AS can_control,
     u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
     FROM auth_sessions s JOIN users u ON u.id=s.user_id
@@ -74,8 +74,8 @@ export function requireUser(handler) {
   });
 }
 
-export function verifyCurrentPassword(userId,password){
-  return limited(()=>passwordRow(userId,password));
+export function verifyCurrentPassword(userId,password,db=query){
+  return limited(()=>passwordRow(userId,password,db));
 }
 
 async function issueSession(req,res,user) {
@@ -124,8 +124,8 @@ async function revokeAll(userId,client) {
   return rows.map(row=>row.id);
 }
 
-async function passwordRow(userId,password) {
-  const {rows:[row]}=await query('SELECT password_hash FROM users WHERE id=$1',[userId]);
+async function passwordRow(userId,password,db=query) {
+  const {rows:[row]}=await db('SELECT password_hash FROM users WHERE id=$1',[userId]);
   ensure(validPassword(password) && row && await argon2.verify(row.password_hash,password),403,'Неверный текущий пароль.');
   return row.password_hash;
 }
