@@ -26,6 +26,19 @@ html:not([data-site-theme]) :is(.field,.btn:not(.primary),.iconbtn,.my-badge,.ch
 }
 html:not([data-site-theme]) :is(.btn.primary,#load,.auth-submit){background:linear-gradient(160deg,#f0f0f0,#c8c8c8)!important;color:#141414!important;border:1px solid #e7e7e7!important;box-shadow:inset 0 1px #ffffffa0,0 4px 16px #fff1!important}
 html:not([data-site-theme]) :is(.profile-tools .profile-edit,.profile-edit,.profile-shared-history){background:none!important;border-color:transparent!important;box-shadow:none!important}
+/* Default theme: keep the pencil and brush controls side by side.
+   The shared .profile-edit rule positions each button absolutely; reset that
+   positioning inside the tools row so the later brush button cannot cover the pencil. */
+html:not([data-site-theme]) .own-profile-card .profile-tools{
+ position:absolute;inset:6px 6px auto auto;display:flex;align-items:center;gap:2px;z-index:2
+}
+html:not([data-site-theme]) .own-profile-card .profile-tools .profile-edit{
+ position:relative;inset:auto;display:grid;place-items:center;flex:0 0 44px;
+ width:44px;height:44px;padding:0;color:var(--rc-ink);visibility:visible;opacity:1
+}
+html:not([data-site-theme]) .own-profile-card .profile-tools .profile-edit .social-icon{
+ display:block;width:21px;height:21px;visibility:visible;opacity:1
+}
 html:not([data-site-theme]) .profile-view .profile-actions .btn{background:var(--rc-default-micro)!important;color:var(--rc-ink)!important;border:1px solid var(--rc-default-edge)!important;box-shadow:var(--rc-default-reflect)!important}
 html:not([data-site-theme]) .profile-actions .profile-friend-status .social-icon{color:var(--rc-ink)}
 html:not([data-site-theme]) :is(.cinema-tool,.social-dialog,.picker,.site-question,#finishMovieDialog,.auth-about,#entry .modal){
