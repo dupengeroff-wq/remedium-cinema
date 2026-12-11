@@ -14,9 +14,10 @@ test('Zero Two White is no longer an available theme and old values fall back sa
 });
 
 test('the account settings appearance menu and its screen are removed from the source',async()=>{
-  const [js,css]=await Promise.all([
+  const [js,css,socialCss]=await Promise.all([
     readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8'),
-    readFile(new URL('../public/assets/profile-themes/site.css',import.meta.url),'utf8')
+    readFile(new URL('../public/assets/profile-themes/site.css',import.meta.url),'utf8'),
+    readFile(new URL('../public/css/pages/social.css',import.meta.url),'utf8')
   ]);
   assert.doesNotMatch(js,/Оформление интерфейса|Тёмная и светлая Zero Two|account-appearance-panel|account-appearance-choice/);
   assert.doesNotMatch(css,/account-appearance-panel|account-appearance-choice|account-appearance-preview/);
@@ -24,6 +25,9 @@ test('the account settings appearance menu and its screen are removed from the s
   assert.match(js,/\['notifications','bell','Уведомления'/);
   assert.match(js,/heading\.tabIndex=-1/);
   assert.match(js,/heading\.focus\(\{preventScroll:true\}\)/);
+  assert.match(js,/document\.body\.classList\.add\('account-settings-dialog-open'\)/);
+  assert.match(js,/document\.body\.classList\.remove\('account-settings-dialog-open'\)/);
+  assert.match(socialCss,/body\.account-settings-dialog-open \.profile-settings-action\{\s*visibility:hidden;\s*pointer-events:none;/);
   assert.doesNotMatch(css,/account-appearance-/);
 });
 

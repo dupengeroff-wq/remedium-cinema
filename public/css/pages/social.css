@@ -468,6 +468,12 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
 }
 
 
+/* Keep the profile gear out of view while its account settings dialog is open. */
+body.account-settings-dialog-open .profile-settings-action{
+  visibility:hidden;
+  pointer-events:none;
+}
+
 /* Profile settings share the transparent surfaces of the profile page. */
 .social-dialog:has(.profile-settings){
   -webkit-backdrop-filter:blur(12px);
