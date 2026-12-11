@@ -26,3 +26,38 @@ jobs:
         run: npm ci
       - name: Run full test suite
         run: npm test
+
+  production-smoke:
+    name: Production HTTP smoke
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: https://remedium-cinema-em75.onrender.com
+    steps:
+      - name: Wait for the deployed homepage
+        run: |
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error --location "$BASE_URL/" -o /tmp/remedium-index.html; then
+              break
+            fi
+            sleep 10
+          done
+          test -s /tmp/remedium-index.html
+          grep -q 'site.css?v=zero-two-white-1' /tmp/remedium-index.html
+      - name: Verify production theme stylesheet
+        run: |
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/site.css?v=zero-two-white-1" -o /tmp/remedium-site.css
+          grep -q 'data-site-theme="zero-two-white"' /tmp/remedium-site.css
+          grep -q 'zero-two-white.webp' /tmp/remedium-site.css
+      - name: Verify original Zero Two artwork is served
+        run: |
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two-white.webp" -o /tmp/zero-two-white.webp
+          python - <<'PY'
+          from pathlib import Path
+          image = Path('/tmp/zero-two-white.webp').read_bytes()
+          assert len(image) > 5000, f'Unexpectedly small image: {len(image)} bytes'
+          assert image[:4] == b'RIFF' and image[8:12] == b'WEBP', 'Invalid WebP asset'
+          print(f'Production Zero Two White artwork: {len(image)} bytes, valid WebP')
+          PY
