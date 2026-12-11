@@ -1,5 +1,5 @@
 import {event} from './diagnostics.js';
-import {query} from '../../db/pool.js';
+import {query} from '../../db/control-pool.js';
 
 export function deployed(){
   const sha=process.env.RENDER_GIT_COMMIT;
