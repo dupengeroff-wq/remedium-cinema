@@ -131,6 +131,7 @@
   }
   modal.addEventListener('close',()=>{
     if(modal.open) return;
+    document.body.classList.remove('account-settings-dialog-open');
     cancelCoverSearch?.();
     cancelCoverSearch=null;
   });
@@ -1301,6 +1302,7 @@
       modal.scrollTop=0;
     }
     showHome();
+    document.body.classList.add('account-settings-dialog-open');
     showModal('Настройки аккаунта',root);
   }
 

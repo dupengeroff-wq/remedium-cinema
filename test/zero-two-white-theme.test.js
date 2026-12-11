@@ -24,6 +24,9 @@ test('the account settings appearance menu and its screen are removed from the s
   assert.match(js,/\['notifications','bell','Уведомления'/);
   assert.match(js,/heading\.tabIndex=-1/);
   assert.match(js,/heading\.focus\(\{preventScroll:true\}\)/);
+  assert.match(js,/document\.body\.classList\.add\('account-settings-dialog-open'\)/);
+  assert.match(js,/document\.body\.classList\.remove\('account-settings-dialog-open'\)/);
+  assert.match(css,/body\.account-settings-dialog-open \.profile-settings-action\{\s*visibility:hidden;\s*pointer-events:none;/);
   assert.doesNotMatch(css,/account-appearance-/);
 });
 
