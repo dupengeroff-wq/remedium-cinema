@@ -1,0 +1,56 @@
+/* Shared profile tool geometry and metallic settings gear. Loaded after every theme sheet. */
+:root{
+  --profile-tool-edge-inset:6px;
+  --profile-tool-button-size:44px;
+  --profile-tools-gap:2px;
+  --profile-tool-icon-size:21px;
+}
+
+/* One coordinate system for Default and every named profile theme. */
+html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools,
+html[data-site-theme] body .profile-view .own-profile-card .profile-tools{
+  position:absolute!important;
+  inset:var(--profile-tool-edge-inset) var(--profile-tool-edge-inset) auto auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:var(--profile-tools-gap)!important;
+  z-index:2!important;
+}
+html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools > .profile-edit,
+html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .profile-edit{
+  position:relative!important;
+  inset:auto!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 var(--profile-tool-button-size)!important;
+  width:var(--profile-tool-button-size)!important;
+  height:var(--profile-tool-button-size)!important;
+  margin:0!important;
+  padding:0!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools > .profile-edit > .social-icon,
+html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .profile-edit > .social-icon{
+  display:block!important;
+  flex:none!important;
+  width:var(--profile-tool-icon-size)!important;
+  height:var(--profile-tool-icon-size)!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+
+/* Same SVG metal treatment in every theme; only the surrounding theme may glow. */
+html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools > .profile-settings-action > .social-icon,
+html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .profile-settings-action > .social-icon{
+  filter:drop-shadow(0 0 1.5px rgb(255 160 198 / .38))!important;
+}
+
+/* Hide only the gear belonging to the currently open dialog; the brush stays visible. */
+body.account-settings-dialog-open .profile-view .own-profile-card .profile-tools > .profile-settings-action,
+body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools > .profile-settings-action{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
