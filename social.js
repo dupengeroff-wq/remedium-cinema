@@ -228,15 +228,6 @@
   }
 
   function fillProfileAvatar(frame,person,theme) {
-    if(theme==='coraline'){
-      const image=el('img',null,'coraline-portrait');
-      image.src='/assets/profile-themes/coraline-avatar.webp';
-      image.alt='Коралина';
-      image.loading='eager';
-      image.decoding='async';
-      frame.replaceChildren(image);
-      return;
-    }
     if(theme!=='zero-two'){frame.replaceChildren(avatar(person,true));return}
     const image=el('img',null,'zero-portrait');
     image.src='/assets/profile-themes/zero-two-portrait.webp';
