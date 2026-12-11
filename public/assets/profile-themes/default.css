@@ -60,3 +60,21 @@ html:not([data-site-theme])[data-glass-quality="light"]{--rc-default-blur:0px;--
  html:not([data-site-theme]){--rc-default-main:linear-gradient(145deg,#222222d6,#101010cc)}
 }
 
+/* Default own profile: match the approved Zero Two card proportions.
+   Only the own-profile card geometry changes; monochrome Default materials remain intact. */
+html:not([data-site-theme]) .own-profile-card .profile-hero{
+ align-items:flex-start;gap:clamp(12px,3vw,18px)
+}
+html:not([data-site-theme]) .own-profile-card .profile-avatar-frame{
+ width:clamp(100px,29vw,136px);height:clamp(100px,29vw,136px);
+ flex:0 0 clamp(100px,29vw,136px);align-self:start
+}
+html:not([data-site-theme]) .own-profile-card .profile-avatar-frame .social-avatar.large{font-size:32px}
+html:not([data-site-theme]) .own-profile-card .profile-details{padding-block:3px;padding-inline-end:44px}
+html:not([data-site-theme]) .own-profile-card .profile-hero h1{
+ font-size:clamp(21px,5.6vw,28px);line-height:1.15;margin-bottom:5px
+}
+html:not([data-site-theme]) .own-profile-card .profile-details p{
+ font-size:13px;line-height:1.35;margin-bottom:5px
+}
+html:not([data-site-theme]) .own-profile-card .profile-details p:last-child{font-size:14px;margin:0}
