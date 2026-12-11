@@ -53,9 +53,8 @@ export async function transaction(work) {
     await client.query('COMMIT');
     return result;
   } catch (error) {
-    if (error.code) event('database');
     if (client) await client.query('ROLLBACK').catch(() => {});
-    event('database');
+    if (!client || error.code) event('database');
     throw error;
   } finally {
     client?.release();
