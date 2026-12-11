@@ -34,7 +34,10 @@ function search(params){
 function list(rows){return {items:rows.slice(0,20),more:rows.length>20};}
 const totals=()=>cached('totals',30000,()=>one(`WITH devices AS (${activeDevices})
   SELECT now() AS sampled,(SELECT count(*) FROM users) AS users,
-    (SELECT coalesce(sum(credited_seconds),0) FROM watch_participants) AS seconds,
+    (SELECT coalesce(sum(CASE WHEN EXISTS (
+      SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id
+    ) THEN (SELECT count(*)*5 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
+      ELSE p.credited_seconds END),0) FROM watch_participants p) AS seconds,
     (SELECT count(*) FROM watch_sessions) AS sessions,
     (SELECT count(*) FROM user_achievements) AS awards,
     (SELECT count(*) FROM notifications) AS notifications,
