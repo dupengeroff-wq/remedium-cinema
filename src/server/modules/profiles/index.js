@@ -61,7 +61,7 @@ const historySql=`
     ${historyStatusSql} AS status,
     CASE WHEN EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
       THEN (SELECT count(*)::bigint*5 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
-      ELSE p.credited_seconds END::bigint AS credited_seconds,
+      ELSE p.credited_seconds END::integer AS credited_seconds,
     fr.score AS rating_score,fr.share_with_partners AS rating_share
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
   ${coverJoins}
