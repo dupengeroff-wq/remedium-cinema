@@ -245,6 +245,17 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   assert.deepEqual(before.history,[]);assert.equal(before.canSeeFriends,true);
   assert.equal(before.friendCount,0);assert.deepEqual(before.shared,[]);assert.equal(before.sharedTotal.sessions,0);
   assert(before.person.registeredAt);assert.equal(before.person.online,false);
+  // When the participant aggregate disagrees with the immutable credit ledger,
+  // profile time and history must use the ledger; legacy rows without credits
+  // continue to use their historical aggregate.
+  const ledgerWatch=crypto.randomUUID();
+  await db.query(`INSERT INTO watch_sessions(id,room_id,movie_id,movie_title,media_type,started_at,updated_at,status)
+    VALUES($1,$2,'ledger-audit','Ledger audit','video',now(),now(),'completed')`,[ledgerWatch,oldRoom]);
+  await db.query('INSERT INTO watch_participants(watch_session_id,user_id,credited_seconds) VALUES($1,$2,5580)',[ledgerWatch,b.id]);
+  await db.query('INSERT INTO watch_credits(user_id,slot,watch_session_id) VALUES($1,400000000,$2)',[b.id,ledgerWatch]);
+  const ledgerProfile=(await request('/api/profiles/'+b.id,{token:b.token})).json;
+  assert.equal(ledgerProfile.personal.seconds,5);
+  assert.equal(ledgerProfile.history.find(item=>item.id===ledgerWatch).credited_seconds,5);
   assert.deepEqual((await request('/api/profiles/'+b.id+'/friends',{token:a.token})).json.friends,[]);
   await request('/api/dialogs',{method:'POST',token:a.token,body:{userId:b.id},expect:403});
   await request('/api/friends/'+b.id,{method:'POST',token:a.token});
