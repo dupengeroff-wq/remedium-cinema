@@ -14,7 +14,7 @@ test('Zero Two White is no longer an available theme and old values fall back sa
 });
 
 test('the account settings appearance menu and its screen are removed from the source',async()=>{
-  const [js,css]=await Promise.all([
+  const [js,css,socialCss]=await Promise.all([
     readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8'),
     readFile(new URL('../public/assets/profile-themes/site.css',import.meta.url),'utf8'),
     readFile(new URL('../public/css/pages/social.css',import.meta.url),'utf8')
