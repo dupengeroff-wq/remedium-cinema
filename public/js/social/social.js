@@ -956,13 +956,6 @@
       tools.append(edit,theme);
       card.classList.add('own-profile-card');
       header.append(tools);
-      const approvedActions=el('div',null,'profile-actions approved-own-actions');
-      const editAction=button('Редактировать профиль',()=>settings(data));
-      editAction.setAttribute('aria-haspopup','dialog');
-      const friendsAction=link('Друзья','/friends','btn');
-      friendsAction.prepend(icon('people'));
-      approvedActions.append(editAction,friendsAction);
-      header.append(approvedActions);
     } else {
       const buttons=el('div',null,'profile-actions');
       buttons.append(isFriend?messageButton(person,data.preview):friendRequestButton(data));
