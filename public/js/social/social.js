@@ -1260,9 +1260,6 @@
           showModal('Активные сеансы',list);
         }));
         view.append(link('Скачать мои данные','/api/export'));
-        view.append(action('Выйти из аккаунта',()=>api('/api/auth/logout',{method:'POST'}),()=>{
-          CinemaNav.setUser(null);location.href='/';
-        }));
         return view;
       }
     };
@@ -1283,8 +1280,6 @@
       modal.scrollTop=0;
     }
     function showHome(){
-      const heading=el('div',null,'account-settings-heading');
-      heading.append(el('h3','Настройки аккаунта'),el('p','Управление твоим профилем и аккаунтом','muted'));
       const menu=el('div',null,'account-settings-menu');
       for(const [key,iconName,title,description] of labels){
         const item=button('',()=>openSection(key),'account-settings-item');
@@ -1294,7 +1289,7 @@
         item.append(copy);
         menu.append(item);
       }
-      root.replaceChildren(heading,menu);
+      root.replaceChildren(menu);
       delete root.dataset.section;
       modal.scrollTop=0;
     }
