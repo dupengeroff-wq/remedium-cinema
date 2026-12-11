@@ -9,7 +9,7 @@ test('Zero Two White is no longer an available theme and old values fall back sa
   assert.equal(Object.hasOwn(browserThemeContract.choices,'zero-two-white'),false);
   assert.equal(profileThemes.has('zero-two-white'),false);
   assert.equal(displayTheme('zero-two-white'),DEFAULT_THEME);
-  assert.deepEqual(themePreference('zero-two-white'),{theme:DEFAULT_THEME,themeKey:'zero-two-white'});
+  assert.deepEqual(themePreference('zero-two-white'),{theme:DEFAULT_THEME,themeKey:DEFAULT_THEME});
   assert.equal(themeChoices['zero-two'],'Zero Two (002)');
 });
 
