@@ -212,3 +212,22 @@ html[data-site-theme="coraline"] body.cinema-page #playerShell:not(.is-fullscree
 html[data-site-theme="coraline"] body.cinema-page #cinemaChat .messages{
   background:transparent!important;
 }
+
+
+/* Coraline correction: remove the legacy decorative moon from the chat completely.
+   This is intentionally scoped to Coraline's cinema chat; no replacement artwork,
+   dimensions, message layout, input or other themes are affected. */
+html[data-site-theme="coraline"] body.cinema-page #cinemaChat .messages::before,
+html[data-site-theme="coraline"] body.cinema-page #cinemaChat .messages::after,
+html[data-site-theme="coraline"] body.cinema-page #cinemaChat .messages :is(.planet,.planet-core,.moon,.luna,.chat-moon,.moon-decoration),
+html[data-site-theme="coraline"] body.cinema-page #cinemaChat .messages :is(canvas,svg[aria-hidden="true"]){
+  content:none!important;display:none!important;background:none!important;
+  background-image:none!important;box-shadow:none!important;
+}
+html[data-site-theme="coraline"] body.cinema-page #cinemaChat .messages{
+  background:transparent!important;background-image:none!important;
+}
+html[data-site-theme="coraline"] #cosmos,
+html[data-site-theme="coraline"] .stage5-wallpaper :is(.zt-moon,.zt-character,.zt-water,.zt-ambient,.zt-veil){
+  display:none!important;
+}
