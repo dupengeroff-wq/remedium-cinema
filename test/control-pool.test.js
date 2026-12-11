@@ -23,6 +23,12 @@ test('dedicated pool fails closed when CONTROL_DATABASE_URL is absent',()=>{
   assert.doesNotMatch(result.stderr,/primary\.example/);
 });
 
+test('dedicated pool fails closed when DATABASE_URL is absent',()=>{
+  const result=queryWithEnvironment({DATABASE_URL:'',CONTROL_DATABASE_URL:'postgresql://control:secret@ep-control-pooler.region.aws.neon.tech/db'});
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/DATABASE_URL is missing/);
+});
+
 test('dedicated pool rejects the primary database endpoint',()=>{
   const result=queryWithEnvironment({CONTROL_DATABASE_URL:'postgresql://control:secret@primary.example/db'});
   assert.notEqual(result.status,0);
