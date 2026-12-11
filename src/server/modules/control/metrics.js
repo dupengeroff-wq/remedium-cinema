@@ -1,4 +1,4 @@
-import {query} from '../../db/pool.js';
+import {query} from '../../db/control-pool.js';
 import {migrationFiles} from '../../db/migrations.js';
 import {ensure} from '../../http/helpers.js';
 import {activeDevices} from './announcements.js';
