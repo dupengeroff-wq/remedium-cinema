@@ -1,15 +1,5 @@
 /* Stage5 v0.4.1 shared geometry and materials. Selectors are intentionally restricted
    to Default (no site-theme attribute) and approved Zero Two. Historical modes retain their CSS. */
-/* Own-profile tools: identical vertical placement in every theme. */
-html .own-profile-card .profile-tools{
- position:absolute;inset:6px 6px auto auto;display:flex;flex-direction:column;
- align-items:center;gap:2px;z-index:2
-}
-html .own-profile-card .profile-tools .profile-edit{
- position:relative;inset:auto;display:grid;place-items:center;flex:0 0 44px;
- width:44px;height:44px;padding:0
-}
-
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]){
  --rc-gutter:var(--rc-gutter-phone);--stage5-profile-width:var(--rc-profile-max);
  --stage5-control:var(--rc-radius-control);
@@ -209,19 +199,4 @@ html body.social-page .profile-history-gallery {
 }
 html body.social-page .profile-history-gallery > button.profile-history-tile {
  width:100%!important;min-width:0!important;max-width:100%!important;
-}
-
-/* Coraline uses the same existing edit/theme controls as Zero Two.
-   CSS-only: preserve the profile DOM and every other page section. */
-html[data-site-theme="coraline"] .own-profile-card .profile-tools{
- position:absolute;inset:6px 6px auto auto;display:flex;flex-direction:column;
- align-items:center;gap:2px;z-index:5
-}
-html[data-site-theme="coraline"] .own-profile-card .profile-tools > .profile-edit{
- position:relative;inset:auto;display:grid;place-items:center;flex:0 0 44px;
- width:44px;height:44px;padding:0;visibility:visible;opacity:1;
- background:transparent;border:0;box-shadow:none
-}
-html[data-site-theme="coraline"] .own-profile-card .profile-tools > .profile-edit .social-icon{
- display:block;width:21px;height:21px;visibility:visible;opacity:1;color:var(--rc-ink)
 }
