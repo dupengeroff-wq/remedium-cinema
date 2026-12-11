@@ -11,7 +11,7 @@ test('profile settings gear uses an eightfold-symmetric classic SVG and stays ce
   assert.ok(match,'settings icon path must exist');
   const path=match[1];
   const polygon=path.split(' Z')[0];
-  const points=[...polygon.matchAll(/(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)/g)]
+  const points=[...polygon.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)]
     .map(item=>[Number(item[1]),Number(item[2])]);
   assert.equal(points.length,56,'gear must contain 8 identical teeth with 7 vertices each');
   for(const [x,y] of points){
@@ -20,12 +20,12 @@ test('profile settings gear uses an eightfold-symmetric classic SVG and stays ce
     assert.ok(points.some(([px,py])=>Math.hypot(px-rotated[0],py-rotated[1])<0.012),
       'each tooth vertex must repeat under a 45-degree rotation');
   }
-  assert.match(path,/M 15\\.5 12 A 3\\.5 3\\.5 0 1 1 8\\.5 12 A 3\\.5 3\\.5 0 1 1 15\\.5 12$/,
+  assert.match(path,/M 15\.5 12 A 3\.5 3\.5 0 1 1 8\.5 12 A 3\.5 3\.5 0 1 1 15\.5 12$/,
     'center opening must be a true circle');
   assert.match(js,/viewBox','0 0 24 24/);
-  assert.match(js,/edit\\.append\\(icon\\('settings'\\)\\)/);
-  assert.match(css,/\\.profile-edit\\{[^}]*display:grid;place-items:center;[^}]*width:44px;height:44px/);
-  assert.match(css,/\\.profile-settings-action \\.social-icon\\{[^}]*width:22px;height:22px;[^}]*drop-shadow/);
-  assert.match(css,/\\.profile-settings-action\\{color:#ffe8f1\\}/);
+  assert.match(js,/edit\.append\(icon\('settings'\)\)/);
+  assert.match(css,/\.profile-edit\{[^}]*display:grid;place-items:center;[^}]*width:44px;height:44px/);
+  assert.match(css,/\.profile-settings-action \.social-icon\{[^}]*width:22px;height:22px;[^}]*drop-shadow/);
+  assert.match(css,/\.profile-settings-action\{color:#ffe8f1\}/);
   assert.doesNotMatch(css,/profile-theme-toggle[^}]*drop-shadow/);
 });
