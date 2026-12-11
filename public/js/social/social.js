@@ -283,7 +283,7 @@
     }
     tabs.append(themeTab,badgeTab);picker.append(tabs,themes,badges);
     let saving=false;
-    const choices=Object.entries(profileThemes).map(([theme,label])=>{
+    const choices=Object.entries(profileThemes).filter(([theme])=>theme!=='zero-two-white').map(([theme,label])=>{
       const chosen=theme===(data.theme||'none');
       const option=button('',()=>save(theme));
       option.className='profile-theme-card';
@@ -1206,6 +1206,67 @@
         ],body=>api('/api/profile',{method:'PATCH',body}),redraw));
         return view;
       },
+      appearance:()=> {
+        const view=el('div',null,'account-settings-screen');
+        const panel=el('section',null,'account-appearance-panel');
+        const intro=el('div',null,'account-appearance-intro');
+        intro.append(el('strong','Оформление интерфейса'),el('p','Выбери атмосферу REMEDIUM CINEMA. Настройка сохранится в аккаунте.','muted'));
+        const grid=el('div',null,'account-appearance-grid');
+        const status=el('p',null,'form-status account-appearance-status');
+        status.setAttribute('role','status');
+        const themes=[
+          {key:'zero-two',title:'Тёмное',description:'Красно-розовая Zero Two',sample:'account-appearance-dark'},
+          {key:'zero-two-white',title:'Светлое',description:'Белая Zero Two',sample:'account-appearance-light'}
+        ];
+        let saving=false;
+        const controls=themes.map(theme=>{
+          const option=button('',()=>saveAppearance(theme.key));
+          option.className='account-appearance-choice';
+          option.dataset.theme=theme.key;
+          option.setAttribute('aria-pressed',String((data.theme||'zero-two')===theme.key));
+          const sample=el('span',null,'account-appearance-preview '+theme.sample);
+          sample.setAttribute('aria-hidden','true');
+          const copy=el('span',null,'account-appearance-copy');
+          copy.append(el('strong',theme.title),el('small',theme.description));
+          const marker=el('span',null,'account-appearance-marker');
+          marker.textContent=(data.theme||'zero-two')===theme.key?'✓':'';
+          option.append(sample,copy,marker);
+          return option;
+        });
+        async function saveAppearance(theme){
+          if(saving||!viewer||viewer.id!==data.person.id)return;
+          if(theme===(data.theme||'zero-two'))return;
+          saving=true;
+          controls.forEach(control=>control.disabled=true);
+          status.textContent='Сохраняем оформление…';
+          try{
+            const saved=await api('/api/profile/theme',{method:'PATCH',body:{theme,userId:data.person.id}});
+            data.theme=saved.theme;
+            data.themeKey=saved.themeKey;
+            viewer.theme=saved.theme;
+            viewer.themeKey=saved.themeKey;
+            CinemaNav.setUser(viewer);
+            applyProfileTheme(saved.theme);
+            CinemaAppearance.reveal(saved.theme);
+            controls.forEach(control=>{
+              const selected=control.dataset.theme===saved.theme;
+              control.setAttribute('aria-pressed',String(selected));
+              const marker=control.querySelector('.account-appearance-marker');
+              if(marker)marker.textContent=selected?'✓':'';
+            });
+            status.textContent='Оформление сохранено.';
+          }catch(error){
+            status.textContent=historyRequestError(error);
+          }finally{
+            saving=false;
+            controls.forEach(control=>control.disabled=false);
+          }
+        }
+        grid.append(...controls);
+        panel.append(intro,grid,status);
+        view.append(panel);
+        return view;
+      },
       notifications:()=> {
         const view=el('div',null,'account-settings-screen');
         const notifications=window.CinemaNotifications?.settingsSection();
@@ -1265,6 +1326,7 @@
     };
     const labels=[
       ['profile','edit','Редактирование профиля','Аватар, имя и описание'],
+      ['appearance','brush','Оформление интерфейса','Тёмная и светлая Zero Two'],
       ['notifications','bell','Уведомления','Сообщения и события'],
       ['security','lock','Безопасность аккаунта','Пароль, резервные коды и сеансы'],
       ['privacy','people','Приватность','Видимость профиля и статистики']
