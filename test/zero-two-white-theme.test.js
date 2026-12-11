@@ -27,6 +27,8 @@ test('the account settings appearance menu and its screen are removed from the s
   assert.match(js,/heading\.focus\(\{preventScroll:true\}\)/);
   assert.match(js,/document\.body\.classList\.add\('account-settings-dialog-open'\)/);
   assert.match(js,/document\.body\.classList\.remove\('account-settings-dialog-open'\)/);
+  assert.match(js,/modal\.addEventListener\('close',\(\)=>\{[\s\S]{0,180}document\.body\.classList\.remove\('account-settings-dialog-open'\)/);
+  assert.match(js,/document\.body\.classList\.add\('account-settings-dialog-open'\);\s*showModal\('Настройки аккаунта'/);
   assert.match(socialCss,/body\.account-settings-dialog-open \.profile-tools \.profile-settings-action\{\s*visibility:hidden!important;\s*pointer-events:none!important;/);
   assert.match(css,/\.profile-tools \.profile-settings-action\{[^}]*visibility:visible!important/);
   assert.doesNotMatch(socialCss,/account-settings-dialog-open[^}]*profile-theme-toggle/);
