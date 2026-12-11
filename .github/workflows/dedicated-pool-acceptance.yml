@@ -30,5 +30,7 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Configure isolated PGlite loopback alias
+        run: echo "127.0.0.1 ep-control-pooler.test" | sudo tee -a /etc/hosts
       - name: Run syntax checks and complete test suite
         run: npm test
