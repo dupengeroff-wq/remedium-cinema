@@ -8,12 +8,13 @@ function getPool() {
   const url = process.env.CONTROL_DATABASE_URL;
   if (!url) throw new Error('CONTROL_DATABASE_URL is missing');
   const connection = new URL(url);
-  const primary = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null;
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is missing; cannot verify pool separation');
+  const primary = new URL(process.env.DATABASE_URL);
 
   if (!['postgres:', 'postgresql:'].includes(connection.protocol)) {
     throw new Error('CONTROL_DATABASE_URL must be a PostgreSQL URL');
   }
-  if (primary && connection.hostname === primary.hostname) {
+  if (connection.hostname === primary.hostname) {
     throw new Error('CONTROL_DATABASE_URL must use a distinct Neon pool endpoint');
   }
   if (!connection.hostname.includes('-pooler.')) {
