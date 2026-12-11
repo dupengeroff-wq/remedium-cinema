@@ -26,7 +26,7 @@ const personalSql=`
     SELECT c.slot FROM watch_credits c LEFT JOIN watch_participants p USING (watch_session_id,user_id)
     WHERE c.user_id=$1 AND p.history_deleted_at IS NULL
   )
-  SELECT coalesce(sum(p.credited_seconds),0)::bigint AS seconds,
+  SELECT (SELECT count(*)::bigint*5 FROM visible_credits) AS seconds,
     count(DISTINCT w.movie_id) AS films, count(*) AS sessions,
     (SELECT count(DISTINCT (to_timestamp(slot*5) AT TIME ZONE 'UTC')::date) FROM visible_credits) AS days,
     (SELECT to_timestamp((max(slot)+1)*5) FROM visible_credits) AS last,
@@ -34,7 +34,7 @@ const personalSql=`
       LEFT JOIN watch_participants own ON own.watch_session_id=s.watch_session_id AND own.user_id=s.profile_id
       WHERE s.profile_id=$1 AND own.history_deleted_at IS NULL) AS shared_count
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
-  WHERE p.user_id=$1 AND p.credited_seconds>0 AND p.history_deleted_at IS NULL`;
+  WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)`;
 const coverColumns=`
     coalesce(w.history_title,r.title,d.title) AS selected_title,
     CASE WHEN w.history_cover_set THEN w.history_poster_url ELSE coalesce(r.poster_url,d.poster_url) END AS selected_poster,
@@ -48,7 +48,8 @@ const historySql=`
     ${coverColumns},w.history_revision AS poster_revision,
     CASE WHEN w.status='running' AND w.updated_at<now()-interval '25 seconds' THEN w.updated_at ELSE w.ended_at END AS ended_at,
     ${historyStatusSql} AS status,
-    p.credited_seconds,fr.score AS rating_score,fr.share_with_partners AS rating_share
+    coalesce((SELECT count(*)::bigint*5 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id),0)::bigint AS credited_seconds,
+    fr.score AS rating_score,fr.share_with_partners AS rating_share
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
   ${coverJoins}
   LEFT JOIN film_ratings fr ON fr.user_id=$3::uuid AND fr.movie_id=w.movie_id AND fr.user_id=p.user_id
