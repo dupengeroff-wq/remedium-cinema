@@ -145,3 +145,21 @@ html[data-site-theme="coraline"][data-glass-quality="light"]{
 @media(prefers-reduced-transparency:reduce){
  html[data-site-theme="coraline"]{--coraline-panel:#132e3b;--coraline-control:#102532;--coraline-dialog:#091421}
 }
+
+/* Coraline own-profile controls: keep the existing edit and theme buttons visible,
+   in the same vertical positions as Zero Two; do not alter profile markup or layout. */
+html[data-site-theme="coraline"] .own-profile-card .profile-tools{
+ position:absolute!important;inset:6px 6px auto auto!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ gap:2px!important;z-index:5!important
+}
+html[data-site-theme="coraline"] .own-profile-card .profile-tools > .profile-edit{
+ position:relative!important;inset:auto!important;display:grid!important;
+ place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;
+ padding:0!important;visibility:visible!important;opacity:1!important;
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+html[data-site-theme="coraline"] .own-profile-card .profile-tools > .profile-edit .social-icon{
+ display:block!important;width:21px!important;height:21px!important;
+ visibility:visible!important;opacity:1!important;color:var(--rc-ink)!important
+}
