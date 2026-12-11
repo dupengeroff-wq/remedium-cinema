@@ -951,10 +951,6 @@
       theme.title='Выбор темы профиля';
       theme.append(icon('brush'));
       tools.append(edit,theme);
-      // Keep historical theme tools; approved modes expose the same actions in one row.
-      const friends=link('','/friends','profile-edit profile-friends-action');
-      friends.title='Друзья';friends.setAttribute('aria-label','Друзья');
-      friends.append(icon('people'));tools.append(friends);
       card.classList.add('own-profile-card');
       header.append(tools);
       const approvedActions=el('div',null,'profile-actions approved-own-actions');
