@@ -60,5 +60,3 @@ html:not([data-site-theme])[data-glass-quality="light"]{--rc-default-blur:0px;--
  html:not([data-site-theme]){--rc-default-main:linear-gradient(145deg,#222222d6,#101010cc)}
 }
 
-/* Match Zero Two: remove the dedicated bottom action row only. */
-html:not([data-site-theme]) .profile-view .own-profile-card .approved-own-actions{display:none!important}
