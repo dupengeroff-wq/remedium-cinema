@@ -1,0 +1,53 @@
+name: REMEDIUM audited fixes
+
+on:
+  push:
+    branches:
+      - fix/primary-audit-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remedium-audited-fixes
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Node 22 — syntax, complete suite and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Syntax checks
+        run: npm run check
+      - name: Complete test suite
+        run: npm test
+      - name: Dependency audit
+        if: always()
+        run: npm audit --audit-level=moderate
+
+  neon-qa-integration:
+    name: Isolated HTTP, Socket.IO and Neon QA integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REMEDIUM_TEST_NEON_QA: '1'
+      REMEDIUM_QA_DATABASE_URL: ${{ secrets.REMEDIUM_QA_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run isolated Neon QA integration
+        run: node --test test/cinema.test.js
