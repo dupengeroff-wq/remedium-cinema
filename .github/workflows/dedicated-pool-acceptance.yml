@@ -1,0 +1,40 @@
+name: Dedicated Pool acceptance
+
+on:
+  push:
+    branches:
+      - control/acceptance-dedicated-pool
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dedicated-pool-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node 22 — syntax and test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout acceptance branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Configure isolated PGlite loopback alias
+        run: echo "127.0.0.1 ep-control-pooler.test" | sudo tee -a /etc/hosts
+      - name: Run syntax checks and complete test suite
+        run: npm test
+      - name: Smoke-test the isolated Neon QA pool (required)
+        env:
+          REMEDIUM_QA_DATABASE_URL: ${{ secrets.REMEDIUM_QA_DATABASE_URL }}
+        run: node --test test/control-pool.neon-smoke.js

@@ -1,5 +1,5 @@
 import {createHmac,randomBytes} from 'node:crypto';
-import {query,transaction} from '../../db/pool.js';
+import {query,transaction} from '../../db/control-pool.js';
 import {ensure,uuid,limiter} from '../../http/helpers.js';
 import {safeEqual} from '../auth/index.js';
 import {systemLinks} from '../notifications/links.js';
