@@ -231,3 +231,17 @@ html[data-site-theme="coraline"] #cosmos,
 html[data-site-theme="coraline"] .stage5-wallpaper :is(.zt-moon,.zt-character,.zt-water,.zt-ambient,.zt-veil){
   display:none!important;
 }
+
+
+/* Coraline: remove the legacy decorative moon attached to the chat panel itself.
+   The moon is #cinemaChat::before (not a child of .messages), so target the
+   actual pseudo-element. Keep the chat panel, messages, input and geometry intact. */
+html[data-site-theme="coraline"] #cinemaChat::before,
+html[data-site-theme="coraline"] #cinemaChat::after{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  background-image:none!important;
+  animation:none!important;
+  box-shadow:none!important;
+}
