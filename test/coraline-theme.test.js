@@ -26,7 +26,7 @@ test('Coraline migration only expands the previous allowed values and does not u
   assert.doesNotMatch(next,/\b(?:UPDATE\s+users|DELETE\s+FROM|INSERT\s+INTO|SET\s+DEFAULT|DROP\s+TABLE)\b/i);
 });
 test('all separate Coraline graphic assets exist and WebP files are genuine',async()=>{
-  const assets=['coraline-avatar.webp','coraline-background.webp','coraline-background-mobile.webp','coraline-preview.webp','coraline-button.svg','coraline-thread.svg'];
+  const assets=['coraline-avatar.webp','coraline-background.webp','coraline-background-mobile.webp','coraline-preview.webp','coraline-cinema.webp','coraline-button.svg','coraline-thread.svg'];
   for(const name of assets){
     const data=await readFile(new URL('../public/assets/profile-themes/'+name,import.meta.url));
     assert(data.length>100,name);
