@@ -8,6 +8,7 @@ export const themeChoices = Object.freeze({
   'hello-kitty-pink':'Hello Kitty',
   'sakura-night':'Сакура',
   'zero-two':'Zero Two (002)',
+  'zero-two-white':'Zero Two White',
   coraline:'Коралина в Стране Кошмаров'
 });
 export const legacyDisplay = Object.freeze({
