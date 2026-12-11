@@ -145,3 +145,20 @@ html[data-site-theme="coraline"][data-glass-quality="light"]{
 @media(prefers-reduced-transparency:reduce){
  html[data-site-theme="coraline"]{--coraline-panel:#132e3b;--coraline-control:#102532;--coraline-dialog:#091421}
 }
+
+/* Coraline own-profile controls: match the existing Zero Two + Default pencil/brush pair. */
+html[data-site-theme="coraline"] .profile-view .own-profile-card .profile-tools{
+ position:absolute!important;inset:6px 6px auto auto!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ gap:2px!important;z-index:2!important
+}
+html[data-site-theme="coraline"] .profile-view .own-profile-card .profile-tools > .profile-edit{
+ position:relative!important;inset:auto!important;display:grid!important;
+ place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;
+ margin:0!important;padding:0!important;visibility:visible!important;opacity:1!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;filter:none!important
+}
+html[data-site-theme="coraline"] .profile-view .own-profile-card .profile-tools > .profile-edit .social-icon{
+ display:block!important;width:21px!important;height:21px!important;
+ visibility:visible!important;opacity:1!important;color:var(--rc-ink)!important
+}
