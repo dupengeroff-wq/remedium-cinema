@@ -162,3 +162,8 @@ html[data-site-theme="coraline"] .profile-view .own-profile-card .profile-tools 
  display:block!important;width:21px!important;height:21px!important;
  visibility:visible!important;opacity:1!important;color:var(--rc-ink)!important
 }
+
+/* Coraline: hide the legacy extra action; keep only the pencil and brush in profile-tools. */
+html[data-site-theme="coraline"] .profile-view .own-profile-card .approved-own-actions{
+ display:none!important
+}
