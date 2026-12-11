@@ -1,3 +1,4 @@
+import {systemLink} from './links.js';
 import {requireUser} from '../auth/index.js';
 import {inviteStatus} from '../messages/index.js';
 import {ensure,limiter,text,uuid} from '../../http/helpers.js';
@@ -10,8 +11,6 @@ const rarity={silver:'Серебряное',gold:'Золотое',diamond:'Ал�
 const achievements=new Map(catalog.map(card=>[card.id,card]));
 const readLimit=limiter(120,60000,req=>req.user.id);
 const writeLimit=limiter(60,60000,req=>req.user.id);
-const publishLimit=limiter(12,60000,req=>req.user.id);
-const systemKinds=new Set(['theme','release','feature','maintenance','technical']);
 const bigint=value=>typeof value==='string' && /^(0|[1-9]\d{0,18})$/.test(value) && BigInt(value)<=9223372036854775807n;
 const cursorFor=row=>Buffer.from(JSON.stringify({id:row.id,at:row.cursor_at})).toString('base64url');
 
@@ -69,6 +68,7 @@ function present(row,accountId) {
     }
     case 'system':
       ({title,description}=row.metadata);
+      href=systemLink(row.metadata.href);
       break;
   }
   return {id:row.id,kind:row.kind,title,description,href,image,createdAt:row.created_at,
@@ -122,19 +122,6 @@ export function mountNotifications(app,io) {
     if(result.rowCount)signal(req.user.id);
     else ensure((await query('SELECT 1 FROM notifications WHERE recipient_id=$1 AND id=$2',[req.user.id,id])).rowCount,
       404,'Уведомление не найдено.');
-    res.json({accountId:req.user.id,ok:true});
-  }));
-  // Targeted owner publication. The role and sender come from the server session.
-  app.post(base+'/system',write(async(req,res)=>{
-    ensure(req.user.role==='creator',403,'Публиковать уведомления может только владелец.');
-    publishLimit(req);
-    const {recipient,kind,key}=req.body;
-    const title=text(req.body.title,100).toWellFormed(),description=text(req.body.description,280).toWellFormed();
-    ensure(uuid(recipient) && systemKinds.has(kind) && uuid(key) && title && description,400,'Заполни данные уведомления.');
-    ensure((await query('SELECT 1 FROM users WHERE id=$1',[recipient])).rowCount,404,'Получатель не найден.');
-    await query(`SELECT record_notification($1,$2,'system',$3,$4,statement_timestamp(),NULL,NULL,$5)`,
-      [recipient,req.user.id,kind==='technical'||kind==='maintenance'?'technical':'updates',key.toLowerCase(),{kind,title,description}]);
-    signal(recipient.toLowerCase());
     res.json({accountId:req.user.id,ok:true});
   }));
 }

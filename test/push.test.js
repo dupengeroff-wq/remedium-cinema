@@ -76,7 +76,7 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   const receiver=async()=>JSON.parse('['+(await readFile(file,'utf8').catch(()=>'' )).trim().split('\n').filter(Boolean).join(',')+']');
   const jobs=async()=>Number((await f.db.query('SELECT count(*) AS n FROM push_deliveries')).rows[0].n);
   const system=(recipient,key=randomUUID())=>req('/api/notifications/system',o,{method:'POST',
-    body:{accountId:o.id,recipient,kind:'feature',key,title:'Тестовая новость',description:'QA'}});
+    body:{confirm:true,password:f.password,accountId:o.id,recipient,kind:'feature',key,title:'Тестовая новость',description:'QA'}});
   const fast=()=>f.db.query("UPDATE push_deliveries SET due_at=now() WHERE finished_at IS NULL");
   const sessionClose=u=>req('/api/auth/logout',u,{method:'POST'});
 

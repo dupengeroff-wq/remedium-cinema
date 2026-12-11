@@ -19,7 +19,53 @@
     {label:'Наш список фильмов',panel:'watchlist',icon:'films'},
     {label:'Достижения',href:'/achievements',icon:'trophy'}
   ];
+  let allowedId=null,controlLink,controlDialog;
+  function showControl(user) {
+    if(user?.canControl===true)allowedId=user.id;
+    if(!user||user.id!==allowedId){
+      allowedId=null;
+      controlLink?.remove();
+      controlLink=null;
+      controlDialog?.close();
+      return;
+    }
+    if(controlLink)return;
+    const link=el('a',null,'cinema-nav-row');
+    link.href='/admin';
+    link.append(icon('shield'),el('span','Панель управления','cinema-nav-label'));
+    controlLink=el('li');
+    controlLink.append(link);
+    list.append(controlLink);
+    // Keep the room document, socket, player and chat mounted on iOS too.
+    if(onCinema)link.onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey)return;
+      e.preventDefault();
+      setOpen(false);
+      const dialog=controlDialog=el('dialog'),frame=el('iframe');
+      dialog.style.cssText='padding:0;border:0;background:#0b0c10;width:100%;height:100dvh;max-height:100%;max-width:100%;margin:auto';
+      frame.title='Панель управления';
+      frame.style.cssText='display:block;width:100%;height:100%;border:0';
+      frame.src='/admin';
+      frame.referrerPolicy='no-referrer';
+      const leave=event=>{
+        if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data==='close-control')dialog.close();
+      };
+      addEventListener('message',leave);
+      dialog.onclose=()=>{removeEventListener('message',leave);dialog.remove();controlDialog=null;toggle.focus({preventScroll:true});};
+      dialog.append(frame);
+      document.body.append(dialog);
+      dialog.showModal();
+    };
+  }
+  if('BroadcastChannel' in window)new BroadcastChannel('rc-session-change').onmessage=()=>showControl(null);
+  addEventListener('pageshow',e=>{
+    if(e.persisted&&allowedId){
+      showControl(null);
+      api('/api/auth/me').then(({user})=>showControl(user)).catch(()=>{});
+    }
+  });
   const icons={
+    shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6',
     trophy:'M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8m-6-2h4',
     download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
     logout:'M10 4H5v16h5 M9 12h12 M16 7l5 5-5 5',
@@ -218,6 +264,7 @@
     window.CinemaAchievementNotice?.setUser(user);
     window.CinemaPwa?.setUser(user);
     window.CinemaNotifications?.setUser(user);
+    showControl(user);
     account.hidden=!user;
     const name=user?.nickname||'';
     nickname.textContent=name;

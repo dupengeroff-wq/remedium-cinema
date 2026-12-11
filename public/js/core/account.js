@@ -71,6 +71,11 @@
     const timer=controller?setTimeout(()=>controller.abort(),16000):null;
     try {
       const response=await fetch(url,{...options,body,headers,credentials:'same-origin',cache:'no-store',signal:options.signal||controller?.signal});
+      if(response.ok&&/^\/api\/auth\/(login|logout|register|password|recover|sessions\/)/.test(url)&&'BroadcastChannel' in window){
+        const channel=new BroadcastChannel('rc-session-change');
+        channel.postMessage('changed');
+        channel.close();
+      }
       return checkedResponse(response.ok,response.status,await response.json().catch(()=>({})));
     }finally{if(timer!==null)clearTimeout(timer);}
   }

@@ -1,3 +1,4 @@
+import {event as diagnostic} from '../control/diagnostics.js';
 import {query,transaction} from '../../db/pool.js';
 import {requireUser} from '../auth/index.js';
 import catalog from './catalog.json' with {type:'json'};
@@ -78,7 +79,7 @@ export function startAwards(io){
           await query("UPDATE achievement_jobs SET due_at=now()+interval '1 minute' WHERE user_id=$1",[id]);
         }
       }
-    }catch(error){console.warn('Achievement queue:',error.code||error.name);}
+    }catch(error){diagnostic('queue');}
     finally{running=false;}
   }
   const timer=setInterval(drain,10000);

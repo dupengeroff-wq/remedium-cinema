@@ -56,7 +56,7 @@ export async function unsubscribe(user,session,endpoint) {
 
 export async function opening(id,user,session) {
   const {rows:[row]}=await query(`
-    SELECT n.kind,n.conversation_id,n.sender_id,n.category,p.binding,
+    SELECT n.metadata->>'href' AS href,n.kind,n.conversation_id,n.sender_id,n.category,p.binding,
       n.read_at IS NULL AND j.expires_at>statement_timestamp() AS "show",
       dm.id IS NOT NULL AS message_exists,
       f.status='pending' AS incoming
@@ -107,7 +107,7 @@ export async function prepareDelivery(job) {
       LEFT JOIN push_preferences pref ON pref.user_id=p.user_id
       WHERE j.id=$1 AND j.lease=$2 FOR UPDATE OF p,j`,[job.id,job.lease]);
     if(!row?.eligible||row.superseded){
-      await db.query(`UPDATE push_deliveries SET finished_at=statement_timestamp(),lease=NULL,lease_until=NULL
+      await db.query(`UPDATE push_deliveries SET outcome=CASE WHEN attempts>0 THEN 'failed' ELSE 'skipped' END,finished_at=statement_timestamp(),lease=NULL,lease_until=NULL
         WHERE id=$1 AND lease=$2`,[job.id,job.lease]);
       return null;
     }
@@ -128,8 +128,9 @@ export async function finishDelivery(job,{success=false,expired=false,retry=0}={
     await db.query('SELECT id FROM push_subscriptions WHERE id=$1 FOR UPDATE',[job.subscription_id]);
     const result=await db.query(`UPDATE push_deliveries SET lease=NULL,lease_until=NULL,
        due_at=statement_timestamp()+$3::int*interval '1 second',
+       outcome=CASE WHEN $3::int=0 OR expires_at<=statement_timestamp() THEN $4::text END,
        finished_at=CASE WHEN $3::int=0 OR expires_at<=statement_timestamp() THEN statement_timestamp() ELSE NULL END
-       WHERE id=$1 AND lease=$2 RETURNING binding`,[job.id,job.lease,retry]);
+       WHERE id=$1 AND lease=$2 RETURNING binding`,[job.id,job.lease,retry,success?'accepted':expired?'invalid':'failed']);
     if(!result.rowCount||!(success||expired))return;
     await db.query(`UPDATE push_subscriptions SET
       last_success_at=CASE WHEN $3 THEN statement_timestamp() ELSE last_success_at END,

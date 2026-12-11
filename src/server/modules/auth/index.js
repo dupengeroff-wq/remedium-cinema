@@ -44,13 +44,14 @@ function sessionToken(req) {
   const token = raw?.slice(cookie.length+1);
   return /^[A-Za-z0-9_-]{43}$/.test(token||'') ? token : null;
 }
-export const publicUser = row => ({id:row.id,publicId:row.public_id==null?null:String(row.public_id).padStart(3,'0'),login:row.login,nickname:row.nickname,role:row.role,avatar:row.avatar_key?'/api/avatars/'+row.id:null,...themePreference(row.profile_theme),friendCode:row.friend_code});
+export const publicUser = row => ({id:row.id,...(row.can_control?{canControl:true}:{}),publicId:row.public_id==null?null:String(row.public_id).padStart(3,'0'),login:row.login,nickname:row.nickname,role:row.role,avatar:row.avatar_key?'/api/avatars/'+row.id:null,...themePreference(row.profile_theme),friendCode:row.friend_code});
 
 export async function authFor(req,{touch=true}={}) {
   const token = sessionToken(req);
   if (!token) return null;
   const {rows:[row]} = await query(`
-    SELECT u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
+    SELECT (u.role='creator' AND s.push_detached_at IS NULL AND EXISTS(SELECT FROM control_owner WHERE user_id=u.id)) AS can_control,
+    u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
     FROM auth_sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()`,[hashToken(token)]);
   if (!row || !touch) return row??null;
@@ -73,7 +74,12 @@ export function requireUser(handler) {
   });
 }
 
+export function verifyCurrentPassword(userId,password){
+  return limited(()=>passwordRow(userId,password));
+}
+
 async function issueSession(req,res,user) {
+  if(user.role==='creator')user.can_control=!!(await query('SELECT FROM control_owner WHERE user_id=$1',[user.id])).rowCount;
   const token=random();
   await transaction(async client=>{
     const {rowCount}=await client.query('SELECT 1 FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[user.id,user.password_hash]);

@@ -122,7 +122,7 @@ test('notifications over authenticated HTTP and real Socket.IO, with independent
   const prepared=await req('/api/achievements/notifications/prepare',b,{method:'POST',body:{accountId:b.id,token:randomUUID()}});
   assert(prepared.pending>=1);
 
-  const body={recipient:b.id,kind:'theme',key:randomUUID(),title:'<b>Новая тема</b>',description:'Коралина'};
+  const body={confirm:true,password:f.password,recipient:b.id,kind:'theme',key:randomUUID(),title:'<b>Новая тема</b>',description:'Коралина'};
   await post('/system',e,body,403);
   const previousSignals=counts.two;
   await post('/system',owner,body);

@@ -1,3 +1,4 @@
+import argon2 from 'argon2';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -23,6 +24,7 @@ export async function notificationFixture({preMigration}={}) {
     database='postgresql://postgres:postgres@'+endpoint.host+'/postgres';
     closeDB=async()=>{try{await bridge.stop();}finally{await db.close();}};
   }
+  const password=randomBytes(24).toString('hex');
   const owner=randomUUID(),alice=randomUUID(),bob=randomUUID(),eve=randomUUID();
   const running=new Set();
   async function close() {
@@ -41,6 +43,7 @@ export async function notificationFixture({preMigration}={}) {
         }
       }
     }
+    await db.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await argon2.hash(password),owner]);
   } catch(error){await close();throw error;}
 
   async function session(id) {
@@ -86,5 +89,5 @@ export async function notificationFixture({preMigration}={}) {
     throw new Error('Isolated server failed readiness: '+logs);
   }
 
-  return {db,owner,alice,bob,eve,session,start,close};
+  return {db,password,owner,alice,bob,eve,session,start,close};
 }

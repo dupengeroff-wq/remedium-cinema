@@ -1,3 +1,5 @@
+import {event as diagnostic} from '../control/diagnostics.js';
+import {systemLink} from '../notifications/links.js';
 import {createHash} from 'node:crypto';
 import {authFor,requireUser} from '../auth/index.js';
 import {notificationCount} from '../notifications/store.js';
@@ -19,7 +21,7 @@ export function pushRoute(row) {
   if(row.kind==='friend_request')return row.incoming?'/friends?tab=requests':'/friends';
   if(row.kind==='friend_accepted')return uuid(row.sender_id)?'/profile/'+row.sender_id:'/friends';
   if(row.kind==='achievement')return '/achievements';
-  return '/?notifications=1';
+  return row.kind==='system'&&systemLink(row.href)||'/?notifications=1';
 }
 function group(row,id) {
   return createHash('sha256').update(row.binding+':'+(row.kind==='message'&&row.conversation_id?row.conversation_id:id))
@@ -81,7 +83,7 @@ export async function drainPush(details,send=sendWebPush) {
       .digest('base64url').slice(0,32);
     let status;
     try{await send(row,details,topic);}catch(error){
-      status=Number(error.statusCode)||0;
+      diagnostic('push');status=Number(error.statusCode)||0;
       const expired=[404,410].includes(status);
       const transient=status===0||status===429||status>=500;
       const retry=transient&&row.attempts<4?[20,75,240][row.attempts-1]:0;
@@ -107,7 +109,7 @@ export function startPush() {
           WHERE finished_at<statement_timestamp()-interval '30 days' ORDER BY finished_at LIMIT 500)`);
       }
       schedule(processed?6000:16000);
-    }catch(error){console.warn('Push queue:',error.code||error.name);schedule(30000);}
+    }catch(error){diagnostic('queue');schedule(30000);}
   }
   function schedule(delay){if(!stopped){timer=setTimeout(run,delay);timer.unref();}}
   schedule(3000);

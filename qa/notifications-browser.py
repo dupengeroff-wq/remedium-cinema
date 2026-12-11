@@ -34,6 +34,8 @@ def local_cookie(context, origin, account):
 
 
 def api(context, origin, method, path, body=None, expected=200):
+    if path == '/api/notifications/system':
+        body = dict(body, confirm=True, password=env['password'])
     response = context.request.fetch(origin + path, method=method, headers={'Origin': origin}, data=body)
     assert response.status == expected, (method, path, response.status, response.text())
     return response.json()

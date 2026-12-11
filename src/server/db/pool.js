@@ -1,3 +1,4 @@
+import {event} from '../modules/control/diagnostics.js';
 import {migrate, assertSchemaReady, migrationAllowed} from './migrations.js';
 import pg from 'pg';
 
@@ -24,7 +25,7 @@ function getPool() {
     keepAlive: true,
     application_name: 'remedium-cinema'
   });
-  pool.on('error', error => console.warn('PostgreSQL connection:', error.code || error.name));
+  pool.on('error', () => event('database'));
   return pool;
 }
 
@@ -35,7 +36,7 @@ export function ready() {
 
 export async function query(text, params) {
   await ready();
-  return getPool().query(text,params);
+  try {return await getPool().query(text,params);} catch(error){event('database');throw error;}
 }
 
 export async function transaction(work) {
@@ -47,6 +48,7 @@ export async function transaction(work) {
     await client.query('COMMIT');
     return result;
   } catch (error) {
+    if(error.code)event('database');
     await client.query('ROLLBACK').catch(() => {});
     throw error;
   } finally { client.release(); }

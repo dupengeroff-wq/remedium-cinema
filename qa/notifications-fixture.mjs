@@ -98,7 +98,7 @@ try{
   const [a,a2,b,e,o]=await Promise.all([alice,alice,bob,eve,owner].map(fixture.session));
   const origin=await browserSite();
   const baseline=process.argv[2]?await browserSite(process.argv[2]):null;
-  console.log(JSON.stringify({origin,baseline,alice:a,alice2:a2,bob:b,eve:e,owner:o,dialog}));
+  console.log(JSON.stringify({password:fixture.password,origin,baseline,alice:a,alice2:a2,bob:b,eve:e,owner:o,dialog}));
   await new Promise(resolve=>{
     process.once('SIGINT',resolve);
     process.once('SIGTERM',resolve);

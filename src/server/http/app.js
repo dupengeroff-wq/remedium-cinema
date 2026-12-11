@@ -1,3 +1,4 @@
+import {mountControl} from '../modules/control/index.js';
 import {mountAchievements} from '../modules/achievements/index.js';
 import {query} from '../db/pool.js';
 import {sameOrigin,apiErrors} from './helpers.js';
@@ -21,6 +22,7 @@ app.use((_, res, next) => {
   res.set('Content-Security-Policy',"frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
   next();
 });
+mountControl(app,io,express);
 app.use('/api',(req,res,next)=>{
   res.set('Cache-Control','no-store');
   if(!['GET','HEAD','OPTIONS'].includes(req.method)&&!sameOrigin(req)) {
