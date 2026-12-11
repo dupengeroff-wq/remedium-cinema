@@ -45,7 +45,7 @@ test('owner isolation, session expiry, audit, preview binding and transactional 
   assert.equal((await send('/api/auth/me')).data.user.canControl,true);
   assert.equal((await send('/api/auth/me',a)).data.user.canControl,undefined);
   assert.equal((await api('overview')).compatible,true);
-  assert.equal((await api('database')).migrations.at(-1).name,'024_zero_two_white_theme.sql');
+  assert.equal((await api('database')).migrations.at(-1).name,'025_remove_zero_two_white_theme.sql');
   assert.deepEqual(await api('backups'),{});
   assert.equal((await api('users?q='+encodeURIComponent("' OR 1=1 --"))).items.length,0);
   await api('users?sort=1%3BDELETE',undefined,400);
