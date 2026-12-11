@@ -1280,6 +1280,8 @@
       modal.scrollTop=0;
     }
     function showHome(){
+      const heading=el('div',null,'account-settings-heading');
+      heading.append(el('p','Управление твоим профилем и аккаунтом','muted'));
       const menu=el('div',null,'account-settings-menu');
       for(const [key,iconName,title,description] of labels){
         const item=button('',()=>openSection(key),'account-settings-item');
@@ -1289,7 +1291,7 @@
         item.append(copy);
         menu.append(item);
       }
-      root.replaceChildren(menu);
+      root.replaceChildren(heading,menu);
       delete root.dataset.section;
       modal.scrollTop=0;
     }
