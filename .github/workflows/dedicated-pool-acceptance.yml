@@ -34,3 +34,7 @@ jobs:
         run: echo "127.0.0.1 ep-control-pooler.test" | sudo tee -a /etc/hosts
       - name: Run syntax checks and complete test suite
         run: npm test
+      - name: Smoke-test the isolated Neon QA pool (optional)
+        env:
+          REMEDIUM_QA_DATABASE_URL: ${{ secrets.REMEDIUM_QA_DATABASE_URL }}
+        run: node --test test/control-pool.neon-smoke.js
