@@ -33,8 +33,12 @@ test('all separate Coraline graphic assets exist and WebP files are genuine',asy
     if(name.endsWith('.webp')){assert.equal(data.subarray(0,4).toString(),'RIFF');assert.equal(data.subarray(8,12).toString(),'WEBP');}
     else assert.match(data.toString(),/^<svg\b/);
   }
-  for(const page of ['index.html','social.html']){
+  for(const [page,version] of [['index.html','4'],['social.html','3']]){
     const html=await readFile(new URL('../public/'+page,import.meta.url),'utf8');
-    assert.match(html,/\/assets\/profile-themes\/coraline\.css\?v=2/);
+    assert.ok(html.includes('/assets/profile-themes/coraline.css?v='+version),page+' Coraline stylesheet cache version');
   }
+  const css=await readFile(new URL('../public/assets/profile-themes/coraline.css',import.meta.url),'utf8');
+  assert.match(css,/\.placeholder::before[\s\S]*coraline-cinema\.webp/);
+  assert.match(css,/\.placeholder \.planet\s*\{\s*display:none!important/);
+  assert.match(css,/#cinemaChat \.messages\s*\{\s*background:transparent!important/);
 });
