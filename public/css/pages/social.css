@@ -346,6 +346,12 @@ body.social-page.profile-page{isolation:isolate;background:#020203}
   width:44px;height:44px;padding:0;border:0;background:none;color:#f4f4f4;cursor:pointer;
 }
 .profile-edit .social-icon{width:21px;height:21px}
+/* Classic eight-tooth settings gear: keep the icon optically centered and undistorted. */
+.profile-settings-action{color:#ffe8f1}
+.profile-settings-action .social-icon{
+  display:block;width:22px;height:22px;flex:none;
+  filter:drop-shadow(0 0 2px rgb(255 128 190 / .48));
+}
 .profile-edit:focus-visible{outline:2px solid #eee;outline-offset:0;border-radius:8px}
 .mutual-friends .grow a{font-weight:650;text-decoration:none}
 .mutual-friends .grow a:hover{text-decoration:underline}
