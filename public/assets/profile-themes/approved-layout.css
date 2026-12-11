@@ -42,8 +42,13 @@ html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="h
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .own-profile-card .profile-details{padding-inline-end:42px}
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-hero h1{font-size:25px;line-height:1.1;overflow-wrap:anywhere;font-weight:700;margin:0 0 4px}
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-details p{margin:0 0 3px;font-size:12px;line-height:16px}
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-tools{position:absolute;inset:0 0 auto auto;gap:0}
-html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-tools .profile-edit{width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none;filter:none}
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-tools{
+ position:absolute;inset:6px 6px auto auto;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2
+}
+html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-tools .profile-edit{
+ position:relative;inset:auto;display:grid;place-items:center;flex:0 0 44px;
+ width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none;filter:none
+}
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-tools :is(.profile-edit-action,.profile-friends-action){display:none}
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-view .profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0;width:100%;max-width:none}
 html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-view .profile-actions.single{grid-template-columns:minmax(0,1fr)}
