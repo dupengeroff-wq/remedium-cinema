@@ -47,6 +47,14 @@ jobs:
           test -s /tmp/remedium-index.html
           grep -q 'site.css?v=zero-two-dark-only-1' /tmp/remedium-index.html
           grep -q 'zero-two.css?v=041' /tmp/remedium-index.html
+      - name: Verify account settings gear visibility lifecycle assets
+        run: |
+          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=directory1" -o /tmp/remedium-social.css
+          grep -Fq 'body.account-settings-dialog-open .profile-tools .profile-settings-action' /tmp/remedium-social.css
+          grep -Fq 'visibility:hidden!important' /tmp/remedium-social.css
+          curl --fail --silent --show-error --location "$BASE_URL/social.js?v=appearance-dark-only-1" -o /tmp/remedium-social.js
+          grep -Fq "document.body.classList.add('account-settings-dialog-open')" /tmp/remedium-social.js
+          grep -Fq "document.body.classList.remove('account-settings-dialog-open')" /tmp/remedium-social.js
       - name: Verify original dark Zero Two stylesheet
         run: |
           curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two.css?v=041" -o /tmp/remedium-zero-two.css
