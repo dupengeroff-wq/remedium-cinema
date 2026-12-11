@@ -283,7 +283,7 @@
     }
     tabs.append(themeTab,badgeTab);picker.append(tabs,themes,badges);
     let saving=false;
-    const choices=Object.entries(profileThemes).filter(([theme])=>theme!=='zero-two-white').map(([theme,label])=>{
+    const choices=Object.entries(profileThemes).map(([theme,label])=>{
       const chosen=theme===(data.theme||'none');
       const option=button('',()=>save(theme));
       option.className='profile-theme-card';
@@ -1210,13 +1210,12 @@
         const view=el('div',null,'account-settings-screen');
         const panel=el('section',null,'account-appearance-panel');
         const intro=el('div',null,'account-appearance-intro');
-        intro.append(el('strong','Оформление интерфейса'),el('p','Выбери атмосферу REMEDIUM CINEMA. Настройка сохранится в аккаунте.','muted'));
+        intro.append(el('strong','Оформление интерфейса'),el('p','Доступно оригинальное тёмное оформление Zero Two. Настройка сохранится в аккаунте.','muted'));
         const grid=el('div',null,'account-appearance-grid');
         const status=el('p',null,'form-status account-appearance-status');
         status.setAttribute('role','status');
         const themes=[
-          {key:'zero-two',title:'Тёмное',description:'Красно-розовая Zero Two',sample:'account-appearance-dark'},
-          {key:'zero-two-white',title:'Светлое',description:'Белая Zero Two',sample:'account-appearance-light'}
+          {key:'zero-two',title:'Тёмное',description:'Оригинальная красно-розовая Zero Two',sample:'account-appearance-dark'}
         ];
         let saving=false;
         const controls=themes.map(theme=>{

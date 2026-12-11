@@ -178,60 +178,6 @@ body:has(.social-dialog[open]){overflow:hidden;}
 #socialDialogContent{overscroll-behavior:contain;}
 
 
-/* Zero Two White — companion to the approved red Zero Two theme.
-   Original user-provided artwork is used without repainting or cropping. */
-html[data-site-theme="zero-two-white"]{
-  --theme-line:#e88db4;--theme-base:#fff5f9;--theme-art:url("./zero-two-white.webp");
-  --theme-ink:#382536;--theme-muted:#806477;--theme-field:rgba(255,255,255,.72);
-  --theme-border:rgba(216,112,159,.58);
-  --theme-panel:linear-gradient(145deg,rgba(255,255,255,.91),rgba(255,239,247,.82) 72%);
-  --theme-button:linear-gradient(155deg,rgba(255,255,255,.88),rgba(255,231,241,.78));
-  --theme-active:linear-gradient(140deg,#f6bfd5,#fff0f6);--theme-active-text:#49263a;
-  --theme-glow:inset 0 1px 0 rgba(255,255,255,.95),0 0 15px rgba(226,115,164,.20),0 8px 24px rgba(122,63,91,.08);
-  --bg:var(--theme-base);--surface:var(--theme-field);--surface2:var(--theme-panel);
-  --text:var(--theme-ink);--muted:var(--theme-muted);--accent:#df6f9e;--pink:#df6f9e;--cyan:#81536b;
-  --border:var(--theme-border);--glass-line:var(--theme-border);--glass-muted:var(--theme-muted);--glass-surface:var(--theme-panel);
-  color-scheme:light;background:var(--theme-base)!important;color:var(--theme-ink);accent-color:#df6f9e;
-}
-html[data-site-theme="zero-two-white"] body{
-  color:var(--theme-ink)!important;background-color:var(--theme-base)!important;
-  background-image:linear-gradient(180deg,rgba(255,248,252,.02) 0%,rgba(255,247,251,.16) 26%,rgba(255,247,251,.78) 66%,#fff6fa 100%),url("./zero-two-white.webp")!important;
-  background-position:center top!important;background-size:100% auto!important;background-repeat:no-repeat!important;
-}
-@media(min-width:700px){html[data-site-theme="zero-two-white"] body{
-  background-image:linear-gradient(90deg,rgba(255,249,252,.97) 0%,rgba(255,247,251,.88) 32%,rgba(255,247,251,.24) 72%,rgba(255,247,251,.06) 100%),url("./zero-two-white.webp")!important;
-  background-position:right top!important;background-size:auto max(100vh,850px)!important;
-}}
-html[data-site-theme="zero-two-white"] :is(.social-top,.cinema-header,.direct-head,.cinema-tool-head){
-  color:var(--theme-ink);background:linear-gradient(180deg,rgba(255,255,255,.56),rgba(255,255,255,.12))!important;border-color:var(--theme-border)!important;
-}
-html[data-site-theme="zero-two-white"] :is(.social-panel,.profile-view .profile-card,.player-shell:not(.is-fullscreen),.cinema-page #cinemaChat:not([hidden]),.movieform,.auth-panel,.social-dialog,.cinema-tool,.settings-section,.settings-form,.site-question,.auth-about,.auth-menu,#finishMovieDialog,#watchlist.cinema-tool){
-  color:var(--theme-ink)!important;background:var(--theme-panel)!important;border:1px solid var(--theme-border)!important;
-  box-shadow:var(--theme-glow)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
-}
-html[data-site-theme="zero-two-white"] :is(.stat,.person-row,.history-row,.feature-entry,.roulette-stage,.roulette-card,.direct-bubble,.social-avatar,.watch-poster,.account-settings-item,.privacy-row){
-  color:var(--theme-ink)!important;background:rgba(255,255,255,.58)!important;border-color:var(--theme-border)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(142,78,111,.06)!important;
-}
-html[data-site-theme="zero-two-white"] :is(.btn,.iconbtn,.my-badge,.chip,.cinema-menu-toggle,.cinema-tool-close,.picker-close,.choice,.sound-prompt,#watchlist .watch-actions button,.account-settings-back){
-  color:var(--theme-ink)!important;background:var(--theme-button)!important;border-color:var(--theme-border)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(142,78,111,.07)!important;
-}
-html[data-site-theme="zero-two-white"] :is(.btn.primary,#load,.auth-submit,.auth-tabs .btn[aria-pressed="true"],.choice.active,.btn[aria-pressed="true"],#pollCreate,#rouletteSpin,.account-appearance-choice[aria-pressed="true"]){
-  color:var(--theme-active-text)!important;background:var(--theme-active)!important;border-color:#dc83aa!important;
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.95),0 0 12px rgba(223,111,158,.20)!important;
-}
-html[data-site-theme="zero-two-white"] :is(.field,select,.profile-settings .field,#watchlist .watch-actions select,.auth-input){
-  color:var(--theme-ink)!important;background:rgba(255,255,255,.78)!important;border-color:var(--theme-border)!important;
-}
-html[data-site-theme="zero-two-white"] :is(.field,.auth-input input)::placeholder{color:#987d8e}
-html[data-site-theme="zero-two-white"] :is(.accent,.eyebrow,.social-back,.profile-crown,#roleCrown,.auth-icon,.star-point,.profile-theme-glyph){color:#d85f94!important}
-html[data-site-theme="zero-two-white"] :is(.muted,.feature-note,.watch-note,.social-note,.direct-meta,.account-field,.auth-panel p,.auth-guide dd,.stat span){color:var(--theme-muted)!important;text-shadow:none!important}
-html[data-site-theme="zero-two-white"] :is(.social-dialog,.cinema-tool,.site-question,.auth-about)::backdrop{background:rgba(76,43,62,.24)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
-html[data-site-theme="zero-two-white"] :is(.cinema-menu,.friends-panel,.dialogs-layout){color:var(--theme-ink)!important;background:rgba(255,249,252,.91)!important;border-color:var(--theme-border)!important}
-html[data-site-theme="zero-two-white"] .cinema-nav-row[aria-current="page"]{background:var(--theme-active)!important;color:var(--theme-active-text)!important}
-html[data-site-theme="zero-two-white"] :focus-visible{outline-color:#d85f94}
-html[data-site-theme="zero-two-white"] .account-settings-item{color:var(--theme-ink)!important}
 .account-appearance-panel{display:grid;gap:12px;padding:13px;border:1px solid var(--theme-border,var(--rc-line,rgba(255,255,255,.2)));border-radius:14px;background:var(--theme-panel,rgba(255,255,255,.04))}
 .account-appearance-intro{display:grid;gap:4px}
 .account-appearance-intro strong{font-size:14px}
@@ -242,7 +188,6 @@ html[data-site-theme="zero-two-white"] .account-settings-item{color:var(--theme-
 .account-appearance-choice:disabled{opacity:.65}
 .account-appearance-preview{height:59px;border-radius:8px;border:1px solid #ffffff80;background-size:cover;background-position:center 25%;overflow:hidden}
 .account-appearance-dark{background-image:linear-gradient(180deg,#17051020,#18040d99),url("./zero-two-original.jpeg");background-color:#210817}
-.account-appearance-light{background-image:linear-gradient(180deg,#fff1f680,#fff1f6a0),url("./zero-two-white.webp");background-color:#f8eaf1}
 .account-appearance-copy{display:grid;gap:4px;min-width:0}
 .account-appearance-copy strong{font-size:13px}
 .account-appearance-copy small{font-size:11px;opacity:.72;line-height:1.3}
