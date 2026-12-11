@@ -22,6 +22,9 @@ test('the account settings appearance menu and its screen are removed from the s
   assert.doesNotMatch(css,/account-appearance-panel|account-appearance-choice|account-appearance-preview/);
   assert.match(js,/\['profile','edit','Редактирование профиля'/);
   assert.match(js,/\['notifications','bell','Уведомления'/);
+  assert.match(js,/heading\.tabIndex=-1/);
+  assert.match(js,/heading\.focus\(\{preventScroll:true\}\)/);
+  assert.doesNotMatch(css,/account-appearance-/);
 });
 
 test('no active white-theme stylesheet or artwork remains publicly served',async()=>{

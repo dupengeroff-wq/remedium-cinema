@@ -118,9 +118,16 @@
     cancelCoverSearch=null;
     const heading=el('h2',title);
     heading.id='socialDialogTitle';
+    // Focus the dialog title, not its first button (the close control).
+    // This prevents a distracting focus ring from appearing on the close button
+    // every time the settings dialog is opened, while preserving keyboard focus
+    // indicators when the user tabs to an actual control.
+    heading.tabIndex=-1;
+    heading.autofocus=true;
     detail.replaceChildren(heading,content);
     modal.scrollTop=0;
     if(!modal.open) modal.showModal();
+    heading.focus({preventScroll:true});
   }
   modal.addEventListener('close',()=>{
     if(modal.open) return;
