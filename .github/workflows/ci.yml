@@ -45,19 +45,27 @@ jobs:
             sleep 10
           done
           test -s /tmp/remedium-index.html
-          grep -q 'site.css?v=zero-two-white-1' /tmp/remedium-index.html
-      - name: Verify production theme stylesheet
+          grep -q 'site.css?v=zero-two-dark-only-1' /tmp/remedium-index.html
+          grep -q 'zero-two.css?v=041' /tmp/remedium-index.html
+      - name: Verify original dark Zero Two stylesheet
         run: |
-          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/site.css?v=zero-two-white-1" -o /tmp/remedium-site.css
-          grep -q 'data-site-theme="zero-two-white"' /tmp/remedium-site.css
-          grep -q 'zero-two-white.webp' /tmp/remedium-site.css
-      - name: Verify original Zero Two artwork is served
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two.css?v=041" -o /tmp/remedium-zero-two.css
+          grep -q 'html\[data-site-theme="zero-two"\]' /tmp/remedium-zero-two.css
+          grep -q 'zero-two-original.jpeg' /tmp/remedium-zero-two.css
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/site.css?v=zero-two-dark-only-1" -o /tmp/remedium-site.css
+          if grep -q 'zero-two-white' /tmp/remedium-site.css; then
+            echo 'Retired white theme is still referenced by production CSS'
+            exit 1
+          fi
+      - name: Verify original Zero Two artwork and retired asset removal
         run: |
-          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two-white.webp" -o /tmp/zero-two-white.webp
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two-original.jpeg" -o /tmp/zero-two-original.jpeg
           python - <<'PY'
           from pathlib import Path
-          image = Path('/tmp/zero-two-white.webp').read_bytes()
+          image = Path('/tmp/zero-two-original.jpeg').read_bytes()
           assert len(image) > 5000, f'Unexpectedly small image: {len(image)} bytes'
-          assert image[:4] == b'RIFF' and image[8:12] == b'WEBP', 'Invalid WebP asset'
-          print(f'Production Zero Two White artwork: {len(image)} bytes, valid WebP')
+          assert image[:3] == bytes.fromhex('ffd8ff'), 'Invalid JPEG asset'
+          print(f'Production dark Zero Two artwork: {len(image)} bytes, valid JPEG')
           PY
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE_URL/assets/profile-themes/zero-two-white.webp")
+          test "$status" = "404"
