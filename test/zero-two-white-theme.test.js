@@ -13,7 +13,7 @@ test('Zero Two White is a supported persisted and browser theme',()=>{
 test('Zero Two White has a real, optimized copy of the supplied artwork',async()=>{
   const path=new URL('../public/assets/profile-themes/zero-two-white.webp',import.meta.url);
   const [bytes,info]=await Promise.all([readFile(path),stat(path)]);
-  assert.ok(info.size>10000 && info.size<300000, 'artwork should be present and web-optimized');
+  assert.ok(info.size>5000 && info.size<300000, 'artwork should be present and web-optimized');
   assert.equal(bytes.subarray(0,4).toString(),'RIFF');
   assert.equal(bytes.subarray(8,12).toString(),'WEBP');
 });

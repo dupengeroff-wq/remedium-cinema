@@ -33,7 +33,7 @@ test('all separate Coraline graphic assets exist and WebP files are genuine',asy
     if(name.endsWith('.webp')){assert.equal(data.subarray(0,4).toString(),'RIFF');assert.equal(data.subarray(8,12).toString(),'WEBP');}
     else assert.match(data.toString(),/^<svg\b/);
   }
-  for(const [page,version] of [['index.html','4'],['social.html','3']]){
+  for(const [page,version] of [['index.html','6'],['social.html','3']]){
     const html=await readFile(new URL('../public/'+page,import.meta.url),'utf8');
     assert.ok(html.includes('/assets/profile-themes/coraline.css?v='+version),page+' Coraline stylesheet cache version');
   }
