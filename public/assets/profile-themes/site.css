@@ -164,3 +164,15 @@ html[data-site-theme]:not([data-site-theme="zero-two"],[data-site-theme="coralin
 .profile-tools .profile-settings-action{display:grid!important;visibility:visible!important}
 .profile-tools .profile-settings-action .social-icon{width:17px;height:17px}
 @media(hover:hover){.account-settings-item:hover{border-color:var(--theme-line,var(--theme-border,rgba(255,255,255,.3)));background:var(--theme-panel-strong,rgba(255,255,255,.09))}}
+
+
+/* Account settings dialog: contain touch scrolling so the page behind never moves. */
+.social-dialog[open]{
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  overflow-y:auto;
+  max-height:calc(var(--cinema-visible-height,100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+}
+body:has(.social-dialog[open]){overflow:hidden;}
+#socialDialogContent{overscroll-behavior:contain;}
