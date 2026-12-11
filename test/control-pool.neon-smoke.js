@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isolatedNeonUrl} from './native-postgres-fixture.js';
 
-test('dedicated pool connects through the isolated Neon QA PgBouncer endpoint', {
-  skip: !process.env.REMEDIUM_QA_DATABASE_URL
-}, async () => {
+test('dedicated pool connects through the isolated Neon QA PgBouncer endpoint', async () => {
+  assert.ok(process.env.REMEDIUM_QA_DATABASE_URL,
+    'REMEDIUM_QA_DATABASE_URL is required; the Neon QA smoke test must not be skipped.');
   const direct = isolatedNeonUrl(process.env.REMEDIUM_QA_DATABASE_URL);
   const pooled = new URL(direct);
   const endpoint = pooled.hostname.match(/^(ep-[^.]+)(\..+)$/);

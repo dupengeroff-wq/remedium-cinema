@@ -25,7 +25,11 @@ export async function notificationFixture({preMigration}={}) {
     closeDB=async()=>{try{await bridge.stop();}finally{await db.close();}};
   }
   const controlEndpoint=new URL(database);
-  controlEndpoint.hostname='ep-control-pooler.test';
+  if(native&&process.env.REMEDIUM_TEST_NEON_QA==='1'){
+    const endpoint=controlEndpoint.hostname.match(/^(ep-[^.]+)(\\..+)$/);
+    if(!endpoint)throw new Error('Remote QA control endpoint hostname is malformed.');
+    controlEndpoint.hostname=endpoint[1]+'-pooler'+endpoint[2];
+  }else controlEndpoint.hostname='ep-control-pooler.test';
   const controlDatabase=controlEndpoint.toString();
   const password=randomBytes(24).toString('hex');
   const owner=randomUUID(),alice=randomUUID(),bob=randomUUID(),eve=randomUUID();
