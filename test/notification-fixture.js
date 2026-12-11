@@ -24,6 +24,9 @@ export async function notificationFixture({preMigration}={}) {
     database='postgresql://postgres:postgres@'+endpoint.host+'/postgres';
     closeDB=async()=>{try{await bridge.stop();}finally{await db.close();}};
   }
+  const controlEndpoint=new URL(database);
+  controlEndpoint.hostname='ep-control-pooler.test';
+  const controlDatabase=controlEndpoint.toString();
   const password=randomBytes(24).toString('hex');
   const owner=randomUUID(),alice=randomUUID(),bob=randomUUID(),eve=randomUUID();
   const running=new Set();
@@ -62,7 +65,8 @@ export async function notificationFixture({preMigration}={}) {
     const origin='http://127.0.0.1:'+port;
     const args=preload?['--import',preload,'server.js']:['server.js'];
     const child=spawn(process.execPath,args,{cwd,env:{...process.env,NODE_ENV:'test',
-      DATABASE_URL:database,REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:appOrigin||origin,
+      DATABASE_URL:database,CONTROL_DATABASE_URL:controlDatabase,
+      REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:appOrigin||origin,
       CINEMA_DATA_DIR:'',CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:'',SUPABASE_URL:'',SUPABASE_SECRET_KEY:'',
       UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       REMEDIUM_VAPID_PUBLIC:'',REMEDIUM_VAPID_PRIVATE:'',REMEDIUM_VAPID_SUBJECT:'',...env},stdio:['ignore','pipe','pipe']});
