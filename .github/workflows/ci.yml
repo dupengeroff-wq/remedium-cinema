@@ -49,7 +49,7 @@ jobs:
           grep -q 'zero-two.css?v=043-dialog' /tmp/remedium-index.html
       - name: Verify profile tools and native settings dialog layering
         run: |
-          curl --fail --silent --show-error --location "$BASE_URL/social.js?v=profile-tools-restored-2" -o /tmp/remedium-social.js
+          curl --fail --silent --show-error --location "$BASE_URL/social.js?v=profile-tools-restored-3" -o /tmp/remedium-social.js
           curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2" -o /tmp/remedium-profile-tools.css
           curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-6" -o /tmp/remedium-social.css
           grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js
@@ -71,7 +71,7 @@ jobs:
           tools_line=$(grep -n 'profile-tools.css?v=dialog-top-layer-2' /tmp/remedium-index.html | cut -d: -f1)
           last_theme_line=$(grep -n 'coraline.css?v=3' /tmp/remedium-index.html | cut -d: -f1)
           test "$tools_line" -gt "$last_theme_line"
-          grep -Fq 'social.js?v=profile-tools-restored-2' /tmp/remedium-index.html
+          grep -Fq 'social.js?v=profile-tools-restored-3' /tmp/remedium-index.html
           grep -Fq '<dialog id="socialDialog"' /tmp/remedium-index.html
       - name: Verify original dark Zero Two stylesheet
         run: |
