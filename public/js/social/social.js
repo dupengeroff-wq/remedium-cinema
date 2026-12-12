@@ -126,16 +126,12 @@
     heading.tabIndex=-1;
     heading.autofocus=true;
     detail.replaceChildren(heading,content);
-    // The theme picker is a separate dialog flow; hide only its own profile gear.
-    document.body.classList.toggle('profile-theme-picker-open',content.classList.contains('profile-theme-picker'));
     modal.scrollTop=0;
     if(!modal.open) modal.showModal();
     heading.focus({preventScroll:true});
   }
   modal.addEventListener('close',()=>{
     if(modal.open) return;
-    document.body.classList.remove('account-settings-dialog-open');
-    document.body.classList.remove('profile-theme-picker-open');
     cancelCoverSearch?.();
     cancelCoverSearch=null;
   });
@@ -1306,7 +1302,6 @@
       modal.scrollTop=0;
     }
     showHome();
-    document.body.classList.add('account-settings-dialog-open');
     showModal('Настройки аккаунта',root);
   }
 
