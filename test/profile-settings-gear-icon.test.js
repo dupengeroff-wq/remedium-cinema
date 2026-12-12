@@ -54,10 +54,10 @@ test('profile gear and brush share clean outline styling and dialog-specific vis
     'picker visibility state must be applied before the dialog is shown');
   assert.equal((js.match(/const tools=el\\('div',null,'profile-tools'\\)/g)||[]).length,1,
     'the self-profile must create one shared tool group, not theme-specific copies');
-  assert.ok(html.indexOf('profile-tools.css?v=classic-icons-2')>html.indexOf('coraline.css?v=3'),
+  assert.ok(html.indexOf('profile-tools.css?v=classic-icons-3')>html.indexOf('coraline.css?v=3'),
     'shared controls stylesheet must load after all theme styles');
   assert.ok(html.includes('social.js?v=classic-icons-2'));
   assert.ok(workflow.includes('BASE_URL/profile'));
-  assert.ok(workflow.includes('profile-tools.css?v=classic-icons-2'));
+  assert.ok(workflow.includes('profile-tools.css?v=classic-icons-3'));
   assert.ok(workflow.includes('social.js?v=classic-icons-2'));
 });
