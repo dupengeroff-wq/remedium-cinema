@@ -56,7 +56,7 @@ jobs:
           curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/profile-tools.css?v=classic-icons-2" -o /tmp/remedium-profile-tools.css
           grep -Fq "profile-theme-picker-open" /tmp/remedium-social.js
           if grep -Fq "profileGearMetal" /tmp/remedium-social.js; then echo "Metallic gear gradient must not ship"; exit 1; fi
-          grep -Fq "path.setAttribute(\x27stroke\x27,\x27currentColor\x27)" /tmp/remedium-social.js
+          grep -Fq "path.setAttribute('stroke','currentColor')" /tmp/remedium-social.js
           grep -Fq -- "--profile-tool-edge-inset:6px" /tmp/remedium-profile-tools.css
           grep -Fq -- "--profile-tools-gap:2px" /tmp/remedium-profile-tools.css
           grep -Fq "body.profile-theme-picker-open" /tmp/remedium-profile-tools.css
