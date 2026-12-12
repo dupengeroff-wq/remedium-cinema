@@ -39,14 +39,14 @@ jobs:
       - name: Wait for the deployed homepage
         run: |
           for attempt in $(seq 1 36); do
-            if curl --fail --silent --show-error --location "$BASE_URL/" -o /tmp/remedium-index.html; then
+            if curl --fail --silent --show-error --location "$BASE_URL/profile" -o /tmp/remedium-index.html; then
               break
             fi
             sleep 10
           done
           test -s /tmp/remedium-index.html
           grep -q 'site.css?v=zero-two-dark-only-1' /tmp/remedium-index.html
-          grep -q 'zero-two.css?v=041' /tmp/remedium-index.html
+          grep -q 'zero-two.css?v=043-dialog' /tmp/remedium-index.html
       - name: Verify account settings gear visibility lifecycle assets
         run: |
           curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-1" -o /tmp/remedium-social.css
