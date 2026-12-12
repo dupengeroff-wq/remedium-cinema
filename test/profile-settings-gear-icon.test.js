@@ -39,7 +39,7 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
   assert.match(toolsCss,/flex-direction:column!important/);
   assert.match(toolsCss,/gap:var\(--profile-tools-gap\)!important/);
   assert.match(toolsCss,/body\.account-settings-dialog-open[\s\S]*body\.profile-theme-picker-open/);
-  assert.match(toolsCss,/visibility:hidden!important;pointer-events:none!important/);
+  assert.match(toolsCss,/visibility:hidden!important;\\s*pointer-events:none!important/);
   assert.doesNotMatch(toolsCss,/profile-theme-toggle[^}]*visibility:hidden/);
   assert.ok(html.indexOf('profile-tools.css?v=metal-1')>html.indexOf('coraline.css?v=3'),
     'shared controls stylesheet must load after all theme styles');
