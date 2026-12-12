@@ -496,7 +496,7 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
   scrollbar-color:#ffffff40 transparent;
   overscroll-behavior:contain;
 }
-.social-dialog:has(.profile-settings)::backdrop{
+.social-dialog:has(.profile-settings, .profile-theme-picker)::backdrop{
   /* Keep the blurred profile ambience, but fully suppress bright controls behind the dialog. */
   background:#030303ed;
   -webkit-backdrop-filter:blur(24px) saturate(.28);
