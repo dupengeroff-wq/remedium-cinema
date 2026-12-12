@@ -54,3 +54,14 @@ body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools > 
   visibility:hidden!important;
   pointer-events:none!important;
 }
+
+
+/* The appearance picker must remove the complete shared control group.
+   This selector intentionally outranks the theme-agnostic visible-state rules
+   above, including their !important declarations. Hiding the parent also
+   prevents either control from remaining visible or receiving pointer input. */
+html:root body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
