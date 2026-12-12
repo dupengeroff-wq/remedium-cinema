@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('profile settings gear keeps symmetric geometry and uses a restrained metallic SVG stroke',async()=>{
+test('profile gear and brush share clean outline styling and dialog-specific visibility',async()=>{
   const [js,html,toolsCss,workflow]=await Promise.all([
     readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8'),
     readFile(new URL('../public/social.html',import.meta.url),'utf8'),
@@ -24,9 +24,9 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
   }
   assert.match(path,/M 15\.5 12 A 3\.5 3\.5 0 1 1 8\.5 12 A 3\.5 3\.5 0 1 1 15\.5 12$/,
     'center opening must be a true circle');
-  assert.match(js,/gradient\.setAttribute\('id','profileGearMetal'\)/);
-  assert.match(js,/path\.setAttribute\('stroke','url\(#profileGearMetal\)'\)/);
-  assert.match(js,/path\.setAttribute\('stroke-width','1\.5'\)/);
+  assert.match(js,/path\.setAttribute\('stroke','currentColor'\)/);
+  assert.match(js,/path\.setAttribute\('stroke-width','1\.65'\)/);
+  assert.doesNotMatch(js,/profileGearMetal|linearGradient/,'no metallic gradient may be applied to the gear');
   assert.match(js,/document\.body\.classList\.toggle\('profile-theme-picker-open',content\.classList\.contains\('profile-theme-picker'\)\)/);
   assert.match(js,/document\.body\.classList\.remove\('account-settings-dialog-open'\)/);
   assert.match(js,/document\.body\.classList\.remove\('profile-theme-picker-open'\)/);
@@ -37,16 +37,16 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
   assert.match(toolsCss,/--profile-tool-button-size:44px/);
   assert.match(toolsCss,/--profile-tools-gap:2px/);
   assert.match(toolsCss,/--profile-tool-icon-size:21px/);
-  assert.match(toolsCss,/flex-direction:column!important/);
-  assert.match(toolsCss,/gap:var\(--profile-tools-gap\)!important/);
-  assert.match(toolsCss,/body\.account-settings-dialog-open[\s\S]*body\.profile-theme-picker-open/);
+  assert.match(toolsCss,/color:#ffe8f1!important/);
+  assert.match(toolsCss,/filter:drop-shadow\(0 0 2px rgb\(255 128 190 \/ .48\)\)!important/);
+  assert.match(toolsCss,/body\.account-settings-dialog-open[\s\S]*profile-settings-action/);
+  assert.match(toolsCss,/body\.profile-theme-picker-open[\s\S]*profile-settings-action/);
+  assert.match(toolsCss,/body\.profile-theme-picker-open[\s\S]*profile-theme-toggle/);
   assert.match(toolsCss,/visibility:hidden!important;\s*pointer-events:none!important/);
-  assert.doesNotMatch(toolsCss,/profile-theme-toggle[^}]*visibility:hidden/);
-  assert.ok(html.indexOf('profile-tools.css?v=metal-1')>html.indexOf('coraline.css?v=3'),
+  assert.ok(html.indexOf('profile-tools.css?v=classic-icons-2')>html.indexOf('coraline.css?v=3'),
     'shared controls stylesheet must load after all theme styles');
-  assert.ok(html.includes('social.js?v=metal-profile-tools-2'));
+  assert.ok(html.includes('social.js?v=classic-icons-2'));
   assert.ok(workflow.includes('BASE_URL/profile'));
-  assert.ok(workflow.includes('zero-two.css?v=043-dialog'));
-  assert.ok(workflow.includes('profile-tools.css?v=metal-1'));
-  assert.ok(workflow.includes('social.js?v=metal-profile-tools-2'));
+  assert.ok(workflow.includes('profile-tools.css?v=classic-icons-2'));
+  assert.ok(workflow.includes('social.js?v=classic-icons-2'));
 });
