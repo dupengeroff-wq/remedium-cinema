@@ -51,7 +51,7 @@ jobs:
         run: |
           curl --fail --silent --show-error --location "$BASE_URL/social.js?v=profile-tools-restored-2" -o /tmp/remedium-social.js
           curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2" -o /tmp/remedium-profile-tools.css
-          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-5" -o /tmp/remedium-social.css
+          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-6" -o /tmp/remedium-social.css
           grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js
           grep -Fq "edit.append(icon('settings'))" /tmp/remedium-social.js
           grep -Fq "theme.append(icon('brush'))" /tmp/remedium-social.js
@@ -66,6 +66,7 @@ jobs:
           grep -Fq "z-index:2!important" /tmp/remedium-profile-tools.css
           if grep -Eq 'account-settings-dialog-open[^}]*visibility[[:space:]]*:[[:space:]]*hidden|profile-theme-picker-open[^}]*visibility[[:space:]]*:[[:space:]]*hidden|profile-theme-picker-open[^}]*display[[:space:]]*:[[:space:]]*none' /tmp/remedium-profile-tools.css; then echo "Profile controls must not be conditionally hidden"; exit 1; fi
           grep -Fq '.social-dialog[open]{z-index:1000}' /tmp/remedium-social.css
+          grep -Fq '.own-profile-card{position:relative;isolation:isolate}' /tmp/remedium-social.css
           grep -Fq 'profile-tools.css?v=dialog-top-layer-2' /tmp/remedium-index.html
           tools_line=$(grep -n 'profile-tools.css?v=dialog-top-layer-2' /tmp/remedium-index.html | cut -d: -f1)
           last_theme_line=$(grep -n 'coraline.css?v=3' /tmp/remedium-index.html | cut -d: -f1)
