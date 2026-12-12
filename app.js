@@ -504,7 +504,7 @@ function showMedia(m, recovery = null){
   armPlayerTimeout(g);
   if(m.type==='video'){
     video.style.display='block';
-    const isHls=/\\.m3u8(?:$|[?#])/i.test(m.url);
+    const isHls=/\.m3u8(?:$|[?#])/i.test(m.url);
     video.onloadedmetadata=()=>{if(g===generation)knownDuration=video.duration||0};
     video.oncanplay=()=>{if(!mediaReady)playerReady(g)};
     video.onerror=()=>{
