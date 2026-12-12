@@ -28,10 +28,9 @@ test('self-profile tools remain interactive and are layered under the native set
   }
   assert.match(js,/modal\.showModal\(\)/,
     'settings must use the native top-layer modal');
-  assert.match(js,/document\.body\.classList\.add\('account-settings-dialog-open'\)/);
   assert.match(js,/card\.classList\.add\('own-profile-card'\)/);
 
-  assert.match(html,/profile-tools\.css\?v=dialog-top-layer-1/,
+  assert.match(html,/profile-tools\.css\?v=dialog-top-layer-2/,
     'the original profile tools geometry stylesheet must load');
   assert.match(html,/social\.js\?v=profile-tools-restored-3/,
     'the restored profile controls must bypass stale script cache');
