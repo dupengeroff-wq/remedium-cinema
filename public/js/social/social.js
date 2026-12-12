@@ -954,9 +954,22 @@
     header.append(hero);
     if(data.self){
       CinemaNav.setUser({...person,theme:data.theme,themeKey:data.themeKey});
-      // Keep the self-profile card styling, but do not render the floating
-      // account-settings and appearance controls in the profile header.
+      const tools=el('div',null,'profile-tools');
+      const edit=button('',()=>settings(data));
+      edit.className='profile-edit profile-settings-action';
+      edit.setAttribute('aria-label','Настройки аккаунта');
+      edit.setAttribute('aria-haspopup','dialog');
+      edit.title='Настройки аккаунта';
+      edit.append(icon('settings'));
+      const theme=button('',()=>showThemePicker(data,theme));
+      theme.className='profile-edit profile-theme-toggle';
+      theme.setAttribute('aria-label','Выбор темы профиля');
+      theme.setAttribute('aria-haspopup','dialog');
+      theme.title='Выбор темы профиля';
+      theme.append(icon('brush'));
+      tools.append(edit,theme);
       card.classList.add('own-profile-card');
+      header.append(tools);
     } else {
       const buttons=el('div',null,'profile-actions');
       buttons.append(isFriend?messageButton(person,data.preview):friendRequestButton(data));

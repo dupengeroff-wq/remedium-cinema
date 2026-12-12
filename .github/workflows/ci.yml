@@ -47,20 +47,27 @@ jobs:
           test -s /tmp/remedium-index.html
           grep -q 'site.css?v=zero-two-dark-only-1' /tmp/remedium-index.html
           grep -q 'zero-two.css?v=043-dialog' /tmp/remedium-index.html
-      - name: Verify profile tools are absent and account settings remain
+      - name: Verify profile tools and native settings dialog layering
         run: |
-          curl --fail --silent --show-error --location "$BASE_URL/social.js?v=profile-tools-removed-1" -o /tmp/remedium-social.js
-          if grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js; then echo "Floating profile tools must not ship"; exit 1; fi
-          if grep -Fq "edit.append(icon('settings'))" /tmp/remedium-social.js; then echo "Floating settings gear must not ship"; exit 1; fi
-          if grep -Fq "theme.append(icon('brush'))" /tmp/remedium-social.js; then echo "Floating appearance brush must not ship"; exit 1; fi
+          curl --fail --silent --show-error --location "$BASE_URL/social.js?v=profile-tools-restored-2" -o /tmp/remedium-social.js
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-1" -o /tmp/remedium-profile-tools.css
+          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-1" -o /tmp/remedium-social.css
+          grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js
+          grep -Fq "edit.append(icon('settings'))" /tmp/remedium-social.js
+          grep -Fq "theme.append(icon('brush'))" /tmp/remedium-social.js
+          grep -Fq "const edit=button('',()=>settings(data))" /tmp/remedium-social.js
+          grep -Fq "const theme=button('',()=>showThemePicker(data,theme))" /tmp/remedium-social.js
           grep -Fq "function settings(data)" /tmp/remedium-social.js
           grep -Fq "function showThemePicker(data,trigger)" /tmp/remedium-social.js
           grep -Fq "Редактирование профиля" /tmp/remedium-social.js
           grep -Fq "Уведомления" /tmp/remedium-social.js
           grep -Fq "Безопасность аккаунта" /tmp/remedium-social.js
           grep -Fq "Приватность" /tmp/remedium-social.js
-          if grep -Fq "profile-tools.css" /tmp/remedium-index.html; then echo "Unused floating-tools stylesheet must not load"; exit 1; fi
-          grep -Fq "social.js?v=profile-tools-removed-1" /tmp/remedium-index.html
+          grep -Fq "z-index:2!important" /tmp/remedium-profile-tools.css
+          if grep -Eq 'account-settings-dialog-open[^}]*visibility[[:space:]]*:[[:space:]]*hidden|profile-theme-picker-open[^}]*visibility[[:space:]]*:[[:space:]]*hidden|profile-theme-picker-open[^}]*display[[:space:]]*:[[:space:]]*none' /tmp/remedium-profile-tools.css; then echo "Profile controls must not be conditionally hidden"; exit 1; fi
+          grep -Fq '.social-dialog[open]{z-index:1000}' /tmp/remedium-social.css
+          grep -Fq 'profile-tools.css?v=dialog-top-layer-1' /tmp/remedium-index.html
+          grep -Fq 'social.js?v=profile-tools-restored-2' /tmp/remedium-index.html
           grep -Fq '<dialog id="socialDialog"' /tmp/remedium-index.html
       - name: Verify original dark Zero Two stylesheet
         run: |

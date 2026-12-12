@@ -49,27 +49,9 @@ html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .pro
   opacity:1!important;
 }
 
-/* Hide only the trigger belonging to the open dialog. */
-body.account-settings-dialog-open .profile-view .own-profile-card .profile-tools > .profile-settings-action{
-  visibility:hidden!important;
-  pointer-events:none!important;
-}
-body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools > .profile-settings-action,
-body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools > .profile-theme-toggle{
-  visibility:hidden!important;
-  pointer-events:none!important;
-}
-
-
-/* The appearance picker must remove the complete shared control group.
-   This selector intentionally outranks the theme-agnostic visible-state rules
-   above, including their !important declarations. Hiding the parent also
-   prevents either control from remaining visible or receiving pointer input. */
-html:root body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools{
-  display:none!important;
-  visibility:hidden!important;
-  pointer-events:none!important;
-}
+/* Profile tools remain in the card's original stacking context.
+   The account settings dialog is opened with showModal(), placing it in the
+   browser top layer above the profile and both controls without hiding them. */
 
 html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools > .profile-edit:disabled,
 html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .profile-edit:disabled{
