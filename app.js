@@ -1240,7 +1240,8 @@ function showWish(data) {
   const element = document.createElement('div');
   element.className = 'wish-visual';
   element.append(safeText('div', data.name + ' ✧ ' + data.text));
-  const container = $('wishInbox').open ? $('wishInbox') : document.body;
+  const inbox = $('wishInbox');
+  const container = inbox.open ? inbox.querySelector('.cinema-tool-body') : document.body;
   container.append(element);
   setTimeout(() => element.remove(), 5100);
 }
