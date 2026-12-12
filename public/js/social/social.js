@@ -150,7 +150,8 @@
   }
   modal.addEventListener('close',()=>{
     if(modal.open) return;
-    document.body.classList.remove('account-settings-dialog-open','profile-theme-picker-open');
+    document.body.classList.remove('account-settings-dialog-open');
+    document.body.classList.remove('profile-theme-picker-open');
     cancelCoverSearch?.();
     cancelCoverSearch=null;
   });
