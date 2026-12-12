@@ -59,6 +59,10 @@ jobs:
           grep -Fq "const theme=button('',()=>showThemePicker(data,theme))" /tmp/remedium-social.js
           grep -Fq "function settings(data)" /tmp/remedium-social.js
           grep -Fq "function showThemePicker(data,trigger)" /tmp/remedium-social.js
+          grep -Fq "function suspendProfileTools()" /tmp/remedium-social.js
+          grep -Fq "function restoreProfileTools()" /tmp/remedium-social.js
+          grep -Fq "showModal('Настройки аккаунта',root,{suspendProfileTools:true})" /tmp/remedium-social.js
+          grep -Fq "showModal('Оформление профиля',picker,{suspendProfileTools:true})" /tmp/remedium-social.js
           grep -Fq "Редактирование профиля" /tmp/remedium-social.js
           grep -Fq "Уведомления" /tmp/remedium-social.js
           grep -Fq "Безопасность аккаунта" /tmp/remedium-social.js
