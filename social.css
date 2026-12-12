@@ -164,7 +164,7 @@ html:has(.cinema-tool[open]){overflow:hidden}
 #watchlist.cinema-tool .watch-item{background:linear-gradient(120deg,#ffffff0a,#ffffff02)!important}
 #watchlist.cinema-tool :is(.watch-tools,.watch-add) input{font-size:16px}
 .cinema-tool .toast{position:static;transform:none;flex:none;margin:0 16px 12px}
-.cinema-tool .wish-visual{position:absolute;width:max-content;max-width:calc(100% - 24px);overflow-wrap:anywhere}
+.cinema-tool .wish-visual{position:static;display:block;width:auto;max-width:100%;margin:12px 0 4px;transform:none;overflow-wrap:anywhere}
 .cinema-page #cinemaChat:not([hidden]){
   display:flex;isolation:isolate;position:relative;overflow:hidden;scroll-margin-block:12px;
   height:clamp(260px,42dvh,480px);margin-top:14px;
