@@ -46,13 +46,13 @@ test('profile gear and brush share clean outline styling and dialog-specific vis
   const pickerHideRule=toolsCss.indexOf('html:root body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools');
   assert.ok(pickerHideRule>toolsCss.lastIndexOf('visibility:visible!important'),
     'the picker hide rule must override the shared visible-state declarations');
-  assert.match(toolsCss,/html:root body\\.profile-theme-picker-open \\.profile-view \\.own-profile-card \\.profile-tools\\s*\\{\\s*display:none!important;\\s*visibility:hidden!important;\\s*pointer-events:none!important;/,
+  assert.match(toolsCss,/html:root body\.profile-theme-picker-open \.profile-view \.own-profile-card \.profile-tools\s*\{\s*display:none!important;\s*visibility:hidden!important;\s*pointer-events:none!important;/,
     'the entire shared gear-and-brush group must be removed from layout while the picker is open');
   const pickerState=js.indexOf("document.body.classList.toggle('profile-theme-picker-open'");
   const modalOpen=js.indexOf('modal.showModal()');
   assert.ok(pickerState>=0&&modalOpen>pickerState,
     'picker visibility state must be applied before the dialog is shown');
-  assert.equal((js.match(/const tools=el\\('div',null,'profile-tools'\\)/g)||[]).length,1,
+  assert.equal((js.match(/const tools=el\('div',null,'profile-tools'\)/g)||[]).length,1,
     'the self-profile must create one shared tool group, not theme-specific copies');
   assert.ok(html.indexOf('profile-tools.css?v=classic-icons-3')>html.indexOf('coraline.css?v=3'),
     'shared controls stylesheet must load after all theme styles');
