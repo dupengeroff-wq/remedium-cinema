@@ -51,8 +51,10 @@ test('self-profile tools detach for profile settings dialogs and restore on clos
   assert.match(toolsCss,/z-index:2!important/);
   assert.doesNotMatch(toolsCss,/account-settings-dialog-open[^}]*visibility\s*:\s*hidden|profile-theme-picker-open[^}]*visibility\s*:\s*hidden|profile-theme-picker-open[^}]*display\s*:\s*none/s,
     'profile controls must not be hidden conditionally');
-  assert.match(socialCss,/\.own-profile-card\{position:relative;isolation:isolate\}/,
-    'profile controls must remain contained in their own stacking context');
+  assert.match(socialCss,/\.own-profile-card\{position:relative\}/,
+    'the original profile card positioning must remain unchanged');
+  assert.doesNotMatch(socialCss,/\.own-profile-card\{[^}]*isolation\s*:/,
+    'the superseded stacking-context experiment must stay removed');
   assert.match(socialCss,/\.social-dialog\[open\]\{z-index:1000\}/,
     'open settings dialog must have an explicit top-layer stacking priority');
 

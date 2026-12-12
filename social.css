@@ -339,7 +339,7 @@ body.social-page.profile-page{isolation:isolate;background:#020203}
 .profile-friend-status .social-icon{
   color:rgb(var(--profile-accent-light-rgb,var(--profile-accent-rgb,138 237 165)));
 }
-.own-profile-card{position:relative;isolation:isolate}
+.own-profile-card{position:relative}
 .own-profile-card .profile-details{padding-inline-end:34px}
 .profile-edit{
   appearance:none;position:absolute;inset:6px 6px auto auto;display:grid;place-items:center;
