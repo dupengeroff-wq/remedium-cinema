@@ -339,7 +339,7 @@ body.social-page.profile-page{isolation:isolate;background:#020203}
 .profile-friend-status .social-icon{
   color:rgb(var(--profile-accent-light-rgb,var(--profile-accent-rgb,138 237 165)));
 }
-.own-profile-card{position:relative}
+.own-profile-card{position:relative;isolation:isolate}
 .own-profile-card .profile-details{padding-inline-end:34px}
 .profile-edit{
   appearance:none;position:absolute;inset:6px 6px auto auto;display:grid;place-items:center;
@@ -474,13 +474,6 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
   .profile-view .profile-shared .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-
-/* Hide only the account-settings gear while its dialog is open. The theme brush stays available.
-   site.css gives this button visibility:visible!important, so this scoped override must win. */
-body.account-settings-dialog-open .profile-tools .profile-settings-action{
-  visibility:hidden!important;
-  pointer-events:none!important;
-}
 
 /* Profile settings share the transparent surfaces of the profile page. */
 .social-dialog:has(.profile-settings){
