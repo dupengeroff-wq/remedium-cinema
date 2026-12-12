@@ -1176,7 +1176,7 @@ function posterEnqueue(item,holder){
 
 function watchRender(){
  const list=$('watchItems'),q=$('watchSearch').value.trim().toLocaleLowerCase('ru'),cat=$('watchCategory').value;
- $('watchCount').textContent='· '+watchItems.length;
+ $('watchCount').textContent=String(watchItems.length);
  if (!$('watchlist').open) return;
  list.replaceChildren();const filtered=watchItems.filter(x=>(cat==='all'||x.category===cat)&&x.name.toLocaleLowerCase('ru').includes(q));
  const done=watchItems.filter(x=>x.status==='done').length;
