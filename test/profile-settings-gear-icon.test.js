@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('self-profile tools remain interactive and are layered under the native settings dialog',async()=>{
+test('self-profile tools detach for profile settings dialogs and restore on close',async()=>{
   const [js,html,toolsCss,socialCss,workflow]=await Promise.all([
     readFile(new URL('../public/js/social/social.js',import.meta.url),'utf8'),
     readFile(new URL('../public/social.html',import.meta.url),'utf8'),
@@ -26,6 +26,19 @@ test('self-profile tools remain interactive and are layered under the native set
   for(const label of ['Редактирование профиля','Уведомления','Безопасность аккаунта','Приватность']){
     assert.ok(js.includes(label),`account settings section must remain: ${label}`);
   }
+  assert.match(js,/function suspendProfileTools\(\)/,
+    'profile settings must detach the floating controls from the background');
+  assert.match(js,/suspendedProfileTools=\{node:tools,parent:tools\.parentNode,nextSibling:tools\.nextSibling\}/);
+  assert.match(js,/tools\.remove\(\)/,
+    'the original tools node must be detached, not restyled or recreated');
+  assert.match(js,/function restoreProfileTools\(\)/);
+  assert.match(js,/saved\.parent\.insertBefore\(saved\.node,before\)/,
+    'the same tools node must be restored to its original parent and position');
+  assert.match(js,/showModal\('Настройки аккаунта',root,\{suspendProfileTools:true\}\)/);
+  assert.match(js,/showModal\('Оформление профиля',picker,\{suspendProfileTools:true\}\)/);
+  assert.match(js,/modal\.addEventListener\('close',\(\)=>\{[\s\S]*?restoreProfileTools\(\)/,
+    'closing either profile dialog must restore the original controls');
+
   assert.match(js,/modal\.showModal\(\)/,
     'settings must use the native top-layer modal');
   assert.match(js,/card\.classList\.add\('own-profile-card'\)/);
