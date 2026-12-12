@@ -101,8 +101,25 @@
     const path=document.createElementNS(ns,'path');
     path.setAttribute('d',iconPaths[name]);
     path.setAttribute('fill','none');
-    path.setAttribute('stroke','currentColor');
-    path.setAttribute('stroke-width','1.65');
+    if(name==='settings'){
+      const defs=document.createElementNS(ns,'defs');
+      const gradient=document.createElementNS(ns,'linearGradient');
+      gradient.setAttribute('id','profileGearMetal');
+      gradient.setAttribute('x1','0%');gradient.setAttribute('y1','0%');
+      gradient.setAttribute('x2','100%');gradient.setAttribute('y2','100%');
+      for(const [offset,color] of [['0%','#f8fbff'],['24%','#9daab8'],['48%','#ffffff'],['72%','#8794a2'],['100%','#e9eef4']]){
+        const stop=document.createElementNS(ns,'stop');
+        stop.setAttribute('offset',offset);stop.setAttribute('stop-color',color);
+        gradient.append(stop);
+      }
+      defs.append(gradient);svg.append(defs);
+      path.setAttribute('stroke','url(#profileGearMetal)');
+      path.setAttribute('stroke-width','1.5');
+      path.setAttribute('vector-effect','non-scaling-stroke');
+    }else{
+      path.setAttribute('stroke','currentColor');
+      path.setAttribute('stroke-width','1.65');
+    }
     path.setAttribute('stroke-linecap','round');
     path.setAttribute('stroke-linejoin','round');
     svg.append(path);
@@ -125,6 +142,8 @@
     heading.tabIndex=-1;
     heading.autofocus=true;
     detail.replaceChildren(heading,content);
+    // The theme picker is a separate dialog flow; hide only its own profile gear.
+    document.body.classList.toggle('profile-theme-picker-open',content.classList.contains('profile-theme-picker'));
     modal.scrollTop=0;
     if(!modal.open) modal.showModal();
     heading.focus({preventScroll:true});
@@ -132,6 +151,7 @@
   modal.addEventListener('close',()=>{
     if(modal.open) return;
     document.body.classList.remove('account-settings-dialog-open');
+    document.body.classList.remove('profile-theme-picker-open');
     cancelCoverSearch?.();
     cancelCoverSearch=null;
   });
