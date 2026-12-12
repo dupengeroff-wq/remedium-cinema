@@ -38,6 +38,8 @@ test('profile gear and brush share clean outline styling and dialog-specific vis
   assert.match(toolsCss,/--profile-tools-gap:2px/);
   assert.match(toolsCss,/--profile-tool-icon-size:21px/);
   assert.match(toolsCss,/color:#ffe8f1!important/);
+  assert.match(toolsCss,/background:transparent!important;\\s*border:0!important;\\s*box-shadow:none!important;\\s*filter:none!important;/,
+    'theme-specific button surfaces and filters must not alter the shared profile tools');
   assert.match(toolsCss,/filter:drop-shadow\(0 0 2px rgb\(255 128 190 \/ .48\)\)!important/);
   assert.match(toolsCss,/body\.account-settings-dialog-open[\s\S]*profile-settings-action/);
   assert.match(toolsCss,/body\.profile-theme-picker-open[\s\S]*profile-settings-action/);
