@@ -8,7 +8,7 @@ let room = '', selfPublicId = '', isHost = false, inRoom = false;
 let inviting = false;
 let serverOffset = 0;
 let media = null, mediaId = null, syncVersion = -1;
-let ytPlayer = null, vkPlayer = null, generation = 0;
+let ytPlayer = null, vkPlayer = null, hlsPlayer = null, generation = 0;
 let lastSync = 0, clock = 0, playingState = false, knownDuration = 0;
 let muted = false, messages = [], chatId = null;
 let mediaReady = false, mediaTimer = null, playbackTimer = null;
@@ -487,7 +487,8 @@ function showMedia(m, recovery = null){
   try{video.pause()}catch{}
   try{ytPlayer?.destroy()}catch{}
   try{vkPlayer?.destroy()}catch{}
-  ytPlayer=null;vkPlayer=null;
+  try{hlsPlayer?.destroy()}catch{}
+  ytPlayer=null;vkPlayer=null;hlsPlayer=null;
   video.removeAttribute('src');video.load();video.style.display='none';
   $('yt').style.display='none';$('vk').style.display='none';
   $('yt').replaceChildren();$('vk').replaceChildren();
@@ -502,15 +503,47 @@ function showMedia(m, recovery = null){
   if(!m)return;
   armPlayerTimeout(g);
   if(m.type==='video'){
-    video.style.display='block';video.src=m.url;
+    video.style.display='block';
+    const isHls=/\.m3u8(?:$|[?#])/i.test(m.url);
     video.onloadedmetadata=()=>{if(g===generation)knownDuration=video.duration||0};
     video.oncanplay=()=>{if(!mediaReady)playerReady(g)};
     video.onerror=()=>{
       if(g!==generation)return;
       clearTimeout(mediaTimer);clearPlaybackAttempt();mediaReady=false;playingState=false;
       setPlaybackPrompt();updateHost();updateTimeline();
-      playerStatus('Не удалось открыть видео. Нужна доступная прямая ссылка MP4/WebM.');
+      playerStatus(isHls?'Не удалось открыть HLS-поток. Проверь доступ Bunny и разрешённый домен.':'Не удалось открыть видео. Нужна доступная прямая ссылка MP4/WebM.');
     };
+    if(!isHls){
+      video.src=m.url;
+      return;
+    }
+    const useNativeHls=()=>video.canPlayType('application/vnd.apple.mpegurl')!=='';
+    if(useNativeHls()){
+      video.src=m.url;
+      return;
+    }
+    loadPlayerScript('hlsapi','https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js',()=>!!window.Hls).then(()=>{
+      if(g!==generation)return;
+      if(!window.Hls?.isSupported()){
+        if(useNativeHls()){video.src=m.url;return;}
+        clearTimeout(mediaTimer);
+        playerStatus('Этот браузер не поддерживает воспроизведение HLS.');
+        return;
+      }
+      hlsPlayer=new window.Hls();
+      hlsPlayer.on(window.Hls.Events.ERROR,(_event,data)=>{
+        if(g!==generation||!data?.fatal)return;
+        clearTimeout(mediaTimer);clearPlaybackAttempt();mediaReady=false;playingState=false;
+        setPlaybackPrompt();updateHost();updateTimeline();
+        playerStatus('Не удалось загрузить HLS-поток Bunny. Проверь доступ к видео и CORS.');
+      });
+      hlsPlayer.loadSource(m.url);
+      hlsPlayer.attachMedia(video);
+    }).catch(error=>{
+      if(g!==generation)return;
+      console.warn('HLS.js:',error);clearTimeout(mediaTimer);
+      playerStatus('Не удалось загрузить модуль HLS. Проверь соединение и блокировщики.');
+    });
     return;
   }
   if(m.type==='youtube'){

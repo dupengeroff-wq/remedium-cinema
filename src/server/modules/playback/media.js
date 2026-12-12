@@ -25,6 +25,6 @@ export function parseMedia(input){
     if(hash)embed.searchParams.set('hash',hash);
     return {type:'vk',embed:embed.href,url:url.href};
   }
-  if(url.protocol==='https:'&&/\.(mp4|webm|ogg)$/i.test(url.pathname))return {type:'video',url:url.href};
+  if(url.protocol==='https:'&&(/\.(mp4|webm|ogg)$/i.test(url.pathname)||/\.m3u8$/i.test(url.pathname)))return {type:'video',url:url.href};
   return null;
 }

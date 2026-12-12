@@ -40,6 +40,10 @@ test('keeps supported media parsing',()=>{
   assert.equal(parseMedia('https://youtu.be/abcdefghijk').type,'youtube');
   assert.equal(parseMedia('https://vk.com/video_ext.php?oid=-12&id=34&hash=demo').type,'vk');
   assert.equal(parseMedia('https://media.example/movie.mp4').type,'video');
+  const hls=parseMedia('https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8');
+  assert.equal(hls.type,'video');
+  assert.equal(hls.url,'https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8');
+  assert.equal(parseMedia('http://media.example/movie.m3u8'),null);
   assert.equal(parseMedia('javascript:alert(1)'),null);
 });
 
