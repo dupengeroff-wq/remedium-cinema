@@ -30,6 +30,11 @@ html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .pro
   margin:0!important;
   padding:0!important;
   color:#ffe8f1!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+  touch-action:manipulation!important;
   visibility:visible!important;
   opacity:1!important;
 }
@@ -64,4 +69,10 @@ html:root body.profile-theme-picker-open .profile-view .own-profile-card .profil
   display:none!important;
   visibility:hidden!important;
   pointer-events:none!important;
+}
+
+html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools > .profile-edit:disabled,
+html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .profile-edit:disabled{
+  opacity:.55!important;
+  cursor:wait!important;
 }
