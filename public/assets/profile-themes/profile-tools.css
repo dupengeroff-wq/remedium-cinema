@@ -1,4 +1,4 @@
-/* Shared profile tool geometry and metallic settings gear. Loaded after every theme sheet. */
+/* Shared profile tool geometry and consistent outline icon styling. Loaded after every theme sheet. */
 :root{
   --profile-tool-edge-inset:6px;
   --profile-tool-button-size:44px;
@@ -29,6 +29,7 @@ html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .pro
   height:var(--profile-tool-button-size)!important;
   margin:0!important;
   padding:0!important;
+  color:#ffe8f1!important;
   visibility:visible!important;
   opacity:1!important;
 }
@@ -38,19 +39,18 @@ html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .pro
   flex:none!important;
   width:var(--profile-tool-icon-size)!important;
   height:var(--profile-tool-icon-size)!important;
+  filter:drop-shadow(0 0 2px rgb(255 128 190 / .48))!important;
   visibility:visible!important;
   opacity:1!important;
 }
 
-/* Same SVG metal treatment in every theme; only the surrounding theme may glow. */
-html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools > .profile-settings-action > .social-icon,
-html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .profile-settings-action > .social-icon{
-  filter:drop-shadow(0 0 1.5px rgb(255 160 198 / .38))!important;
+/* Hide only the trigger belonging to the open dialog. */
+body.account-settings-dialog-open .profile-view .own-profile-card .profile-tools > .profile-settings-action{
+  visibility:hidden!important;
+  pointer-events:none!important;
 }
-
-/* Hide only the gear belonging to the currently open dialog; the brush stays visible. */
-body.account-settings-dialog-open .profile-view .own-profile-card .profile-tools > .profile-settings-action,
-body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools > .profile-settings-action{
+body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools > .profile-settings-action,
+body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools > .profile-theme-toggle{
   visibility:hidden!important;
   pointer-events:none!important;
 }
