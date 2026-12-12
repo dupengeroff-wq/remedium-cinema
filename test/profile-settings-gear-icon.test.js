@@ -45,7 +45,7 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
   assert.ok(html.indexOf('profile-tools.css?v=metal-1')>html.indexOf('coraline.css?v=3'),
     'shared controls stylesheet must load after all theme styles');
   assert.ok(html.includes('social.js?v=metal-profile-tools-2'));
-  assert.match(workflow,/BASE_URL\\/profile/);
+  assert.ok(workflow.includes('BASE_URL/profile'));
   assert.ok(workflow.includes('zero-two.css?v=043-dialog'));
   assert.ok(workflow.includes('profile-tools.css?v=metal-1'));
   assert.ok(workflow.includes('social.js?v=metal-profile-tools-2'));
