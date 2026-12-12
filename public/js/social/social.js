@@ -114,7 +114,23 @@
     if(title) node.append(el('h2',title));
     return node;
   }
-  function showModal(title,content) {
+  let suspendedProfileTools=null;
+  function suspendProfileTools() {
+    if(suspendedProfileTools) return;
+    const tools=main.querySelector('.profile-view .profile-tools');
+    if(!tools?.isConnected) return;
+    suspendedProfileTools={node:tools,parent:tools.parentNode,nextSibling:tools.nextSibling};
+    tools.remove();
+  }
+  function restoreProfileTools() {
+    const saved=suspendedProfileTools;
+    if(!saved) return;
+    suspendedProfileTools=null;
+    if(saved.node.isConnected || !saved.parent.isConnected) return;
+    const before=saved.nextSibling?.parentNode===saved.parent?saved.nextSibling:null;
+    saved.parent.insertBefore(saved.node,before);
+  }
+  function showModal(title,content,{suspendProfileTools:hideProfileTools=false}={}) {
     cancelCoverSearch?.();
     cancelCoverSearch=null;
     const heading=el('h2',title);
@@ -125,6 +141,7 @@
     // indicators when the user tabs to an actual control.
     heading.tabIndex=-1;
     heading.autofocus=true;
+    if(hideProfileTools) suspendProfileTools();
     detail.replaceChildren(heading,content);
     modal.scrollTop=0;
     if(!modal.open) modal.showModal();
@@ -134,6 +151,7 @@
     if(modal.open) return;
     cancelCoverSearch?.();
     cancelCoverSearch=null;
+    restoreProfileTools();
   });
   function failure(error,node=main) {
     if(error.status===401){
@@ -346,7 +364,7 @@
     });
     grid.append(...choices);
     switchTab(false);
-    showModal('Оформление профиля',picker);
+    showModal('Оформление профиля',picker,{suspendProfileTools:true});
     const selected=choices.find(choice=>choice.getAttribute('aria-pressed')==='true');
     if(selected){
       grid.scrollLeft=selected.offsetLeft-(grid.clientWidth-selected.offsetWidth)/2;
@@ -1302,7 +1320,7 @@
       modal.scrollTop=0;
     }
     showHome();
-    showModal('Настройки аккаунта',root);
+    showModal('Настройки аккаунта',root,{suspendProfileTools:true});
   }
 
   function messageButton(person,preview=false) {
