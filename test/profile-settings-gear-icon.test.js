@@ -38,15 +38,28 @@ test('profile gear and brush share clean outline styling and dialog-specific vis
   assert.match(toolsCss,/--profile-tools-gap:2px/);
   assert.match(toolsCss,/--profile-tool-icon-size:21px/);
   assert.match(toolsCss,/color:#ffe8f1!important/);
+  assert.match(toolsCss,/background:transparent!important;\s*border:0!important;\s*box-shadow:none!important;\s*filter:none!important;/,
+    'theme-specific button surfaces and filters must not alter the shared profile tools');
   assert.match(toolsCss,/filter:drop-shadow\(0 0 2px rgb\(255 128 190 \/ .48\)\)!important/);
   assert.match(toolsCss,/body\.account-settings-dialog-open[\s\S]*profile-settings-action/);
   assert.match(toolsCss,/body\.profile-theme-picker-open[\s\S]*profile-settings-action/);
   assert.match(toolsCss,/body\.profile-theme-picker-open[\s\S]*profile-theme-toggle/);
   assert.match(toolsCss,/visibility:hidden!important;\s*pointer-events:none!important/);
-  assert.ok(html.indexOf('profile-tools.css?v=classic-icons-2')>html.indexOf('coraline.css?v=3'),
+  const pickerHideRule=toolsCss.indexOf('html:root body.profile-theme-picker-open .profile-view .own-profile-card .profile-tools');
+  assert.ok(pickerHideRule>toolsCss.lastIndexOf('visibility:visible!important'),
+    'the picker hide rule must override the shared visible-state declarations');
+  assert.match(toolsCss,/html:root body\.profile-theme-picker-open \.profile-view \.own-profile-card \.profile-tools\s*\{\s*display:none!important;\s*visibility:hidden!important;\s*pointer-events:none!important;/,
+    'the entire shared gear-and-brush group must be removed from layout while the picker is open');
+  const pickerState=js.indexOf("document.body.classList.toggle('profile-theme-picker-open'");
+  const modalOpen=js.indexOf('modal.showModal()');
+  assert.ok(pickerState>=0&&modalOpen>pickerState,
+    'picker visibility state must be applied before the dialog is shown');
+  assert.equal((js.match(/const tools=el\('div',null,'profile-tools'\)/g)||[]).length,1,
+    'the self-profile must create one shared tool group, not theme-specific copies');
+  assert.ok(html.indexOf('profile-tools.css?v=classic-icons-3')>html.indexOf('coraline.css?v=3'),
     'shared controls stylesheet must load after all theme styles');
   assert.ok(html.includes('social.js?v=classic-icons-2'));
   assert.ok(workflow.includes('BASE_URL/profile'));
-  assert.ok(workflow.includes('profile-tools.css?v=classic-icons-2'));
+  assert.ok(workflow.includes('profile-tools.css?v=classic-icons-3'));
   assert.ok(workflow.includes('social.js?v=classic-icons-2'));
 });
