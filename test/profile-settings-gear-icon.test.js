@@ -28,7 +28,8 @@ test('profile settings gear keeps symmetric geometry and uses a restrained metal
   assert.match(js,/path\.setAttribute\('stroke','url\(#profileGearMetal\)'\)/);
   assert.match(js,/path\.setAttribute\('stroke-width','1\.5'\)/);
   assert.match(js,/document\.body\.classList\.toggle\('profile-theme-picker-open',content\.classList\.contains\('profile-theme-picker'\)\)/);
-  assert.match(js,/document\.body\.classList\.remove\('account-settings-dialog-open','profile-theme-picker-open'\)/);
+  assert.match(js,/document\.body\.classList\.remove\('account-settings-dialog-open'\)/);
+  assert.match(js,/document\.body\.classList\.remove\('profile-theme-picker-open','profile-theme-picker-open'\)/);
   assert.match(js,/showModal\('Оформление профиля',picker\)/);
   assert.match(js,/edit\.append\(icon\('settings'\)\)/);
   assert.match(js,/theme\.append\(icon\('brush'\)\)/);
