@@ -101,25 +101,9 @@
     const path=document.createElementNS(ns,'path');
     path.setAttribute('d',iconPaths[name]);
     path.setAttribute('fill','none');
-    if(name==='settings'){
-      const defs=document.createElementNS(ns,'defs');
-      const gradient=document.createElementNS(ns,'linearGradient');
-      gradient.setAttribute('id','profileGearMetal');
-      gradient.setAttribute('x1','0%');gradient.setAttribute('y1','0%');
-      gradient.setAttribute('x2','100%');gradient.setAttribute('y2','100%');
-      for(const [offset,color] of [['0%','#f8fbff'],['24%','#9daab8'],['48%','#ffffff'],['72%','#8794a2'],['100%','#e9eef4']]){
-        const stop=document.createElementNS(ns,'stop');
-        stop.setAttribute('offset',offset);stop.setAttribute('stop-color',color);
-        gradient.append(stop);
-      }
-      defs.append(gradient);svg.append(defs);
-      path.setAttribute('stroke','url(#profileGearMetal)');
-      path.setAttribute('stroke-width','1.5');
-      path.setAttribute('vector-effect','non-scaling-stroke');
-    }else{
-      path.setAttribute('stroke','currentColor');
-      path.setAttribute('stroke-width','1.65');
-    }
+    // All profile controls use the same clean outline treatment and inherit their color.
+    path.setAttribute('stroke','currentColor');
+    path.setAttribute('stroke-width','1.65');
     path.setAttribute('stroke-linecap','round');
     path.setAttribute('stroke-linejoin','round');
     svg.append(path);
