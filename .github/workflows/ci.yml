@@ -51,7 +51,7 @@ jobs:
         run: |
           curl --fail --silent --show-error --location "$BASE_URL/social.js?v=profile-tools-restored-2" -o /tmp/remedium-social.js
           curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-1" -o /tmp/remedium-profile-tools.css
-          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-1" -o /tmp/remedium-social.css
+          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-2" -o /tmp/remedium-social.css
           grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js
           grep -Fq "edit.append(icon('settings'))" /tmp/remedium-social.js
           grep -Fq "theme.append(icon('brush'))" /tmp/remedium-social.js
