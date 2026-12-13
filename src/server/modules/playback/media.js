@@ -25,7 +25,7 @@ export function parseMedia(input){
     if(hash)embed.searchParams.set('hash',hash);
     return {type:'vk',embed:embed.href,url:url.href};
   }
-  if(['rutube.ru','m.rutube.ru'].includes(host)){
+  if(url.protocol==='https:'&&['rutube.ru','m.rutube.ru'].includes(host)){
     const match=url.pathname.match(/^\/(?:video|play\/embed)\/([a-f0-9]{32})(?:\/|$)/i);
     if(!match)return null;
     const id=match[1].toLowerCase();
