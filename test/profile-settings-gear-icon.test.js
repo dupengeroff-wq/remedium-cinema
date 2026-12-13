@@ -58,7 +58,7 @@ test('self-profile tools detach for profile settings dialogs and restore on clos
   assert.match(socialCss,/\.social-dialog\[open\]\{z-index:1000\}/,
     'open settings dialog must have an explicit top-layer stacking priority');
 
-  assert.ok(workflow.includes('profile-tools-restored-3'));
+  assert.ok(workflow.includes('settings-layout-2'));
   assert.ok(workflow.includes('dialog-top-layer-2'));
   assert.ok(workflow.includes('edit.append(icon(\'settings\'))'));
   assert.ok(workflow.includes('theme.append(icon(\'brush\'))'));
