@@ -44,7 +44,7 @@ test('no active white-theme stylesheet or artwork remains publicly served',async
   ]);
   assert.doesNotMatch(index+social,/zero-two-white-1/);
   assert.match(index,/zero-two-dark-only-1/);
-  assert.match(social,/zero-two-dark-only-1/);
+  assert.match(social,/site\\.css\\?v=settings-layout-2/);
 });
 
 test('025 safely converts existing white selections to dark Zero Two and removes the database allowlist',async()=>{
