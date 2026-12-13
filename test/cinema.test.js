@@ -47,6 +47,8 @@ test('keeps supported media parsing',()=>{
   assert.equal(rutube.id,'0123456789abcdef0123456789abcdef');
   assert.equal(rutube.embed,'https://rutube.ru/play/embed/0123456789abcdef0123456789abcdef?p=private-key&t=45');
   assert.equal(parseMedia('https://rutube.ru/play/embed/0123456789abcdef0123456789abcdef').type,'rutube');
+  const rutubePrivate=parseMedia('https://rutube.ru/video/0123456789abcdef0123456789abcdef/?p=another-key');
+  assert.equal(movieKey(rutube),movieKey(rutubePrivate),'RuTube private access keys must not change movie identity');
   assert.equal(parseMedia('http://rutube.ru/video/0123456789abcdef0123456789abcdef/'),null);
   assert.equal(parseMedia('https://rutube.ru/video/not-a-video-id/'),null);
   assert.equal(parseMedia('https://notrutube.ru/video/0123456789abcdef0123456789abcdef/'),null);
@@ -457,6 +459,21 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   assert.equal(draw.cards.length,28);
   assert.equal((await collection(a)).items.find(item=>item.metric==='rouletteFilms').current,0);
   await delay(Math.max(0,draw.startedAt+draw.duration-Date.now()+100));
+
+  const rutubeRoomState=once(bs,'room-state');
+  await send(as,'media',{url:'https://rutube.ru/video/0123456789abcdef0123456789abcdef/',title:'RuTube QA'});
+  const [rutubeLoaded]=await rutubeRoomState;
+  const rutubeMediaId=rutubeLoaded.mediaId;
+  assert.equal(rutubeLoaded.media.url,'https://rutube.ru/video/0123456789abcdef0123456789abcdef/');
+  const rutubeStarted=once(bs,'sync');
+  as.emit('sync',{mediaId:rutubeMediaId,time:0,duration:120,playing:true});
+  assert.equal((await rutubeStarted)[0].playing,true);
+  const rutubeSeeked=once(bs,'sync');
+  as.emit('sync',{mediaId:rutubeMediaId,time:37,duration:120,playing:true,seek:true});
+  assert.equal((await rutubeSeeked)[0].time,37);
+  const rutubePaused=once(bs,'sync');
+  as.emit('sync',{mediaId:rutubeMediaId,time:37,duration:120,playing:false});
+  assert.equal((await rutubePaused)[0].playing,false);
 
   const mediaState=once(bs,'room-state');
   await send(as,'media',{url:'https://media.example/movie.mp4',title:'Космический фильм',poster:'posters/demo.webp'});
