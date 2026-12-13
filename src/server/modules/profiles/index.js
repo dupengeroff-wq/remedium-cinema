@@ -22,19 +22,30 @@ const relationType=(row,id)=>!row?'none':row.status==='accepted'?'friend':row.re
 
 
 const personalSql=`
-  WITH visible_credits AS (
-    SELECT c.slot FROM watch_credits c LEFT JOIN watch_participants p USING (watch_session_id,user_id)
+  WITH visible_slots AS (
+    SELECT c.slot FROM watch_credits c JOIN watch_participants p USING (watch_session_id,user_id)
     WHERE c.user_id=$1 AND p.history_deleted_at IS NULL
+    UNION
+    SELECT s.slot FROM shared_watch_intervals s
+      JOIN watch_participants p ON p.watch_session_id=s.watch_session_id AND p.user_id=$1
+    WHERE $1 IN (s.user_a_id,s.user_b_id) AND p.history_deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=$1 AND c.watch_session_id=s.watch_session_id)
+  ), visible_seconds AS (
+    SELECT p.watch_session_id,
+      CASE WHEN EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
+        THEN (SELECT count(*)::bigint*5 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
+        ELSE p.credited_seconds END AS seconds
+    FROM watch_participants p WHERE p.user_id=$1 AND p.history_deleted_at IS NULL
   )
-  SELECT coalesce(sum(p.credited_seconds),0)::bigint AS seconds,
+  SELECT (SELECT coalesce(sum(seconds),0)::bigint FROM visible_seconds) AS seconds,
     count(DISTINCT w.movie_id) AS films, count(*) AS sessions,
-    (SELECT count(DISTINCT (to_timestamp(slot*5) AT TIME ZONE 'UTC')::date) FROM visible_credits) AS days,
-    (SELECT to_timestamp((max(slot)+1)*5) FROM visible_credits) AS last,
+    (SELECT count(DISTINCT (to_timestamp(slot*5) AT TIME ZONE 'UTC')::date) FROM visible_slots) AS days,
+    (SELECT to_timestamp((max(slot)+1)*5) FROM visible_slots) AS last,
     (SELECT count(DISTINCT s.watch_session_id) FROM profile_shared_watch_intervals s
       LEFT JOIN watch_participants own ON own.watch_session_id=s.watch_session_id AND own.user_id=s.profile_id
       WHERE s.profile_id=$1 AND own.history_deleted_at IS NULL) AS shared_count
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
-  WHERE p.user_id=$1 AND p.credited_seconds>0 AND p.history_deleted_at IS NULL`;
+  WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND (p.credited_seconds>0 OR EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id))`;
 const coverColumns=`
     coalesce(w.history_title,r.title,d.title) AS selected_title,
     CASE WHEN w.history_cover_set THEN w.history_poster_url ELSE coalesce(r.poster_url,d.poster_url) END AS selected_poster,
@@ -48,11 +59,14 @@ const historySql=`
     ${coverColumns},w.history_revision AS poster_revision,
     CASE WHEN w.status='running' AND w.updated_at<now()-interval '25 seconds' THEN w.updated_at ELSE w.ended_at END AS ended_at,
     ${historyStatusSql} AS status,
-    p.credited_seconds,fr.score AS rating_score,fr.share_with_partners AS rating_share
+    CASE WHEN EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
+      THEN (SELECT count(*)::bigint*5 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id)
+      ELSE p.credited_seconds END::integer AS credited_seconds,
+    fr.score AS rating_score,fr.share_with_partners AS rating_share
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
   ${coverJoins}
   LEFT JOIN film_ratings fr ON fr.user_id=$3::uuid AND fr.movie_id=w.movie_id AND fr.user_id=p.user_id
-  WHERE p.user_id=$1 AND p.credited_seconds>0 AND p.history_deleted_at IS NULL
+  WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND (p.credited_seconds>0 OR EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id))
     AND ($4='' OR strpos(lower(coalesce(w.history_title,r.title,d.title,w.movie_title,'')),lower($4))>0)
     AND ($5='all' OR (${historyStatusSql})=$5)
     AND ($6='all' OR ($6='rated' AND fr.score IS NOT NULL) OR ($6='unrated' AND fr.score IS NULL))
@@ -68,7 +82,7 @@ async function historyRows(id,viewer,offset,filters=historyFilters({},false)) {
     SELECT DISTINCT s.watch_session_id,u.id,u.nickname
     FROM shared_watch_intervals s
     JOIN users u ON u.id=CASE WHEN s.user_a_id=$2 THEN s.user_b_id ELSE s.user_a_id END
-    JOIN watch_participants p ON p.watch_session_id=s.watch_session_id AND p.user_id=u.id AND p.credited_seconds>0
+    JOIN watch_participants p ON p.watch_session_id=s.watch_session_id AND p.user_id=u.id AND (p.credited_seconds>0 OR EXISTS (SELECT 1 FROM watch_credits c WHERE c.user_id=p.user_id AND c.watch_session_id=p.watch_session_id))
     LEFT JOIN profile_privacy privacy ON privacy.user_id=u.id
     WHERE s.watch_session_id=ANY($1::uuid[]) AND $2 IN (s.user_a_id,s.user_b_id)
       AND privacy.settings->'hideProfile' IS DISTINCT FROM 'true'::jsonb

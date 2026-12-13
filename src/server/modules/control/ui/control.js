@@ -186,8 +186,8 @@ function compose(previous={}){
   const title=field(c,'Заголовок','text',previous.title);title.maxLength=100;
   const description=field(c,'Текст','textarea',previous.description);description.maxLength=280;
   const href=field(c,'Переход внутри сайта','',previous.href,links);
-  const audience=field(c,'Получатели','','self',audiences);
-  const push=field(c,'Также отправить Web Push','checkbox',false);
+  const audience=field(c,'Получатели','',previous.audience||'self',audiences);
+  const push=field(c,'Также отправить Web Push','checkbox',!!previous.push);
   note(c,'Объявление сохранится в центре. Пользователи сами управляют индикатором новостей и push на своих устройствах.');
   const id=crypto.randomUUID();
   let saving=false;
