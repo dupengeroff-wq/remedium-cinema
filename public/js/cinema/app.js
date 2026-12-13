@@ -772,7 +772,6 @@ function showMedia(m, recovery = null){
     frame.src=m.embed;frame.title='RuTube';
     frame.allow='autoplay; clipboard-write; fullscreen; picture-in-picture';
     frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
-    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-popups');
     rutubeFrame=frame;
     $('vk').append(frame);$('vk').style.display='block';
     return;
