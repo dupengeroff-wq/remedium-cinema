@@ -24,11 +24,13 @@ let room = '', selfPublicId = '', isHost = false, inRoom = false;
 let inviting = false;
 let serverOffset = 0;
 let media = null, mediaId = null, syncVersion = -1;
-let ytPlayer = null, vkPlayer = null, generation = 0;
+let ytPlayer = null, vkPlayer = null, hlsPlayer = null, generation = 0;
 let lastSync = 0, clock = 0, playingState = false, knownDuration = 0;
 window.CinemaAchievementNotice?.setPlaybackGuard(()=>inRoom&&(playingState||getPlaying()||pendingAction?.playing===true||guestPlayback?.playing===true||document.fullscreenElement||video.webkitDisplayingFullscreen));
 let muted = false, messages = [], chatId = null;
 let mediaReady = false, mediaTimer = null, playbackTimer = null;
+let playerDiagnostics = null;
+let hlsRecovery = {network:0, media:0};
 let pendingSync = null, pendingAction = null, pendingSeek = null;
 let guestPlayback = null, autoplayMuted = false, playbackPrompt = '';
 let vkPauseTime = null, vkRestoring = false;
@@ -134,6 +136,72 @@ function loadPlayerScript(id,src,available){
   });
   playerScripts.set(id,promise);return promise;
 }
+function beginPlayerDiagnostics(g, sourceType) {
+  playerDiagnostics = {
+    generation:g, sourceType, startedAt:performance.now(),
+    events:[], lastTimeUpdate:0
+  };
+  hlsRecovery = {network:0, media:0};
+  recordPlayerDiagnostic('source-assigned');
+}
+function recordPlayerDiagnostic(event, extra={}) {
+  const state = playerDiagnostics;
+  if (!state || state.generation !== generation) return;
+  const now = performance.now();
+  if (event === 'timeupdate' && now - state.lastTimeUpdate < 5000) return;
+  if (event === 'timeupdate') state.lastTimeUpdate = now;
+  const duration = Number.isFinite(video.duration) ? Math.round(video.duration*10)/10 : null;
+  const snapshot = {
+    event,
+    sourceType:state.sourceType,
+    afterMs:Math.round(now-state.startedAt),
+    readyState:video.readyState,
+    networkState:video.networkState,
+    currentTime:Number.isFinite(video.currentTime)?Math.round(video.currentTime*10)/10:null,
+    duration,
+    paused:video.paused,
+    ended:video.ended,
+    seeking:video.seeking,
+    mediaErrorCode:video.error?.code ?? null,
+    ...extra
+  };
+  state.events.push(snapshot);
+  if (state.events.length > 60) state.events.shift();
+  console.info('[REMEDIUM_PLAYER]', snapshot);
+}
+function failPlayer(g, category, detail='') {
+  if (g !== generation) return;
+  recordPlayerDiagnostic('failure', {category, detail});
+  clearTimeout(mediaTimer);
+  clearPlaybackAttempt();
+  mediaReady=false;
+  playingState=false;
+  setPlaybackPrompt();
+  updateHost();
+  updateTimeline();
+  const messages = {
+    playlist:'Не удалось получить или разобрать HLS playlist. Проверь доступ CDN и ответ плейлиста.',
+    segment:'Playlist получен, но видеосегменты или init-сегмент не загрузились. Проверь CDN и сетевые запросы.',
+    key:'Не удалось получить HLS-ключ. Проверь разрешённый механизм защиты потока.',
+    network:'Сетевая ошибка при загрузке HLS. Точный запрос (playlist или segment) проверь в Safari Web Inspector.',
+    decode:'Данные потока получены, но браузер не смог декодировать видео. Проверь кодек и контейнер.',
+    unsupported:'Браузер не поддерживает кодек или формат этого видеопотока.',
+    timeoutPlaylist:'За время ожидания не получены метаданные HLS. Проверь master/media playlist и доступ CDN.',
+    timeoutSegment:'Метаданные получены, но первый видеоданные/кадр не пришли. Проверь сегменты и декодирование.',
+    timeoutBuffer:'Видео не достигло состояния готовности к воспроизведению. Проверь буферизацию и сетевые запросы.',
+    aborted:'Загрузка видео была прервана до готовности источника.'
+  };
+  playerStatus(messages[category] || 'Не удалось подготовить видео к воспроизведению. Смотри диагностику плеера.');
+}
+function nativeVideoErrorCategory() {
+  switch(video.error?.code) {
+    case 1:return 'aborted';
+    case 2:return 'network';
+    case 3:return 'decode';
+    case 4:return 'unsupported';
+    default:return 'network';
+  }
+}
 function armPlayerTimeout(g) {
   clearTimeout(mediaTimer);
   mediaTimer = setTimeout(() => {
@@ -141,9 +209,16 @@ function armPlayerTimeout(g) {
     if (media?.type === 'vk' || media?.type === 'youtube') {
       playerStatus();
       setPlaybackPrompt('native', 'Нажми ▶ внутри плеера. Синхронизация пока недоступна.');
-    } else {
-      playerStatus('Видео не загрузилось. Проверь ссылку и доступ к видеосервису.');
+      return;
     }
+    if (media?.type === 'video' && playerDiagnostics?.sourceType === 'hls') {
+      const events = playerDiagnostics.events.map(item=>item.event);
+      const category = !events.includes('loadedmetadata') ? 'timeoutPlaylist'
+        : !events.includes('loadeddata') ? 'timeoutSegment' : 'timeoutBuffer';
+      failPlayer(g, category, '18s readiness timeout');
+      return;
+    }
+    playerStatus('Видео не загрузилось. Проверь ссылку и доступ к видеосервису.');
   }, 18000);
 }
 
@@ -714,7 +789,9 @@ function showMedia(m, recovery = null){
   try{video.pause()}catch{}
   try{ytPlayer?.destroy()}catch{}
   try{vkPlayer?.destroy()}catch{}
-  ytPlayer=null;vkPlayer=null;
+  try{hlsPlayer?.destroy()}catch{}
+  ytPlayer=null;vkPlayer=null;hlsPlayer=null;
+  playerDiagnostics=null;
   video.removeAttribute('src');video.load();video.style.display='none';
   $('yt').style.display='none';$('vk').style.display='none';
   $('yt').replaceChildren();$('vk').replaceChildren();
@@ -729,15 +806,89 @@ function showMedia(m, recovery = null){
   if(!m)return;
   armPlayerTimeout(g);
   if(m.type==='video'){
-    video.style.display='block';video.src=m.url;
-    video.onloadedmetadata=()=>{if(g===generation)knownDuration=video.duration||0};
-    video.oncanplay=()=>{if(!mediaReady)playerReady(g)};
+    const isHls=(()=>{try{return new URL(m.url,location.href).pathname.toLowerCase().endsWith('.m3u8')}catch{return /\.m3u8(?:$|[?#])/i.test(String(m.url||''))}})();
+    video.style.display='block';
+    beginPlayerDiagnostics(g,isHls?'hls':'direct-video');
+    video.onloadedmetadata=()=>{if(g===generation){knownDuration=video.duration||0;recordPlayerDiagnostic('loadedmetadata')}};
+    video.onloadeddata=()=>{if(g===generation)recordPlayerDiagnostic('loadeddata')};
+    video.oncanplay=()=>{if(g===generation){recordPlayerDiagnostic('canplay');if(!mediaReady)playerReady(g)}};
     video.onerror=()=>{
       if(g!==generation)return;
-      clearTimeout(mediaTimer);clearPlaybackAttempt();mediaReady=false;playingState=false;
-      setPlaybackPrompt();updateHost();updateTimeline();
-      playerStatus('Не удалось открыть видео. Нужна доступная прямая ссылка MP4/WebM.');
+      const category=isHls?nativeVideoErrorCategory():nativeVideoErrorCategory();
+      failPlayer(g,category,'HTMLMediaElement error');
     };
+    if(!isHls){
+      video.src=m.url;
+      return;
+    }
+    // iOS Safari should use AVFoundation's native HLS path. Do not attach
+    // hls.js to a native HLS session; its events are not emitted by Safari.
+    const useNativeHls=()=>video.canPlayType('application/vnd.apple.mpegurl')!=='' ||
+      video.canPlayType('application/x-mpegURL')!=='';
+    if(useNativeHls()){
+      recordPlayerDiagnostic('hls-native-selected');
+      video.src=m.url;
+      return;
+    }
+    loadPlayerScript('hlsapi','https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js',()=>!!window.Hls).then(()=>{
+      if(g!==generation)return;
+      if(!window.Hls?.isSupported()){
+        failPlayer(g,'unsupported','Hls.isSupported() returned false');
+        return;
+      }
+      hlsPlayer=new window.Hls({enableWorker:true});
+      const events=window.Hls.Events;
+      hlsPlayer.on(events.MANIFEST_LOADING,()=>recordPlayerDiagnostic('hls-manifest-loading',{resource:'playlist'}));
+      hlsPlayer.on(events.MANIFEST_PARSED,(_event,data)=>recordPlayerDiagnostic('hls-manifest-parsed',{
+        levels:Number.isFinite(data?.levels?.length)?data.levels.length:null
+      }));
+      hlsPlayer.on(events.LEVEL_LOADED,(_event,data)=>recordPlayerDiagnostic('hls-level-loaded',{
+        resource:'playlist',level:Number.isFinite(data?.level)?data.level:null
+      }));
+      hlsPlayer.on(events.FRAG_LOADING,(_event,data)=>recordPlayerDiagnostic('hls-frag-loading',{
+        resource:data?.frag?.type==='initSegment'?'init-segment':'segment'
+      }));
+      hlsPlayer.on(events.FRAG_LOADED,(_event,data)=>recordPlayerDiagnostic('hls-frag-loaded',{
+        resource:data?.frag?.type==='initSegment'?'init-segment':'segment'
+      }));
+      hlsPlayer.on(events.ERROR,(_event,data)=>{
+        if(g!==generation||!data)return;
+        const detail=String(data.details||'');
+        const lower=detail.toLowerCase();
+        const resource=/manifest|level/.test(lower)?'playlist'
+          :/frag/.test(lower)?'segment'
+          :/key/.test(lower)?'key'
+          :/buffer|parsing|remux/.test(lower)?'decode':'network';
+        const status=Number(data.response?.code||data.networkDetails?.status)||null;
+        recordPlayerDiagnostic('hls-error',{
+          hlsType:String(data.type||'unknown'),
+          hlsDetail:detail,
+          resource,
+          httpStatus:status,
+          fatal:!!data.fatal
+        });
+        if(!data.fatal)return;
+        if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&hlsRecovery.network<1){
+          hlsRecovery.network++;
+          recordPlayerDiagnostic('hls-network-recovery',{attempt:hlsRecovery.network});
+          hlsPlayer.startLoad();
+          return;
+        }
+        if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR&&hlsRecovery.media<1){
+          hlsRecovery.media++;
+          recordPlayerDiagnostic('hls-media-recovery',{attempt:hlsRecovery.media});
+          hlsPlayer.recoverMediaError();
+          return;
+        }
+        failPlayer(g,resource,detail);
+      });
+      hlsPlayer.loadSource(m.url);
+      hlsPlayer.attachMedia(video);
+    }).catch(error=>{
+      if(g!==generation)return;
+      recordPlayerDiagnostic('hls-library-error',{message:String(error?.message||'load failed').slice(0,120)});
+      failPlayer(g,'network','Unable to load pinned hls.js library');
+    });
     return;
   }
   if(m.type==='youtube'){
@@ -1075,6 +1226,9 @@ $('play').onclick=()=>{
 $('back').onclick=()=>seekTo(getTime()-10);
 $('forward').onclick=()=>seekTo(getTime()+10);
 $('progress').onchange=e=>seekTo(Number(e.target.value));
+for(const event of ['loadstart','loadedmetadata','loadeddata','canplay','canplaythrough','playing','waiting','stalled','suspend','abort','emptied','progress','seeking','seeked','timeupdate','pause','ended','error']) {
+  video.addEventListener(event,()=>recordPlayerDiagnostic(event));
+}
 for(const event of ['playing','pause','ended'])video.addEventListener(event,()=>{
   if(event==='pause'&&video.ended)return;
   if(media?.type==='video'&&mediaReady)playbackEvent(!video.paused&&!video.ended,generation,event==='ended');
