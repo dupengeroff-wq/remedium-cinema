@@ -258,12 +258,8 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .feature-list{display:grid;gap:7px;margin-top:10px;max-height:280px;overflow:auto}
 .feature-entry{padding:10px;border:1px solid #ffffff1c;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
 .feature-entry button{flex-shrink:0}
-.wish-visual{position:fixed;z-index:10000;left:50%;top:15%;transform:translateX(-50%);max-width:90vw;text-align:center;color:#fff;text-shadow:0 0 15px #fff;background:#000b;border:1px solid #ffffff55;border-radius:22px;padding:24px;animation:wishFly 5s ease forwards;pointer-events:none}
-.wish-visual:before{content:"✧";display:block;font-size:50px;animation:starPulse 1s infinite alternate}
-@keyframes starPulse{to{opacity:.55;transform:scale(.87)}}
-@keyframes wishFly{0%{opacity:0;top:55%}15%{opacity:1}80%{opacity:1}100%{opacity:0;top:8%}}
 @media(max-width:400px){.feature-actions{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.star-point,.wish-visual,.wish-visual:before,.twin-stars.connected .star-bridge,.twin-stars.connected .star-bridge:after{animation:none}}
+@media(prefers-reduced-motion:reduce){.star-point,.twin-stars.connected .star-bridge,.twin-stars.connected .star-bridge:after{animation:none}}
 
 /* CINEMA COLLECTION — monochrome glass cards */
 .watchlist{border-radius:22px!important;background:linear-gradient(135deg,#1c1c1c66,#07070755)!important;border-color:#ffffff30!important}
@@ -373,7 +369,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  font-size:21px;background:none!important;box-shadow:none!important;border:0}
 .room-reactions .btn[aria-pressed=true]{background:#ffffff21!important}
 </style>
-<link rel="stylesheet" href="/player.css?v=chat-anchor-1"><link rel="stylesheet" href="/social.css?v=stage3">
+<link rel="stylesheet" href="/player.css?v=chat-anchor-1"><link rel="stylesheet" href="/social.css?v=wish-inbox-2">
 <link rel="stylesheet" href="/assets/auth/auth.css?v=002">
 <link rel="stylesheet" href="/assets/profile-themes/site.css?v=zero-two-dark-only-1">
 <link rel="stylesheet" href="/assets/profile-themes/approved-tokens.css?v=coraline-1">
@@ -381,7 +377,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <link rel="stylesheet" href="/assets/profile-themes/default.css?v=041">
 <link rel="stylesheet" href="/assets/profile-themes/zero-two.css?v=041">
 <link rel="stylesheet" href="/assets/profile-themes/appearance-gate.css?v=041">
-<link rel="stylesheet" href="/assets/profile-themes/stage6-motion.css?v=stage6">
+<link rel="stylesheet" href="/assets/profile-themes/stage6-motion.css?v=wish-inbox-2">
 <link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=coraline-1">
 <link rel="stylesheet" href="/assets/profile-themes/return-welcome.css?v=1">
 <link rel="stylesheet" href="/assets/profile-themes/achievement-notice.css?v=4">
@@ -579,7 +575,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <script defer src="/navigation.js?v=control-1"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>
-<script defer src="/app.js?v=notifications-1"></script>
+<script defer src="/app.js?v=wish-inbox-2"></script>
 <script defer src="/assets/profile-themes/cinema-chat-anchor.js?v=1"></script>
 
 </body>

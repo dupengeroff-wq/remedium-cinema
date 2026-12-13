@@ -1297,7 +1297,8 @@
     ];
     function openSection(key){
       const [id,iconName,title,description]=labels.find(item=>item[0]===key);
-      const back=button('Настройки аккаунта',showHome,'account-settings-back');
+      const back=button('Настройки аккаунта',showHome);
+      back.classList.add('account-settings-back');
       back.prepend(icon('back'));
       const heading=el('div',null,'account-settings-heading');
       heading.append(el('h3',title),el('p',description,'muted'));
@@ -1308,7 +1309,8 @@
     function showHome(){
       const menu=el('div',null,'account-settings-menu');
       for(const [key,iconName,title,description] of labels){
-        const item=button('',()=>openSection(key),'account-settings-item');
+        const item=button('',()=>openSection(key));
+        item.classList.add('account-settings-item');
         item.append(icon(iconName));
         const copy=el('span',null,'account-settings-item-copy');
         copy.append(el('strong',title),el('small',description));
