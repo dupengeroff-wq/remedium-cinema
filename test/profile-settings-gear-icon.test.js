@@ -45,7 +45,7 @@ test('self-profile tools detach for profile settings dialogs and restore on clos
 
   assert.match(html,/profile-tools\.css\?v=dialog-top-layer-2/,
     'the original profile tools geometry stylesheet must load');
-  assert.match(html,/social\.js\?v=profile-tools-restored-3/,
+  assert.match(html,/social\.js\?v=settings-layout-2/,
     'the restored profile controls must bypass stale script cache');
   assert.match(html,/<dialog id="socialDialog"/);
   assert.match(toolsCss,/z-index:2!important/);
