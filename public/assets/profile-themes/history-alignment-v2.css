@@ -1,0 +1,16 @@
+
+/* History poster geometry: independent of native button content centering. */
+html body.social-page .profile-history-gallery {align-items:start!important;}
+html body.social-page .profile-history-gallery > button.profile-history-tile {
+ appearance:none;-webkit-appearance:none;display:block!important;align-self:start!important;
+ height:auto!important;min-height:0!important;aspect-ratio:auto!important;padding:0!important;
+ border:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important;text-align:left;
+}
+html body.social-page .profile-history-gallery > button.profile-history-tile > .history-poster {
+ position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;
+ width:100%!important;height:auto!important;aspect-ratio:2/3!important;box-sizing:border-box;
+ margin:0!important;border-radius:var(--rc-radius-small,12px);overflow:hidden;
+}
+html body.social-page .profile-history-gallery > button.profile-history-tile > .history-poster > img {
+ position:absolute!important;inset:0!important;display:block;width:100%;height:100%;object-fit:cover;
+}

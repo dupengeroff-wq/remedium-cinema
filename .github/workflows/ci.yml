@@ -1,0 +1,101 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Node 22 · syntax and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run full test suite
+        run: npm test
+
+  production-smoke:
+    name: Production HTTP smoke
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: https://remedium-cinema-em75.onrender.com
+    steps:
+      - name: Wait for the deployed homepage
+        run: |
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error --location "$BASE_URL/profile" -o /tmp/remedium-index.html; then
+              break
+            fi
+            sleep 10
+          done
+          test -s /tmp/remedium-index.html
+          grep -q 'site.css?v=zero-two-dark-only-1' /tmp/remedium-index.html
+          grep -q 'zero-two.css?v=043-dialog' /tmp/remedium-index.html
+      - name: Verify profile tools and native settings dialog layering
+        run: |
+          curl --fail --silent --show-error --location "$BASE_URL/social.js?v=profile-tools-restored-3" -o /tmp/remedium-social.js
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2" -o /tmp/remedium-profile-tools.css
+          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=classic-gear-6" -o /tmp/remedium-social.css
+          grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js
+          grep -Fq "edit.append(icon('settings'))" /tmp/remedium-social.js
+          grep -Fq "theme.append(icon('brush'))" /tmp/remedium-social.js
+          grep -Fq "const edit=button('',()=>settings(data))" /tmp/remedium-social.js
+          grep -Fq "const theme=button('',()=>showThemePicker(data,theme))" /tmp/remedium-social.js
+          grep -Fq "function settings(data)" /tmp/remedium-social.js
+          grep -Fq "function showThemePicker(data,trigger)" /tmp/remedium-social.js
+          grep -Fq "function suspendProfileTools()" /tmp/remedium-social.js
+          grep -Fq "function restoreProfileTools()" /tmp/remedium-social.js
+          grep -Fq "showModal('Настройки аккаунта',root,{suspendProfileTools:true})" /tmp/remedium-social.js
+          grep -Fq "showModal('Оформление профиля',picker,{suspendProfileTools:true})" /tmp/remedium-social.js
+          grep -Fq "Редактирование профиля" /tmp/remedium-social.js
+          grep -Fq "Уведомления" /tmp/remedium-social.js
+          grep -Fq "Безопасность аккаунта" /tmp/remedium-social.js
+          grep -Fq "Приватность" /tmp/remedium-social.js
+          grep -Fq "z-index:2!important" /tmp/remedium-profile-tools.css
+          if grep -Eq 'account-settings-dialog-open[^}]*visibility[[:space:]]*:[[:space:]]*hidden|profile-theme-picker-open[^}]*visibility[[:space:]]*:[[:space:]]*hidden|profile-theme-picker-open[^}]*display[[:space:]]*:[[:space:]]*none' /tmp/remedium-profile-tools.css; then echo "Profile controls must not be conditionally hidden"; exit 1; fi
+          grep -Fq '.social-dialog[open]{z-index:1000}' /tmp/remedium-social.css
+          grep -Fq '.own-profile-card{position:relative}' /tmp/remedium-social.css
+          grep -Fq 'profile-tools.css?v=dialog-top-layer-2' /tmp/remedium-index.html
+          tools_line=$(grep -n 'profile-tools.css?v=dialog-top-layer-2' /tmp/remedium-index.html | cut -d: -f1)
+          last_theme_line=$(grep -n 'coraline.css?v=3' /tmp/remedium-index.html | cut -d: -f1)
+          test "$tools_line" -gt "$last_theme_line"
+          grep -Fq 'social.js?v=profile-tools-restored-3' /tmp/remedium-index.html
+          grep -Fq '<dialog id="socialDialog"' /tmp/remedium-index.html
+      - name: Verify original dark Zero Two stylesheet
+        run: |
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two.css?v=041" -o /tmp/remedium-zero-two.css
+          grep -q 'html\[data-site-theme="zero-two"\]' /tmp/remedium-zero-two.css
+          grep -q 'zero-two-original.jpeg' /tmp/remedium-zero-two.css
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/site.css?v=zero-two-dark-only-1" -o /tmp/remedium-site.css
+          if grep -q 'zero-two-white' /tmp/remedium-site.css; then
+            echo 'Retired white theme is still referenced by production CSS'
+            exit 1
+          fi
+      - name: Verify original Zero Two artwork and retired asset removal
+        run: |
+          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two-original.jpeg" -o /tmp/zero-two-original.jpeg
+          python - <<'PY'
+          from pathlib import Path
+          image = Path('/tmp/zero-two-original.jpeg').read_bytes()
+          assert len(image) > 5000, f'Unexpectedly small image: {len(image)} bytes'
+          assert image[:3] == bytes.fromhex('ffd8ff'), 'Invalid JPEG asset'
+          print(f'Production dark Zero Two artwork: {len(image)} bytes, valid JPEG')
+          PY
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE_URL/assets/profile-themes/zero-two-white.webp")
+          test "$status" = "404"

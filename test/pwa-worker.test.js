@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {randomUUID} from 'node:crypto';
+
+const source=await readFile(new URL('../public/remedium-sw.js',import.meta.url),'utf8');
+
+function harness(){
+  const handlers=new Map(),storage=new Map(),requests=[],opened=[],shown=[],badges=[];
+  const caches={
+    async open(key){
+      if(!storage.has(key))storage.set(key,new Map());
+      const files=storage.get(key);
+      return {put:(path,response)=>files.set(path,response),match:path=>files.get(path)};
+    },
+    keys:async()=>[...storage.keys()],
+    delete:async key=>storage.delete(key)
+  };
+  const origin='https://cinema.fixture.invalid';
+  let responseFor=(url)=>new Response(url,{headers:{'Content-Type':url.endsWith('.png')?'image/png':'text/html'}});
+  const self={location:{origin},addEventListener:(event,fn)=>handlers.set(event,fn),
+    clients:{claim:async()=>{},matchAll:async()=>[],openWindow:async url=>opened.push(url)},
+    registration:{showNotification:async(...value)=>shown.push(value)},
+    navigator:{setAppBadge:async n=>badges.push(n),clearAppBadge:async()=>badges.push(0)}};
+  runInNewContext(source,{self,caches,URL,Response,AbortSignal,fetch:async(url,options)=>{
+    requests.push({url,options});return responseFor(url,options);
+  }});
+  function dispatch(type,fields={}){
+    let result;
+    handlers.get(type)({...fields,respondWith:p=>{result=p;},waitUntil:p=>{result=p;}});
+    return result;
+  }
+  return {dispatch,storage,requests,opened,shown,badges,origin,respond(fn){responseFor=fn;}};
+}
+
+test('worker scope only caches public app assets and leaves API, private media and Socket.IO untouched',async()=>{
+  const h=harness();
+  await h.dispatch('install');
+  const cache=h.storage.get('remedium-app-public-v1');
+  assert.equal(cache.size,5);
+  assert(h.requests.every(r=>r.options.credentials==='omit'&&r.options.redirect==='error'));
+  h.storage.set('remedium-app-public-old',new Map());h.storage.set('other-site-cache',new Map());
+  await h.dispatch('activate');
+  assert.equal(h.storage.has('remedium-app-public-old'),false);
+  assert.equal(h.storage.has('other-site-cache'),true);
+  const event=(path,mode='cors',method='GET',headers={})=>({request:{url:new URL(path,h.origin),mode,method,
+    headers:new Headers(headers)}});
+  for(const path of ['/api/auth/me','/api/notifications','/socket.io/?transport=polling','/film.mp4','https://fixture.invalid/profile']){
+    assert.equal(h.dispatch('fetch',event(path,'navigate')),undefined);
+  }
+  assert.equal(h.dispatch('fetch',event('/', 'navigate','POST')),undefined);
+  assert.equal(h.dispatch('fetch',event('/assets/pwa/remedium-192-v1.png','cors','GET',{Range:'bytes=0-8'})),undefined);
+  assert.equal(h.dispatch('fetch',event('/assets/pwa/remedium-192-v1.png?other=1')),undefined);
+  h.respond(()=>{throw Error('offline');});
+  const fallback=await h.dispatch('fetch',event('/?room=private&invite=private','navigate'));
+  assert.equal(await fallback.text(),'/offline-v1.html');
+  assert.equal(cache.size,5);
+});
+
+test('worker verifies the current authenticated device before displaying or opening a push',async()=>{
+  const h=harness();
+  const id=randomUUID();
+  const click={notification:{data:{id},close(){}}};
+  const push={data:{json:()=>({id,title:'untrusted',path:'https://fixture.invalid/'})}};
+  h.respond(()=>new Response(null,{status:401}));
+  await h.dispatch('push',push);
+  assert.equal(h.shown.length,0);
+  await h.dispatch('notificationclick',click);
+  assert.deepEqual(h.opened,[h.origin+'/']);
+  assert(h.requests.every(r=>r.options.cache==='no-store'&&r.options.redirect==='error'));
+  h.respond(()=>Response.json({show:true,title:'Новое сообщение',badge:4,path:'/messages/'+id}));
+  await h.dispatch('push',push);
+  assert.equal(h.shown[0][0],'REMEDIUM CINEMA');
+  assert.equal(h.shown[0][1].body,'Новое сообщение');
+  assert.deepEqual(h.badges,[4]);
+  await h.dispatch('notificationclick',click);
+  assert.equal(h.opened.at(-1),h.origin+'/messages/'+id);
+  for(const path of ['//fixture.invalid/','/\\fixture.invalid','/api/auth/me','https://fixture.invalid/','/?room=secret']){
+    h.respond(()=>Response.json({path}));
+    await h.dispatch('notificationclick',click);
+    assert.equal(h.opened.at(-1),h.origin+'/');
+  }
+});

@@ -1,0 +1,9 @@
+.rc-app-install .rc-app-install-body{display:grid;justify-items:center;gap:12px}
+.rc-app-install-body img{width:72px;height:72px;border-radius:16px}
+.rc-app-install-body ol{margin:0;padding-inline-start:24px;line-height:1.55;justify-self:stretch}
+.rc-app-install-body li+li{margin-block-start:5px}
+.rc-push-settings>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
+.rc-push-settings .btn{min-height:44px;white-space:normal;margin-block:4px}
+.rc-push-settings [hidden]{display:none!important}
+.rc-push-settings .form-status:empty{display:none}
+.rc-push-help{color:inherit;line-height:1.45;margin:4px 0 8px;overflow-wrap:anywhere}
