@@ -45,7 +45,7 @@ test('self-profile tools detach for profile settings dialogs and restore on clos
 
   assert.match(html,/profile-tools\.css\?v=dialog-top-layer-2/,
     'the original profile tools geometry stylesheet must load');
-  assert.match(html,/social\.js\?v=profile-tools-restored-3/,
+  assert.match(html,/social\.js\?v=settings-layout-2/,
     'the restored profile controls must bypass stale script cache');
   assert.match(html,/<dialog id="socialDialog"/);
   assert.match(toolsCss,/z-index:2!important/);
@@ -58,7 +58,7 @@ test('self-profile tools detach for profile settings dialogs and restore on clos
   assert.match(socialCss,/\.social-dialog\[open\]\{z-index:1000\}/,
     'open settings dialog must have an explicit top-layer stacking priority');
 
-  assert.ok(workflow.includes('profile-tools-restored-3'));
+  assert.ok(workflow.includes('settings-layout-2'));
   assert.ok(workflow.includes('dialog-top-layer-2'));
   assert.ok(workflow.includes('edit.append(icon(\'settings\'))'));
   assert.ok(workflow.includes('theme.append(icon(\'brush\'))'));
