@@ -170,26 +170,30 @@ function recordPlayerDiagnostic(event, extra={}) {
   console.info('[REMEDIUM_PLAYER]', snapshot);
 }
 function failPlayer(g, category, detail='') {
-  if (g !== generation) return;
+  if (g !== generation || playerDiagnostics?.failed) return;
+  if (playerDiagnostics) playerDiagnostics.failed=true;
   recordPlayerDiagnostic('failure', {category, detail});
   clearTimeout(mediaTimer);
   clearPlaybackAttempt();
+  try{hlsPlayer?.stopLoad()}catch{}
   mediaReady=false;
   playingState=false;
   setPlaybackPrompt();
   updateHost();
   updateTimeline();
+  const isHls=playerDiagnostics?.sourceType==='hls';
   const messages = {
     playlist:'Не удалось получить или разобрать HLS playlist. Проверь доступ CDN и ответ плейлиста.',
     segment:'Playlist получен, но видеосегменты или init-сегмент не загрузились. Проверь CDN и сетевые запросы.',
     key:'Не удалось получить HLS-ключ. Проверь разрешённый механизм защиты потока.',
-    network:'Сетевая ошибка при загрузке HLS. Точный запрос (playlist или segment) проверь в Safari Web Inspector.',
-    decode:'Данные потока получены, но браузер не смог декодировать видео. Проверь кодек и контейнер.',
+    network:isHls?'Сетевая ошибка при загрузке HLS. Точный запрос (playlist или segment) проверь в Safari Web Inspector.':'Не удалось загрузить видео из-за сетевой ошибки источника.',
+    decode:isHls?'Данные HLS-потока получены, но браузер не смог декодировать видео. Проверь кодек и контейнер.':'Файл получен, но браузер не смог декодировать видео. Проверь кодек и контейнер.',
     unsupported:'Браузер не поддерживает кодек или формат этого видеопотока.',
     timeoutPlaylist:'За время ожидания не получены метаданные HLS. Проверь master/media playlist и доступ CDN.',
-    timeoutSegment:'Метаданные получены, но первый видеоданные/кадр не пришли. Проверь сегменты и декодирование.',
+    timeoutSegment:'Метаданные получены, но первые видеоданные/кадр не пришли. Проверь сегменты и декодирование.',
     timeoutBuffer:'Видео не достигло состояния готовности к воспроизведению. Проверь буферизацию и сетевые запросы.',
-    aborted:'Загрузка видео была прервана до готовности источника.'
+    aborted:'Загрузка видео была прервана до готовности источника.',
+    library:'Не удалось загрузить модуль HLS-плеера. Проверь доступность CDN библиотеки.'
   };
   playerStatus(messages[category] || 'Не удалось подготовить видео к воспроизведению. Смотри диагностику плеера.');
 }
@@ -813,7 +817,7 @@ function showMedia(m, recovery = null){
     video.oncanplay=()=>{if(g===generation&&!mediaReady)playerReady(g)};
     video.onerror=()=>{
       if(g!==generation)return;
-      const category=isHls?nativeVideoErrorCategory():nativeVideoErrorCategory();
+      const category=nativeVideoErrorCategory();
       failPlayer(g,category,'HTMLMediaElement error');
     };
     if(!isHls){
@@ -822,8 +826,11 @@ function showMedia(m, recovery = null){
     }
     // iOS Safari should use AVFoundation's native HLS path. Do not attach
     // hls.js to a native HLS session; its events are not emitted by Safari.
-    const useNativeHls=()=>video.canPlayType('application/vnd.apple.mpegurl')!=='' ||
-      video.canPlayType('application/x-mpegURL')!=='';
+    const appleBrowser=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      navigator.vendor==='Apple Computer, Inc.';
+    const useNativeHls=()=>appleBrowser &&
+      (video.canPlayType('application/vnd.apple.mpegurl')!=='' ||
+       video.canPlayType('application/x-mpegURL')!=='');
     if(useNativeHls()){
       recordPlayerDiagnostic('hls-native-selected');
       video.src=m.url;
@@ -881,12 +888,12 @@ function showMedia(m, recovery = null){
         }
         failPlayer(g,resource,detail);
       });
-      hlsPlayer.loadSource(m.url);
       hlsPlayer.attachMedia(video);
+      hlsPlayer.loadSource(m.url);
     }).catch(error=>{
       if(g!==generation)return;
       recordPlayerDiagnostic('hls-library-error',{message:String(error?.message||'load failed').slice(0,120)});
-      failPlayer(g,'network','Unable to load pinned hls.js library');
+      failPlayer(g,'library','Unable to load pinned hls.js library');
     });
     return;
   }
