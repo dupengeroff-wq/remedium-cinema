@@ -166,3 +166,63 @@ test('RuTube handles missing responses, errors during playback and source change
   assert.equal(timers.size,0);
   assert.equal(ctx.video.src,undefined);
 });
+
+test('RuTube native seeks synchronize while paused, jumps do not generate watch time',()=>{
+  const {ctx,post,sent,advance}=harness();
+  post('player:ready');
+  post('player:currentTime',{time:12});
+  post('player:currentTime',{time:33});
+  assert.equal(sent.at(-1).payload.seek,true);
+  assert.equal(sent.at(-1).payload.playing,false);
+  post('player:changeState',{state:'playing'});
+  advance(100);
+  post('player:currentTime',{time:120});
+  assert.equal(ctx.rutubePlayer.watchPosition(),null);
+  advance(500);
+  post('player:currentTime',{time:120.5});
+  assert.equal(ctx.rutubePlayer.watchPosition(),120.5);
+  post('player:currentTime',{time:10});
+  assert.equal(sent.at(-1).payload.time,10);
+  assert.equal(ctx.rutubePlayer.watchPosition(),null);
+});
+
+test('RuTube replays from zero and clears iframe failures when replacing a source',()=>{
+  const {ctx,post,frame,commands,listeners}=harness();
+  post('player:ready');
+  post('player:playComplete');
+  ctx.commandPlayback(true);
+  assert.deepEqual(commands.slice(-2),[
+    {type:'player:setCurrentTime',data:{time:0}},
+    {type:'player:play',data:{}}
+  ]);
+  const stale=frame.onerror;
+  frame.onerror();
+  assert.equal(frame.onerror,null);
+  assert.equal(listeners.size,0);
+  assert.match(ctx.status,/недоступно/);
+  ctx.showMedia(media);
+  post('player:ready');
+  stale();
+  assert.equal(ctx.mediaReady,true);
+  assert.equal(listeners.size,1);
+});
+
+test('guest joins playing media, ignores older syncs and can recover blocked autoplay',()=>{
+  const {ctx,post,commands,sent}=harness(false);
+  let prompt;
+  ctx.setPlaybackPrompt=value=>{prompt=value};
+  const snapshot={room:ctx.room,mediaId:ctx.mediaId,version:4,time:88,playing:true};
+  ctx.applySync(snapshot);
+  post('player:ready');
+  ctx.applySync({...snapshot,version:3,time:20,playing:false});
+  assert.equal(commands.at(-1).type,'player:play');
+  ctx.playbackTimer();
+  assert.equal(commands.at(-2).type,'player:mute');
+  ctx.playbackTimer();
+  assert.equal(prompt,'start');
+  ctx.commandPlayback(true,true);
+  post('player:changeState',{state:'playing'});
+  assert.equal(ctx.getPlaying(),true);
+  assert.equal(prompt,'sound');
+  assert(!sent.some(item=>item.name==='sync'));
+});

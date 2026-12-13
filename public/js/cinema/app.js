@@ -524,7 +524,7 @@ function updateHost() {
   movieSourceToggle.disabled = !canControl;
   if (!isHost) { cancelMovieSourceAttempt(); closeMovieSource(false); }
   $('load').disabled = !canControl || !!sourceAttempt;
-  $('url').disabled = !canControl || !!sourceAttempt;
+  $('url').disabled = !canControl;
   queueMicrotask(() => {syncMovieSourceButton(); refreshMovieSourceConfirmation();});
   const shareLabel = isHost ? 'Пригласить друга на фильм' : 'Поделиться видео с другом';
   $('shareMovie').hidden = !inRoom || !media || media.type === 'unavailable';
@@ -693,6 +693,7 @@ $('load').onclick = async () => {
     if (sourceAttempt !== attempt) return;
     if (!response.ok) return finishMovieSourceAttempt(attempt, response.error || 'Не удалось загрузить видео');
     attempt.accepted = true;
+    attempt.mediaId = response.mediaId;
     setMovieSourceStatus('Источник принят. Открываем видео…');
     attempt.timer = setTimeout(() => {
       finishMovieSourceAttempt(attempt, 'Не удалось подтвердить готовность видео. Проверь ссылку или открой ролик в плеере.');
@@ -703,31 +704,59 @@ $('load').onclick = async () => {
   }
 };
 $('url').addEventListener('input', () => {
-  if (!sourceAttempt) setMovieSourceStatus();
+  // The host can replace a slow or unavailable source without waiting for the iframe.
+  if (sourceAttempt) {
+    cancelMovieSourceAttempt();
+    updateHost();
+  }
+  setMovieSourceStatus();
 });
 
 function createRutubePlayer(m, g) {
   const origin = 'https://rutube.ru';
   const frame = document.createElement('iframe');
   frame.title = 'RuTube';
-  frame.allow = 'autoplay; clipboard-write; fullscreen; picture-in-picture';
+  frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
   frame.allowFullscreen = true;
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
   frame.src = m.embed;
   // The room clock may already contain the target when the iframe becomes ready.
   // Track the player's own time separately so a restored room still seeks.
   let position = Number(new URL(m.embed).searchParams.get('t')) || 0;
-  let progressAt = null, ended = false, inAd = false;
+  let progressAt = null, ended = false, inAd = false, lastTick = null;
+  let disposed = false;
   function command(type, data = {}) {
-    if (type === 'player:setCurrentTime') progressAt = null;
+    if (disposed) return;
+    if (type === 'player:play' && ended) command('player:setCurrentTime', {time:0});
+    if (type === 'player:setCurrentTime') {
+      ended = false;
+      progressAt = lastTick = null;
+    }
     frame.contentWindow?.postMessage(JSON.stringify({type, data}), origin);
   }
   function destroy() {
+    disposed = true;
+    frame.onerror = null;
     window.removeEventListener('message', receive);
     frame.remove();
   }
+  function failPlayer() {
+    if (disposed || g !== generation) return;
+    if (playingState || pendingSync?.playing) emitPlayback(getTime(), false);
+    clearTimeout(mediaTimer);
+    clearPlaybackAttempt();
+    destroy();
+    mediaReady = playingState = false;
+    pendingSeek = null;
+    reportWatch(false);
+    setPlaybackPrompt();
+    updateHost();
+    updateTimeline();
+    playerStatus('Видео RuTube недоступно. Возможно, ролик удалён, доступ ограничен или встраивание запрещено.');
+  }
+  frame.onerror = failPlayer;
   function receive(event) {
-    if (g !== generation || event.origin !== origin || !frame.contentWindow || event.source !== frame.contentWindow) return;
+    if (disposed || g !== generation || event.origin !== origin || !frame.contentWindow || event.source !== frame.contentWindow) return;
     let message = event.data;
     if (typeof message === 'string') {
       try { message = JSON.parse(message); } catch { return; }
@@ -748,12 +777,23 @@ function createRutubePlayer(m, g) {
         progressAt = null;
         if (inAd) reportWatch(false);
         break;
-      case 'player:currentTime':
-        if (inAd || !Number.isFinite(data.time) || data.time < 0) return;
-        if (playingState && data.time > position) progressAt = Date.now();
+      case 'player:currentTime': {
+        if (!mediaReady || inAd || !Number.isFinite(data.time) || data.time < 0) return;
+        const now = Date.now();
+        const delta = data.time - position;
+        const elapsed = lastTick === null ? 0 : (now - lastTick) / 1000;
+        // A seek in the embedded controls can happen while paused. Forward it once,
+        // without counting a jump or the acknowledgement of our own seek as watch time.
+        const jumped = delta < -0.5 || delta > (playingState ? elapsed + 1.5 : 0.5);
+        const seeking = pendingSeek && now < pendingSeek.until;
+        if (jumped || seeking) progressAt = null;
+        else if (playingState && delta > 0) progressAt = now;
         position = data.time;
+        if (isHost && jumped && !seeking && !ended && lastTick !== null) emitPlayback(position, playingState, true);
+        lastTick = now;
         updateTimeline();
         break;
+      }
       case 'player:volumeChange':
         if (mediaReady && !autoplayMuted && typeof data.muted === 'boolean') {
           muted = data.muted;
@@ -785,17 +825,7 @@ function createRutubePlayer(m, g) {
         playbackEvent(false, g, true, knownDuration || position);
         break;
       case 'player:error':
-        if (playingState || pendingSync?.playing) emitPlayback(getTime(), false);
-        clearTimeout(mediaTimer);
-        clearPlaybackAttempt();
-        destroy();
-        mediaReady = playingState = false;
-        pendingSeek = null;
-        reportWatch(false);
-        setPlaybackPrompt();
-        updateHost();
-        updateTimeline();
-        playerStatus('Видео RuTube недоступно. Возможно, ролик удалён, доступ ограничен или встраивание запрещено.');
+        failPlayer();
         break;
     }
   }
@@ -1423,7 +1453,7 @@ function applyRoomState(state, joinedNow = false) {
   $('online').classList.toggle('is-online',users.length>0);
   $('twinStars').classList.toggle('connected', users.length >= 2);
   $('starsLabel').textContent = users.length >= 2 ? 'Две звезды встретились ♡' : 'Ждём вторую звезду';
-  const changed = mediaId !== state.mediaId;
+  const changed = mediaId !== state.mediaId || (joinedNow && media?.type === 'rutube' && !mediaReady);
   if (changed) {
     media = state.media;
     mediaId = state.mediaId;

@@ -92,7 +92,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   let proc,logs='';
   const sockets=[];
   async function start(){
-    proc=spawn(process.execPath,['--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','server.js'],{env:{
+    proc=spawn(process.execPath,['--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','--import','./test/rutube-share-fixture.js','server.js'],{env:{
       ...process.env,REMEDIUM_QA_DATABASE_URL:'',NODE_ENV:'test',REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:origin,DATABASE_URL:database,
       CINEMA_CREATOR_SETUP_CODE:setupCode,UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:legacySecret,CINEMA_DATA_DIR:legacy,CINEMA_LEGACY_ROOM_ID:'',
@@ -695,15 +695,35 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   assert(!(await request('/api/export',{token:a.token})).json.history.some(item=>item.id===running.id));
 
   const actualPlayer=await (await request('/app.js')).response.text();
+  assert.match(await (await request('/')).response.text(),/app\.js\?v=rutube-2/);
   assert.equal(actualPlayer,await fs.readFile(new URL('../public/js/cinema/app.js',import.meta.url),'utf8'));
   assert.doesNotMatch(actualPlayer,/b-cdn\.net|bunny(?:cdn|\.net| stream)|videobb|hls\.js/i);
 
   const url='https://rutube.ru/video/private/0123456789abcdef0123456789abcdef/?p=fixture-only&t=12';
   await assert.rejects(send(bs,'media',{url}),/только создатель/);
-  const change=once(bs,'room-state');
+  const fullChange=once(bs,'room-state');
   await send(as,'media',{url});
+  const [fullState]=await fullChange;
+  assert.deepEqual(fullState.media,parseMedia(url));
+  await delay(1050); // Keep the following burst within the four selections per second limit.
+  const shortUrl='https://r2be.ru/fixture?t=12';
+  await assert.rejects(send(bs,'media',{url:shortUrl}),/только создатель/);
+  const rouletteResult=once(bs,'roulette');
+  await send(as,'roulette-spin',[{name:'RuTube',source:shortUrl}]);
+  const [{spin:shortSpin}]=await rouletteResult;
+  assert.equal(shortSpin.cards[shortSpin.winnerIndex].movie,movieKey(parseMedia(url)));
+  assert.doesNotMatch(JSON.stringify(shortSpin),/fixture-only|r2be/);
+  const change=once(bs,'room-state');
+  const superseded=assert.rejects(send(as,'media',{url:'https://r2be.ru/slow'}),/отменён/);
+  const selected=await send(as,'media',{url:shortUrl});
+  await superseded;
   const [rutube]=await change;
   assert.deepEqual(rutube.media,parseMedia(url));
+  assert.equal(selected.mediaId,rutube.mediaId);
+  assert.notEqual(rutube.mediaId,fullState.mediaId);
+  await assert.rejects(send(as,'media',{url:'https://r2be.ru/missing'}),/короткую ссылку/);
+  assert.equal((await send(as,'join',{room})).state.mediaId,rutube.mediaId);
+  assert(!logs.includes('fixture-only'));
   assert.equal(rutube.title,'RuTube');
   assert.equal(rutube.time,12);
   assert.equal(rutube.playing,false);

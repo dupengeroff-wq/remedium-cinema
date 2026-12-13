@@ -21,6 +21,7 @@ export function parseMedia(input){
   let url;
   try{url=new URL(input.trim())}catch{return null}
   if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return null;
+  if(url.hostname==='r2be.ru')return null; // Only the asynchronous share resolver accepts this host.
   const host=url.hostname.toLowerCase().replace(/^www\./,'');
   if(['rutube.ru','www.rutube.ru','m.rutube.ru'].includes(url.hostname))return parseRutube(url);
   if(['youtu.be','youtube.com','m.youtube.com','youtube-nocookie.com'].includes(host)){
