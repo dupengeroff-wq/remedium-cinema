@@ -1666,14 +1666,20 @@ function safeText(tag, value) {
   return element;
 }
 
-function showWish(data) {
-  if (!data?.text) return;
-  const element = document.createElement('div');
-  element.className = 'wish-visual';
-  element.append(safeText('div', data.name + ' ✧ ' + data.text));
-  const container = $('wishInbox').open ? $('wishInbox') : document.body;
-  container.append(element);
-  setTimeout(() => element.remove(), 5100);
+function showWish(id, data) {
+  // The inbox update normally arrives before the acknowledgement and replaces the row.
+  const letter = wishMessages.find(item => item.id === id);
+  if (!letter || !data?.text) return;
+  if (!letter.read) {
+    letter.read = true;
+    letter.text = data.text;
+    renderWishInbox();
+  }
+  if (!$('wishInbox').open) return;
+  const row = $('wishLetters').querySelector('[data-wish-id="' + CSS.escape(id) + '"]');
+  if (!row) return;
+  row.classList.add('is-new');
+  row.scrollIntoView({block:'nearest'});
 }
 
 $('wishForm').onsubmit=async event=>{
@@ -1715,9 +1721,14 @@ function renderWishInbox() {
   for (const item of wishMessages.slice().reverse()) {
     const row = document.createElement('div');
     row.className = 'feature-entry';
-    row.append(safeText('span', item.read
-      ? '✧ ' + item.name + ': ' + item.text : '✉ Запечатанное послание от ' + item.name));
-    if (!item.read) {
+    if (item.read) {
+      row.classList.add('wish-visual');
+      row.dataset.wishId = item.id;
+      const copy = document.createElement('span');
+      copy.append(safeText('strong', item.name), safeText('span', item.text));
+      row.append(copy);
+    } else {
+      row.append(safeText('span', '✉ Запечатанное послание от ' + item.name));
       const button = safeText('button', 'Открыть');
       button.className = 'btn';
       button.type = 'button';
@@ -1727,7 +1738,7 @@ function renderWishInbox() {
         const result = await request('wish-read', item.id);
         button.disabled = false;
         if (room !== id) return;
-        if (result.ok) showWish(result);
+        if (result.ok) showWish(item.id, result);
         else toast(result.error || 'Не удалось открыть послание');
       };
       row.append(button);

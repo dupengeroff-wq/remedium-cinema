@@ -164,7 +164,11 @@ html:has(.cinema-tool[open]){overflow:hidden}
 #watchlist.cinema-tool .watch-item{background:linear-gradient(120deg,#ffffff0a,#ffffff02)!important}
 #watchlist.cinema-tool :is(.watch-tools,.watch-add) input{font-size:16px}
 .cinema-tool .toast{position:static;transform:none;flex:none;margin:0 16px 12px}
-.cinema-tool .wish-visual{position:absolute;width:max-content;max-width:calc(100% - 24px);overflow-wrap:anywhere}
+#wishLetters{grid-template-columns:minmax(0,1fr);max-height:none;overflow:visible;margin-top:0}
+#wishLetters .wish-visual{justify-content:flex-start;gap:12px;padding:14px;line-height:1.45}
+.wish-visual::before{content:"✧";flex:none;font-size:30px;line-height:1;text-shadow:0 0 12px currentColor}
+.wish-visual > span{display:grid;gap:3px;font-size:15px;white-space:pre-wrap}
+.wish-visual strong{font-size:13px}
 .cinema-page #cinemaChat:not([hidden]){
   display:flex;isolation:isolate;position:relative;overflow:hidden;scroll-margin-block:12px;
   height:clamp(260px,42dvh,480px);margin-top:14px;

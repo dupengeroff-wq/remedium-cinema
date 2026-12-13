@@ -145,17 +145,17 @@ html[data-site-theme]:not([data-site-theme="zero-two"],[data-site-theme="coralin
 .account-settings-heading{display:grid;gap:4px;margin:2px 0 8px}
 .account-settings-heading h3{margin:0;font-size:18px;line-height:1.25;font-weight:700}
 .account-settings-heading p{margin:0;font-size:12px;opacity:.72}
-.account-settings-menu{display:grid;gap:9px}
-.account-settings-item{
+.account-settings-menu{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.account-settings-menu .account-settings-item{
   display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:12px;
-  width:100%;min-height:62px;padding:12px 14px;text-align:center;
+  width:100%;min-height:62px;padding:12px 14px;text-align:start;
   border:1px solid var(--theme-border,var(--rc-line,rgba(255,255,255,.18)));
   border-radius:var(--stage5-control,12px);background:var(--theme-panel,rgba(255,255,255,.055));
   color:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.035);transition:background .18s,border-color .18s;
 }
 .account-settings-item:active{background:var(--theme-panel-strong,rgba(255,255,255,.11))}
 .account-settings-item>.social-icon{width:20px;height:20px;justify-self:center;opacity:.92}
-.account-settings-item-copy{display:grid;gap:3px;min-width:0;text-align:center}
+.account-settings-item-copy{display:grid;gap:3px;min-width:0;text-align:start;overflow-wrap:anywhere}
 .account-settings-item-copy strong{font-size:13px;font-weight:650;line-height:1.25}
 .account-settings-item-copy small{font-size:11px;line-height:1.3;opacity:.68}
 .account-settings-back{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 0;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;box-shadow:none}

@@ -53,7 +53,8 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{pointer-events:
    Auth art and stars retain the same approved artwork and still positions. */
 @keyframes auth-ripple{to{transform:scaleY(1.035) translateX(.45%)}}
 @keyframes starIdle{to{opacity:.78}}
-@keyframes wishFly{0%{opacity:0;transform:translate(-50%,40vh)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-7vh)}}
+.wish-visual.is-new::before{animation:starPulse 1s ease-in-out 4 alternate}
+@keyframes starPulse{to{opacity:.55;transform:scale(.87)}}
 html:is([data-page-hidden],[data-appearance-pending]) :is(.planet,.star-point,.star-bridge,.auth-sky i,.wish-visual){animation-play-state:paused}
 html[data-appearance-pending]:not([data-page-hidden]) .appearance-progress::before{animation-play-state:running}
 html[data-page-hidden] .auth-water::before,html[data-page-hidden] .auth-water::after,html[data-page-hidden] .star-bridge::after,html[data-page-hidden] #cinemaChat::before,html[data-page-hidden] .direct-room::before,html[data-page-hidden] .appearance-progress::before{animation-play-state:paused}
