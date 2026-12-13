@@ -25,6 +25,17 @@ export function parseMedia(input){
     if(hash)embed.searchParams.set('hash',hash);
     return {type:'vk',embed:embed.href,url:url.href};
   }
+  if(['rutube.ru','m.rutube.ru'].includes(host)){
+    const match=url.pathname.match(/^\/(?:video|play\/embed)\/([a-f0-9]{32})(?:\/|$)/i);
+    if(!match)return null;
+    const id=match[1].toLowerCase();
+    const embed=new URL('https://rutube.ru/play/embed/'+id);
+    const accessKey=url.searchParams.get('p');
+    if(accessKey)embed.searchParams.set('p',accessKey);
+    const start=url.searchParams.get('t');
+    if(start&&/^\d+$/.test(start))embed.searchParams.set('t',start);
+    return {type:'rutube',id,embed:embed.href,url:url.href};
+  }
   if(url.protocol==='https:'&&/\.(mp4|webm|ogg)$/i.test(url.pathname))return {type:'video',url:url.href};
   return null;
 }
