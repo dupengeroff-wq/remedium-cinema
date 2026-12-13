@@ -15,7 +15,8 @@ test('the HTML player entrypoint resolves /app.js to the public cinema player', 
   ]);
   assert.match(html, /<script defer src="\/app\.js\?/);
   assert.match(assets, /"app\.js":\s*"js\/cinema\/app\.js"/);
-  assert.match(assets, /app\.get\('\/app\.js'/);
+  assert.match(assets, /for \(const asset of \[[\s\S]*?'app\.js'/);
+  assert.match(assets, /app\.get\('\/' \+ asset/);
   assert.match(served, /function showMedia\(/);
   assert.match(served, /application\/vnd\.apple\.mpegurl/);
   assert.match(served, /hls\.js@1\.7\.5/);

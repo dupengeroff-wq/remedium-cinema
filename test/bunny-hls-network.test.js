@@ -23,7 +23,7 @@ function resolveReferences(body, base) {
   const refs=[];
   for(const line of body.split(/\r?\n/).map(value=>value.trim()).filter(Boolean)) {
     if(!line.startsWith('#')) refs.push({kind:/\.m3u8(?:$|[?#])/i.test(line)?'playlist':'segment',uri:line});
-    for(const match of line.matchAll(/(?:^|,)URI="([^"]+)"/g)) {
+    for(const match of line.matchAll(/URI="([^"]+)"/g)) {
       const uri=match[1];
       const kind=/EXT-X-KEY/i.test(line)?'key':/EXT-X-MAP/i.test(line)?'init-segment':
         /EXT-X-MEDIA|EXT-X-I-FRAME-STREAM-INF/i.test(line)?'playlist':'resource';

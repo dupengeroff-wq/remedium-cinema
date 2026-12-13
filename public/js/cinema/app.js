@@ -809,9 +809,8 @@ function showMedia(m, recovery = null){
     const isHls=(()=>{try{return new URL(m.url,location.href).pathname.toLowerCase().endsWith('.m3u8')}catch{return /\.m3u8(?:$|[?#])/i.test(String(m.url||''))}})();
     video.style.display='block';
     beginPlayerDiagnostics(g,isHls?'hls':'direct-video');
-    video.onloadedmetadata=()=>{if(g===generation){knownDuration=video.duration||0;recordPlayerDiagnostic('loadedmetadata')}};
-    video.onloadeddata=()=>{if(g===generation)recordPlayerDiagnostic('loadeddata')};
-    video.oncanplay=()=>{if(g===generation){recordPlayerDiagnostic('canplay');if(!mediaReady)playerReady(g)}};
+    video.onloadedmetadata=()=>{if(g===generation)knownDuration=video.duration||0};
+    video.oncanplay=()=>{if(g===generation&&!mediaReady)playerReady(g)};
     video.onerror=()=>{
       if(g!==generation)return;
       const category=isHls?nativeVideoErrorCategory():nativeVideoErrorCategory();
