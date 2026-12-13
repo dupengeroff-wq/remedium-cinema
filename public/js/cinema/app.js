@@ -24,7 +24,7 @@ let room = '', selfPublicId = '', isHost = false, inRoom = false;
 let inviting = false;
 let serverOffset = 0;
 let media = null, mediaId = null, syncVersion = -1;
-let ytPlayer = null, vkPlayer = null, generation = 0;
+let ytPlayer = null, vkPlayer = null, rutubeFrame = null, generation = 0;
 let lastSync = 0, clock = 0, playingState = false, knownDuration = 0;
 window.CinemaAchievementNotice?.setPlaybackGuard(()=>inRoom&&(playingState||getPlaying()||pendingAction?.playing===true||guestPlayback?.playing===true||document.fullscreenElement||video.webkitDisplayingFullscreen));
 let muted = false, messages = [], chatId = null;
@@ -35,6 +35,31 @@ let vkPauseTime = null, vkRestoring = false;
 let vkRecommendationsDismissed = false;
 let chatAttempt = null, sendingChat = null;
 const playerScripts = new Map();
+function rutubeCommand(type,data={}) {
+  if(!rutubeFrame?.contentWindow)return;
+  rutubeFrame.contentWindow.postMessage(JSON.stringify({type,data}),'https://rutube.ru');
+}
+window.addEventListener('message',event=>{
+  if(event.origin!=='https://rutube.ru'||!rutubeFrame||event.source!==rutubeFrame.contentWindow)return;
+  let message=event.data;
+  if(typeof message==='string'){try{message=JSON.parse(message)}catch{return}}
+  if(!message||typeof message!=='object'||typeof message.type!=='string')return;
+  const data=message.data&&typeof message.data==='object'?message.data:{};
+  const g=generation;
+  if(message.type==='player:ready'||message.type==='player:init'){
+    playerReady(g);
+  }else if(message.type==='player:durationChange'&&Number.isFinite(data.duration)&&data.duration>0){
+    knownDuration=data.duration;updateTimeline();
+  }else if(message.type==='player:currentTime'&&Number.isFinite(data.time)&&data.time>=0){
+    clock=data.time;updateTimeline();
+  }else if(message.type==='player:changeState'){
+    if(data.state==='playing')playbackEvent(true,g);
+    else if(data.state==='paused')playbackEvent(false,g);
+    else if(data.state==='stopped')playbackEvent(false,g,true);
+  }else if(message.type==='player:playComplete'){
+    playbackEvent(false,g,true);
+  }
+});
 const REACTIONS = ['🔥', '🥹', '😍', '🤤', '❤️'];
 const params = new URLSearchParams(location.search);
 const sessionStorageFallback = new Map();
@@ -98,6 +123,7 @@ function applyVolume(){
     if(mediaReady&&media?.type==='vk'&&vkPlayer){
       if(silent)vkPlayer.mute();else{vkPlayer.unmute();vkPlayer.setVolume(1)}
     }
+    if(mediaReady&&media?.type==='rutube')rutubeCommand(silent?'player:mute':'player:unMute');
   }catch(e){console.warn('Volume:',e)}
   refreshSoundButton();
 }
@@ -714,6 +740,7 @@ function showMedia(m, recovery = null){
   try{video.pause()}catch{}
   try{ytPlayer?.destroy()}catch{}
   try{vkPlayer?.destroy()}catch{}
+  rutubeFrame=null;
   ytPlayer=null;vkPlayer=null;
   video.removeAttribute('src');video.load();video.style.display='none';
   $('yt').style.display='none';$('vk').style.display='none';
@@ -738,6 +765,16 @@ function showMedia(m, recovery = null){
       setPlaybackPrompt();updateHost();updateTimeline();
       playerStatus('Не удалось открыть видео. Нужна доступная прямая ссылка MP4/WebM.');
     };
+    return;
+  }
+  if(m.type==='rutube'){
+    const frame=document.createElement('iframe');
+    frame.src=m.embed;frame.title='RuTube';
+    frame.allow='autoplay; clipboard-write; fullscreen; picture-in-picture';
+    frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-popups');
+    rutubeFrame=frame;
+    $('vk').append(frame);$('vk').style.display='block';
     return;
   }
   if(m.type==='youtube'){
@@ -859,6 +896,7 @@ function getTime(){
   try{
     if(media?.type==='youtube')return finiteTime(ytPlayer?.getCurrentTime(),clock);
     if(media?.type==='vk')return finiteTime(vkPlayer?.getCurrentTime(),clock);
+    if(media?.type==='rutube')return clock;
     if(media?.type==='video')return finiteTime(video.currentTime,clock);
   }catch{}
   return clock;
@@ -869,6 +907,7 @@ function getDuration(){
     let value=0;
     if(media?.type==='youtube')value=ytPlayer?.getDuration();
     if(media?.type==='vk')value=vkPlayer?.getDuration();
+    if(media?.type==='rutube')value=knownDuration;
     if(media?.type==='video')value=video.duration;
     return finiteTime(value,knownDuration)||knownDuration;
   }catch{return knownDuration}
@@ -884,6 +923,7 @@ function getPlaying(){
       const state=vkPlayer?.getState();
       return state==='playing'?true:['paused','ended','unstarted'].includes(state)?false:playingState;
     }
+    if(media?.type==='rutube')return playingState;
     if(media?.type==='video')return !video.paused&&!video.ended&&(video.readyState>=3||playingState);
   }catch{}
   return playingState;
@@ -967,6 +1007,8 @@ function commandPlayback(playing, fromTap = false, recoverVk = null) {
     } else if (media.type === 'vk') {
       if (playing) vkPlayer.play();
       else vkPlayer.pause();
+    } else if (media.type === 'rutube') {
+      rutubeCommand(playing?'player:play':'player:pause');
     }
   } catch (error) {
     console.warn('Playback:', error);
@@ -990,6 +1032,7 @@ function syncPlayerPosition(snapshot) {
       if (media.type === 'video') video.currentTime = time;
       if (media.type === 'youtube') ytPlayer.seekTo(time, true);
       if (media.type === 'vk') vkPlayer.seek(time);
+      if (media.type === 'rutube') rutubeCommand('player:setCurrentTime',{time});
       pendingSeek = {time, until: Date.now() + 800};
     } catch (error) {
       console.warn('Seek:', error);
@@ -1062,6 +1105,7 @@ function seekTo(t){
     if(media.type==='video')video.currentTime=t;
     if(media.type==='youtube')ytPlayer.seekTo(t,true);
     if(media.type==='vk')vkPlayer.seek(t);
+    if(media.type==='rutube')rutubeCommand('player:setCurrentTime',{time:t});
     clock=t;pendingSeek={time:t,until:Date.now()+800};
     emitPlayback(t,getPlaying(),true);updateTimeline();
   }catch(e){console.warn(e);toast('Плеер не смог перемотать видео. Попробуй ещё раз.')}
