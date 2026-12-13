@@ -40,10 +40,6 @@ test('keeps supported media parsing',()=>{
   assert.equal(parseMedia('https://youtu.be/abcdefghijk').type,'youtube');
   assert.equal(parseMedia('https://vk.com/video_ext.php?oid=-12&id=34&hash=demo').type,'vk');
   assert.equal(parseMedia('https://media.example/movie.mp4').type,'video');
-  const hls=parseMedia('https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8');
-  assert.equal(hls.type,'video');
-  assert.equal(hls.url,'https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8');
-  assert.equal(parseMedia('http://media.example/movie.m3u8'),null);
   assert.equal(parseMedia('javascript:alert(1)'),null);
 });
 
@@ -96,7 +92,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   let proc,logs='';
   const sockets=[];
   async function start(){
-    proc=spawn(process.execPath,['--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','server.js'],{env:{
+    proc=spawn(process.execPath,['--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','--import','./test/rutube-share-fixture.js','server.js'],{env:{
       ...process.env,REMEDIUM_QA_DATABASE_URL:'',NODE_ENV:'test',REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:origin,DATABASE_URL:database,
       CINEMA_CREATOR_SETUP_CODE:setupCode,UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:legacySecret,CINEMA_DATA_DIR:legacy,CINEMA_LEGACY_ROOM_ID:'',
@@ -698,6 +694,52 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   await request(deleteRoute+'/cover',{method:'PATCH',token:a.token,body:{poster:manual,revision:null},expect:404});
   assert(!(await request('/api/export',{token:a.token})).json.history.some(item=>item.id===running.id));
 
+  const actualPlayer=await (await request('/app.js')).response.text();
+  assert.match(await (await request('/')).response.text(),/app\.js\?v=rutube-2/);
+  assert.equal(actualPlayer,await fs.readFile(new URL('../public/js/cinema/app.js',import.meta.url),'utf8'));
+  assert.doesNotMatch(actualPlayer,/b-cdn\.net|bunny(?:cdn|\.net| stream)|videobb|hls\.js/i);
+
+  const url='https://rutube.ru/video/private/0123456789abcdef0123456789abcdef/?p=fixture-only&t=12';
+  await assert.rejects(send(bs,'media',{url}),/только создатель/);
+  const fullChange=once(bs,'room-state');
+  await send(as,'media',{url});
+  const [fullState]=await fullChange;
+  assert.deepEqual(fullState.media,parseMedia(url));
+  await delay(1050); // Keep the following burst within the four selections per second limit.
+  const shortUrl='https://r2be.ru/fixture?t=12';
+  await assert.rejects(send(bs,'media',{url:shortUrl}),/только создатель/);
+  const rouletteResult=once(bs,'roulette');
+  await send(as,'roulette-spin',[{name:'RuTube',source:shortUrl}]);
+  const [{spin:shortSpin}]=await rouletteResult;
+  assert.equal(shortSpin.cards[shortSpin.winnerIndex].movie,movieKey(parseMedia(url)));
+  assert.doesNotMatch(JSON.stringify(shortSpin),/fixture-only|r2be/);
+  const change=once(bs,'room-state');
+  const superseded=assert.rejects(send(as,'media',{url:'https://r2be.ru/slow'}),/отменён/);
+  const selected=await send(as,'media',{url:shortUrl});
+  await superseded;
+  const [rutube]=await change;
+  assert.deepEqual(rutube.media,parseMedia(url));
+  assert.equal(selected.mediaId,rutube.mediaId);
+  assert.notEqual(rutube.mediaId,fullState.mediaId);
+  await assert.rejects(send(as,'media',{url:'https://r2be.ru/missing'}),/короткую ссылку/);
+  assert.equal((await send(as,'join',{room})).state.mediaId,rutube.mediaId);
+  assert(!logs.includes('fixture-only'));
+  assert.equal(rutube.title,'RuTube');
+  assert.equal(rutube.time,12);
+  assert.equal(rutube.playing,false);
+  const savedRutube=(await db.query('SELECT state FROM cinema_rooms WHERE id=$1',[room])).rows[0].state;
+  assert.deepEqual(savedRutube.media,rutube.media);
+  assert.equal(savedRutube.mediaId,rutube.mediaId);
+  await assert.rejects(send(as,'media',{url:'https://example.org/old.m3u8'}),/RuTube/);
+  for(const [time,playing,seek] of [[12,true,false],[37,true,true],[38,false,false]]){
+    const sync=once(bs,'sync');
+    as.emit('sync',{mediaId:rutube.mediaId,time,duration:120,playing,seek});
+    const [guest]=(await sync);
+    assert.equal(guest.mediaId,rutube.mediaId);
+    assert.equal(guest.playing,playing);
+    assert.equal(guest.seek,seek);
+    assert(Math.abs(guest.time-time)<1);
+  }
   const beforeRestart=await send(as,'join',{room});
   const restartChat=beforeRestart.state.chatId;
   const retained=once(bs,'chat');
@@ -725,6 +767,11 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   const guestFirst=await connect(bNew);
   const recovered=await send(guestFirst,'join',{room});
   assert.equal(recovered.isHost,false);
+  assert.deepEqual(recovered.state.media,rutube.media);
+  assert.equal(recovered.state.mediaId,rutube.mediaId);
+  assert.equal(recovered.state.time,38);
+  assert.equal(recovered.state.playing,false);
+  assert.equal(recovered.history[0].url,url);
   assert.notEqual(recovered.state.chatId,loaded.chatId);
   assert.equal(recovered.state.chatId,restartChat);
   assert.equal(recovered.state.messages.at(-1).id,beforeMessage.id);

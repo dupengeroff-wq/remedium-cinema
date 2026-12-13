@@ -2,6 +2,7 @@ import {validatedZone,startAwards} from '../modules/achievements/index.js';
 import {movieKey} from '../modules/watch/media.js';
 import {touchReturnActivity} from '../modules/auth/return-welcome.js';
 import {query} from '../db/pool.js';
+import {resolveMedia,ShareError} from '../modules/playback/resolve-media.js';
 import {parseMedia} from '../modules/playback/media.js';
 import {authFor,sessionActive} from '../modules/auth/index.js';
 import {HttpError,sameOrigin,uuid} from '../http/helpers.js';
@@ -46,10 +47,12 @@ function roomEvent(room,text,kind='event') {
   const event={room:room.id,chatId:room.chatId,id:uid(),kind,text,mediaId:room.mediaId,at:Date.now()};
   io.to(channel(room.id)).emit('room-chat-event',event);
 }
+const selections = new WeakMap();
 function leave(socket) {
   tracker.forget(socket);
   const room=roomFor(socket);
   if(!room) return;
+  if (selections.get(room)?.socket === socket) selections.get(room).controller.abort();
   const departing=room.users.get(socket.id);
   room.users.delete(socket.id);
   if(departing&&! [...room.users.values()].some(u=>u.accountId===departing.accountId)){
@@ -209,12 +212,35 @@ io.on('connection', socket => {
     if(member(socket)&&!room.finishing) await tracker.report(socket,room,payload);
   });
 
-  onSession('media', 4, async (payload, reply, fail) => {
+  // Resolve outside the room queue so a slow share cannot block chat or joins.
+  // Only the most recent owner selection may enter the serialized commit.
+  on('media', 4, async (payload, reply, fail) => {
     const room = roomFor(socket);
-    if (!member(socket)?.isHost) return fail('Менять фильм может только создатель');
-    if(room.finishing) return fail('Завершаем текущий фильм.');
-    const media = parseMedia(payload?.url);
-    if (!media) return fail('Поддерживаются YouTube, VK Видео и прямые HTTPS-ссылки MP4/WebM');
+    if (!room || !member(socket)?.isHost) return fail('Менять фильм может только создатель');
+    if (room.finishing) return fail('Завершаем текущий фильм.');
+    selections.get(room)?.controller.abort();
+    const controller = new AbortController();
+    const selection = {socket, controller};
+    selections.set(room, selection);
+    try {
+      const media = await resolveMedia(payload?.url, {signal:controller.signal});
+      if (!media) return fail('Проверь ссылку. Поддерживаются RuTube, YouTube, VK Видео и прямые HTTPS-ссылки MP4, WebM и OGG. Для приватного видео RuTube нужна ссылка с ключом доступа.');
+      await inRoomOrder(room, async () => {
+        if (controller.signal.aborted || room.finishing || shuttingDown ||
+            !socket.connected || roomFor(socket) !== room || !member(socket)?.isHost)
+          return fail('Выбор фильма отменён.');
+        await changeMedia(room, media, payload);
+        reply({ok:true, mediaId:room.mediaId});
+      });
+    } catch (error) {
+      if (error instanceof ShareError) return fail(error.message);
+      throw error;
+    } finally {
+      if (selections.get(room) === selection) selections.delete(room);
+    }
+  });
+
+  async function changeMedia(room, media, payload) {
     const nextMediaId=uid();
     await openChat(room,room.guestId,{mediaId:nextMediaId,renew:true});
     tracker.finish(room).catch(error=>console.warn('Watch close:',error.code||error.name));
@@ -229,7 +255,7 @@ io.on('connection', socket => {
     room.title = clean(payload?.title, 120) || defaultTitle(media);
     room.watchPoster=posterUrl(payload?.poster)||catalogPoster(room.title)||sourcePoster(media);
     room.historyRecorded = false;
-    room.time = 0;
+    room.time = media.start ?? 0;
     room.playing = false;
     room.playbackDuration = 0;
     room.updated = Date.now();
@@ -237,8 +263,7 @@ io.on('connection', socket => {
     saveSoon(room);
     await flushSaves();
     broadcast(room,true);
-    reply({ok: true});
-  });
+  }
 
   onSession('watch-finish', 5, async (payload,reply,fail)=>{
     const room=roomFor(socket);
@@ -247,6 +272,7 @@ io.on('connection', socket => {
     const id=payload?.mediaId;
     if(isToken(id) && id===room.lastFinishedMediaId) return reply({ok:true});
     if(!room.media || id!==room.mediaId) return fail('Фильм уже сменился.');
+    selections.get(room)?.controller.abort();
     room.finishing ||= (async ()=>{
       await tracker.finish(room,true);
       await openChat(room,room.guestId,{mediaId:null,renew:true});
@@ -435,17 +461,31 @@ io.on('connection', socket => {
         && Date.now() < room.roulette.startedAt + room.roulette.duration) {
       return fail('Рулетка уже крутится');
     }
+    const unresolved = new Map();
     const items = entries.slice(0, 180)
       .filter(isRecord)
       .map(item => {
         const name=clean(item.name,120);
         const source=parseMedia(item.source);
-        return {name,poster:posterUrl(item.poster)||catalogPoster(name),movie:source?movieKey(source):null};
+        const card={name,poster:posterUrl(item.poster)||catalogPoster(name),movie:source?movieKey(source):null};
+        if(!source && item.source) unresolved.set(card,item.source);
+        return card;
       })
       .filter(item => item.name);
     if (!items.length) return fail('В списке нет фильмов для рулетки');
     const spin={id:uid(),cards:makeCards(items),winnerIndex,startedAt:Date.now(),duration:spinDuration};
     const winner=spin.cards[winnerIndex];
+    // Resolve only the winner. Never include a share URL or access key in the cards.
+    if(unresolved.has(winner)){
+      try {
+        const media=await resolveMedia(unresolved.get(winner));
+        if(media) winner.movie=movieKey(media);
+      } catch(error) {
+        if(!(error instanceof ShareError)) throw error;
+        // An unavailable optional link must not prevent a title-only spin.
+      }
+      spin.startedAt=Date.now();
+    }
     if(winner.movie){
       await query(`INSERT INTO achievement_spins(id,room_id,movie_id,winner,available_at)
         VALUES($1,$2,$3,$4,$5)`,[spin.id,room.id,winner.movie,winner.name,new Date(spin.startedAt+spinDuration)]);

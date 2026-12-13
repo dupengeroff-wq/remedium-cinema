@@ -3,6 +3,7 @@ import {clean,winnerIndex} from '../config/room.js';
 
 export function defaultTitle(media) {
   if (media.type === 'youtube') return 'YouTube';
+  if (media.type === 'rutube') return 'RuTube';
   if (media.type === 'vk') return 'VK Видео';
   try {
     return clean(decodeURIComponent(new URL(media.url).pathname.split('/').at(-1)), 120) || 'Видео';
