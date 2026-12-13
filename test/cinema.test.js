@@ -40,6 +40,16 @@ test('keeps supported media parsing',()=>{
   assert.equal(parseMedia('https://youtu.be/abcdefghijk').type,'youtube');
   assert.equal(parseMedia('https://vk.com/video_ext.php?oid=-12&id=34&hash=demo').type,'vk');
   assert.equal(parseMedia('https://media.example/movie.mp4').type,'video');
+  assert.equal(parseMedia('https://media.example/movie.webm').type,'video');
+  assert.equal(parseMedia('https://media.example/movie.ogg').type,'video');
+  const rutube=parseMedia('https://rutube.ru/video/0123456789abcdef0123456789abcdef/?p=private-key&t=45');
+  assert.equal(rutube.type,'rutube');
+  assert.equal(rutube.id,'0123456789abcdef0123456789abcdef');
+  assert.equal(rutube.embed,'https://rutube.ru/play/embed/0123456789abcdef0123456789abcdef?p=private-key&t=45');
+  assert.equal(parseMedia('https://rutube.ru/play/embed/0123456789abcdef0123456789abcdef').type,'rutube');
+  assert.equal(parseMedia('http://rutube.ru/video/0123456789abcdef0123456789abcdef/'),null);
+  assert.equal(parseMedia('https://rutube.ru/video/not-a-video-id/'),null);
+  assert.equal(parseMedia('https://notrutube.ru/video/0123456789abcdef0123456789abcdef/'),null);
   assert.equal(parseMedia('javascript:alert(1)'),null);
 });
 
