@@ -694,6 +694,32 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   await request(deleteRoute+'/cover',{method:'PATCH',token:a.token,body:{poster:manual,revision:null},expect:404});
   assert(!(await request('/api/export',{token:a.token})).json.history.some(item=>item.id===running.id));
 
+  const actualPlayer=await (await request('/app.js')).response.text();
+  assert.equal(actualPlayer,await fs.readFile(new URL('../public/js/cinema/app.js',import.meta.url),'utf8'));
+  assert.doesNotMatch(actualPlayer,/b-cdn\.net|bunny(?:cdn|\.net| stream)|videobb|hls\.js/i);
+
+  const url='https://rutube.ru/video/private/0123456789abcdef0123456789abcdef/?p=fixture-only&t=12';
+  await assert.rejects(send(bs,'media',{url}),/только создатель/);
+  const change=once(bs,'room-state');
+  await send(as,'media',{url});
+  const [rutube]=await change;
+  assert.deepEqual(rutube.media,parseMedia(url));
+  assert.equal(rutube.title,'RuTube');
+  assert.equal(rutube.time,12);
+  assert.equal(rutube.playing,false);
+  const savedRutube=(await db.query('SELECT state FROM cinema_rooms WHERE id=$1',[room])).rows[0].state;
+  assert.deepEqual(savedRutube.media,rutube.media);
+  assert.equal(savedRutube.mediaId,rutube.mediaId);
+  await assert.rejects(send(as,'media',{url:'https://example.org/old.m3u8'}),/RuTube/);
+  for(const [time,playing,seek] of [[12,true,false],[37,true,true],[38,false,false]]){
+    const sync=once(bs,'sync');
+    as.emit('sync',{mediaId:rutube.mediaId,time,duration:120,playing,seek});
+    const [guest]=(await sync);
+    assert.equal(guest.mediaId,rutube.mediaId);
+    assert.equal(guest.playing,playing);
+    assert.equal(guest.seek,seek);
+    assert(Math.abs(guest.time-time)<1);
+  }
   const beforeRestart=await send(as,'join',{room});
   const restartChat=beforeRestart.state.chatId;
   const retained=once(bs,'chat');
@@ -721,6 +747,11 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   const guestFirst=await connect(bNew);
   const recovered=await send(guestFirst,'join',{room});
   assert.equal(recovered.isHost,false);
+  assert.deepEqual(recovered.state.media,rutube.media);
+  assert.equal(recovered.state.mediaId,rutube.mediaId);
+  assert.equal(recovered.state.time,38);
+  assert.equal(recovered.state.playing,false);
+  assert.equal(recovered.history[0].url,url);
   assert.notEqual(recovered.state.chatId,loaded.chatId);
   assert.equal(recovered.state.chatId,restartChat);
   assert.equal(recovered.state.messages.at(-1).id,beforeMessage.id);

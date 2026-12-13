@@ -23,7 +23,13 @@ try{
   const videoFile=join(directory,'movie.mp4');
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=128x72:rate=15',
     '-t','32','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',videoFile]);
-  const video=await readFile(videoFile);
+  const videos=new Map([['/qa-video.mp4',await readFile(videoFile)]]);
+  if(process.env.REMEDIUM_QA_WEBM==='1'){
+    const webm=join(directory,'movie.webm');
+    execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=128x72:rate=15',
+      '-t','32','-c:v','libvpx','-deadline','realtime',webm]);
+    videos.set('/qa-video.webm',await readFile(webm));
+  }
   const pwa=process.argv.includes('--pwa');
   const appKeys=pwa?generateVAPIDKeys():null;
   const appOptions=appKeys?{preload:fileURLToPath(new URL('../test/push-transport-fixture.js',import.meta.url)),env:{
@@ -48,12 +54,13 @@ try{
           .end(worker.replace("prefix+'v1'","prefix+'v2'"));
         return;
       }
-      if(req.url==='/qa-video.mp4'){
+      if(videos.has(req.url)){
+        const video=videos.get(req.url);
         const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
         const start=range?Number(range[1]):0;
         const end=range?.[2]?Math.min(Number(range[2]),video.length-1):video.length-1;
         if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+video.length}).end();return;}
-        const headers={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1};
+        const headers={'Content-Type':req.url.endsWith('.webm')?'video/webm':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1};
         if(range)headers['Content-Range']=`bytes ${start}-${end}/${video.length}`;
         res.writeHead(range?206:200,headers).end(video.subarray(start,end+1));
         return;

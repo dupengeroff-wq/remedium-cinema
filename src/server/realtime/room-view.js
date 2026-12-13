@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {reactions,isToken} from '../config/room.js';
 import {currentTime} from './room-state.js';
+import {parseMedia} from '../modules/playback/media.js';
 
 export function publicId(room, token) {
   return crypto.createHmac('sha256', room.identityKey).update(typeof token === 'string' ? token : '').digest('hex');
@@ -52,10 +53,18 @@ export function playbackState(room, seek = false) {
   };
 }
 
+// A snapshot can outlive a provider. Rebuild the embed from its link and never
+// load retired playlists automatically. Keep the saved link and history intact.
+function playableMedia(media) {
+  if (media?.type !== 'video' && media?.type !== 'rutube') return media;
+  const parsed = parseMedia(media.url);
+  return parsed?.type === media.type ? parsed : {type:'unavailable',url:''};
+}
+
 export function sharedState(room, withMessages = false) {
   const state = {
     ...playbackState(room), users: userList(room), hostName: room.hostName,
-    media: room.media, title: room.title, roulette: room.roulette, chatId: room.chatId
+    media: playableMedia(room.media), title: room.title, roulette: room.roulette, chatId: room.chatId
   };
   if (withMessages) state.messages = room.messages.map(message => publicMessage(room, message));
   return state;

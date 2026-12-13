@@ -214,7 +214,7 @@ io.on('connection', socket => {
     if (!member(socket)?.isHost) return fail('Менять фильм может только создатель');
     if(room.finishing) return fail('Завершаем текущий фильм.');
     const media = parseMedia(payload?.url);
-    if (!media) return fail('Поддерживаются YouTube, VK Видео и прямые HTTPS-ссылки MP4/WebM');
+    if (!media) return fail('Проверь ссылку. Поддерживаются RuTube, YouTube, VK Видео и прямые HTTPS-ссылки MP4, WebM и OGG. Для приватного видео RuTube нужна полная ссылка с ключом доступа.');
     const nextMediaId=uid();
     await openChat(room,room.guestId,{mediaId:nextMediaId,renew:true});
     tracker.finish(room).catch(error=>console.warn('Watch close:',error.code||error.name));
@@ -229,7 +229,7 @@ io.on('connection', socket => {
     room.title = clean(payload?.title, 120) || defaultTitle(media);
     room.watchPoster=posterUrl(payload?.poster)||catalogPoster(room.title)||sourcePoster(media);
     room.historyRecorded = false;
-    room.time = 0;
+    room.time = media.start ?? 0;
     room.playing = false;
     room.playbackDuration = 0;
     room.updated = Date.now();
