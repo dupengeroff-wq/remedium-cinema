@@ -609,6 +609,9 @@
     }:null;
     const showHistory=()=>{
       showModal('История просмотров',paginatedHistory(items,loadPage,actions));
+      const heading=detail.querySelector('#socialDialogTitle');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
     };
     openProfileHistory=showHistory;
     if(!items.length){

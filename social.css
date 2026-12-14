@@ -431,6 +431,7 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
 .history-companions .social-icon{width:16px;height:16px}
 #socialDialog:has(.profile-history-details) .dialog-close{float:none;position:absolute;top:clamp(14px,3vw,22px);right:clamp(14px,3vw,22px);margin:0}
 #socialDialog:has(.profile-history-details) #socialDialogContent > h2{min-height:44px;padding-inline-end:54px;display:flex;align-items:center}
+#socialDialog:has(.profile-history-details) #socialDialogTitle:focus{outline:none}
 .history-movie-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:4px}
 .history-item-actions{display:flex;flex:none;gap:2px}
 .profile-history-details .history-cover-edit.btn{flex:none;width:32px;min-height:32px;padding:3px;border:0;background:transparent}
