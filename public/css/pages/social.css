@@ -721,6 +721,24 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
   mask:var(--cross) center/12px 12px no-repeat;
 }
 #pollPanel .cinema-tool-close {margin-block:6px}
+
+#pollPanel .cinema-tool-head {border-bottom-color:transparent!important}
+#pollPanel .cinema-tool-body {padding:0 12px 12px}
+#pollPanel .cinema-tool-body > .feature-note {margin:0 0 8px}
+#pollPanel .poll-input {padding:0;margin-bottom:10px}
+#pollPanel #pollOptions {
+  margin:0;padding:9px 11px 3px;min-height:56px;line-height:1.3;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+#pollPanel #pollHint {
+  display:block;margin:0;padding:4px 11px 8px;font-size:11px;line-height:1.3;
+}
+#pollPanel #pollCreate {
+  display:flex;justify-content:center;align-items:center;width:100%;text-align:center;
+}
+#pollPanel #pollResults > div:only-child {
+  font-size:12px;text-align:center;color:var(--rc-muted,var(--theme-muted,#aaa));
+}
 #wishCompose .cinema-tool-head{justify-content:space-between}
 #wishCompose .cinema-tool-body{grid-template-columns:minmax(0,1fr);padding-inline:12px}
 #wishText{width:100%;min-width:0;box-sizing:border-box}
