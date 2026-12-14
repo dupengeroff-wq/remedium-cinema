@@ -1255,8 +1255,17 @@
           method:'PATCH',body:Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.checked]))
         })),action('Посмотреть мой профиль глазами друга',()=>api('/api/profile/friend-preview'),({friends})=>{
           if(!friends.length){location.href='/profile?view=friend';return}
-          const list=el('div',null,'person-list');
-          for(const friend of friends)list.append(personRow(friend,[link('Посмотреть','/profile?view=friend&friend='+friend.id)]));
+          const list=el('div',null,'person-list friend-preview-list');
+          for(const friend of friends) {
+            const card=link('','/profile?view=friend&friend='+friend.id,'person-row friend-preview-card');
+            card.setAttribute('aria-label','Посмотреть глазами '+friend.nickname+' (@'+friend.login+')');
+            const info=el('span',null,'grow');
+            info.append(el('span',friend.nickname,'friend-preview-name'),el('span','@'+friend.login,'muted'));
+            const arrow=el('span',null,'friend-preview-arrow');
+            arrow.setAttribute('aria-hidden','true');
+            card.append(avatar(friend),info,arrow);
+            list.append(card);
+          }
           showModal('Посмотреть глазами друга',list);
         }));
         return view;
