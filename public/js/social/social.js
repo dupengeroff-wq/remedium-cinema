@@ -524,7 +524,7 @@
       save(values,saveManual);
     };
     editor.append(button('Назад к истории',back),searchForm,results,manualForm,status);
-    showModal('Обложка фильма',editor);
+    showModal('Обложка фильма',editor,{suspendProfileTools:true});
     cancelCoverSearch=()=>{clearTimeout(searchTimer);searchRequest?.abort();};
     title.input.focus();
   }

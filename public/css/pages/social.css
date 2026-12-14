@@ -416,6 +416,32 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
 .history-item-actions{display:flex;flex:none;gap:2px}
 .profile-history-details .history-cover-edit.btn{flex:none;width:32px;min-height:32px;padding:3px;border:0;background:transparent}
 .profile-history-details .history-item-actions .social-icon{width:16px;height:16px}
+#socialDialog:has(.history-cover-editor) > form {position:relative}
+#socialDialog:has(.history-cover-editor) .dialog-close {
+  float:none;position:absolute;top:0;right:0;margin:0;
+  display:grid;place-items:center;box-sizing:border-box;
+  width:34px;height:34px;min-width:34px;min-height:34px;
+  padding:0;border-radius:10px;font-size:0;overflow:visible;
+}
+#socialDialog:has(.history-cover-editor) .dialog-close::before {
+  content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;
+  background:
+    linear-gradient(45deg,transparent 46%,currentColor 47% 53%,transparent 54%),
+    linear-gradient(-45deg,transparent 46%,currentColor 47% 53%,transparent 54%);
+}
+#socialDialog:has(.history-cover-editor) .dialog-close::after {
+  content:"";position:absolute;width:44px;height:44px;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+}
+#socialDialog:has(.history-cover-editor) #socialDialogTitle {
+  display:flex;align-items:center;min-height:34px;
+  padding-inline-end:46px;margin:0 0 12px;
+}
+#socialDialog .history-cover-editor,
+#socialDialog .history-cover-editor :is(.history-cover-form,.history-list) {
+  grid-template-columns:minmax(0,1fr);min-width:0;
+}
+#socialDialog .history-cover-editor .history-row strong {overflow-wrap:anywhere}
 .history-cover-editor,.history-cover-form{display:grid;gap:8px}
 .history-cover-editor .history-row .btn{display:flex;min-height:36px;margin-top:5px}
 #socialDialog:has(.history-delete-confirm){width:min(365px,calc(100% - 24px))}
