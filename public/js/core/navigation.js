@@ -360,6 +360,16 @@
     }
   }
 
+  // Keep the focus return, but avoid a keyboard ring after a pointer dismissal.
+  const resetRing = () => toggle.removeAttribute('data-pointer-return');
+  document.addEventListener('pointerdown', event => {
+    toggle.toggleAttribute('data-pointer-return',
+      isOpen() || toggle.contains(event.target) ||
+      !!document.querySelector('.cinema-tool[open]') || !!controlDialog?.open);
+  }, true);
+  document.addEventListener('keydown', resetRing, true);
+  toggle.addEventListener('blur', resetRing);
+
   function isOpen() { return menu.classList.contains('is-open'); }
   function setOpen(open,restoreFocus=false) {
     menu.classList.toggle('is-open',open);

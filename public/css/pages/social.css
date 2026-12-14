@@ -39,6 +39,7 @@
 .cinema-menu-toggle:focus-visible,.cinema-tool-close:focus-visible,.cinema-nav-row:focus-visible{
   outline:2px solid #eee;outline-offset:2px
 }
+#cinemaMenuToggle[data-pointer-return]:focus-visible {outline:none}
 .cinema-tool-close{font-size:23px;line-height:1}
 .menu-dots{width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:-7px 0 currentColor,7px 0 currentColor}
 #cinemaMenuUpdate:not([hidden]){
