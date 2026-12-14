@@ -92,6 +92,22 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{display:block}
   </div>
   <nav aria-label="Разделы кинозала"><ul class="cinema-menu-list"></ul></nav>
 </aside>
+<dialog id="wishCompose" class="cinema-tool cinema-wish-dialog" aria-labelledby="wishTitle">
+  <header class="cinema-tool-head">
+    <h2 id="wishTitle" tabindex="-1" autofocus>Отправить послание</h2>
+    <button class="cinema-tool-close" type="button" data-close-panel aria-label="Закрыть раздел">×</button>
+  </header>
+  <form id="wishForm" class="cinema-tool-body">
+    <label for="wishText">Тайное послание</label>
+    <textarea id="wishText" class="field" rows="3" maxlength="140" required></textarea>
+    <p id="wishStatus" class="form-status" role="status"></p>
+    <div class="wish-actions">
+      <button id="wishCancel" class="btn" type="button" data-close-panel>Отмена</button>
+      <button id="wishSubmit" class="btn primary" type="submit">Отправить</button>
+    </div>
+  </form>
+</dialog>
+<div id="wishNotice" class="toast" role="status" hidden></div>
 <dialog id="socialDialog" class="social-dialog" aria-labelledby="socialDialogTitle">
   <form method="dialog"><button type="submit" class="btn dialog-close" aria-label="Закрыть">×</button></form>
   <div id="socialDialogContent"></div>

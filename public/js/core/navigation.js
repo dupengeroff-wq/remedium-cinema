@@ -282,11 +282,11 @@
 
   const list=menu.querySelector('ul');
   for(const entry of entries) {
-    const row=el(onCinema && entry.id==='wishOpen'?'button':'a',null,'cinema-nav-row');
+    const row=el(entry.id==='wishOpen'?'button':'a',null,'cinema-nav-row');
     if(row.tagName==='A') row.href=entry.href||(onCinema?'':'/')+'#'+entry.panel;
     else row.type='button';
     if(entry.id||entry.panel) row.id=entry.id||'nav-'+entry.panel;
-    if(entry.panel && onCinema) {
+    if(entry.panel && (onCinema || entry.id==='wishOpen')) {
       const panelId=entry.panel==='send-wish'?'wishCompose':entry.panel;
       row.dataset.openPanel=panelId;
       row.setAttribute('aria-controls',panelId);
@@ -355,6 +355,7 @@
       if(entry.panel) {
         const row=document.getElementById(entry.id||'nav-'+entry.panel);
         if(row.tagName==='A') row.href=base+'#'+entry.panel;
+        else if(!onCinema && entry.id==='wishOpen') row.dataset.room=id||'';
       }
     }
   }

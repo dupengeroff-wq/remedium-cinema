@@ -114,6 +114,93 @@
     if(title) node.append(el('h2',title));
     return node;
   }
+  // Keep the social page and its socket in place while composing a room wish.
+  function setupWishComposer() {
+    const trigger=document.getElementById('wishOpen');
+    const panel=document.getElementById('wishCompose');
+    const form=document.getElementById('wishForm');
+    const text=document.getElementById('wishText');
+    const status=document.getElementById('wishStatus');
+    const submit=document.getElementById('wishSubmit');
+    const notice=document.getElementById('wishNotice');
+    let pending,noticeTimer,generation,room;
+
+    function reset() {
+      pending?.disconnect();
+      pending=null;
+      submit.disabled=false;
+      form.reset();
+      status.textContent='';
+      trigger.setAttribute('aria-expanded','false');
+    }
+    trigger.addEventListener('click',()=>{
+      if(!viewer || panel.open)return;
+      CinemaNav.setOpen(false,true);
+      reset();
+      generation=accountGeneration;
+      room=trigger.dataset.room;
+      panel.showModal();
+      form.scrollTop=0;
+      trigger.setAttribute('aria-expanded','true');
+    });
+    for(const button of panel.querySelectorAll('[data-close-panel]')){
+      button.onclick=()=>panel.close();
+    }
+    panel.addEventListener('click',event=>{
+      if(event.target!==panel)return;
+      const r=panel.getBoundingClientRect();
+      if(event.clientX<r.left || event.clientX>=r.right ||
+         event.clientY<r.top || event.clientY>=r.bottom)panel.close();
+    });
+    panel.addEventListener('close',()=>{if(!panel.open)reset()});
+    window.addEventListener('pagehide',()=>{
+      if(panel.open)panel.close();
+      reset();
+    });
+
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const value=text.value.trim();
+      if(!value || pending || !panel.open)return;
+      if(!viewer || generation!==accountGeneration)return panel.close();
+      // Join only on submit. Never move the page's long-lived socket into a room.
+      const channel=io({forceNew:true,reconnection:false,timeout:10000,auth:{accountId:viewer.id}});
+      pending=channel;
+      const active=()=>panel.open && pending===channel && generation===accountGeneration;
+      submit.disabled=true;
+      status.textContent='Отправляем послание…';
+      try {
+        const joined=await channel.timeout(12000).emitWithAck('join',room?{room}:{});
+        if(!active())return;
+        if(!joined?.ok || !channel.connected){
+          status.textContent=joined?.error||'Не удалось подключиться к комнате';
+          return;
+        }
+        const result=await channel.timeout(7000).emitWithAck('wish',value);
+        if(!active())return;
+        if(!result?.ok){
+          status.textContent=result?.error||'Не удалось отправить послание';
+          return;
+        }
+        if(text.value.trim()!==value){
+          status.textContent='Послание отправлено ✧';
+          return;
+        }
+        panel.close();
+        notice.textContent='Послание отправлено ✧';
+        notice.hidden=false;
+        clearTimeout(noticeTimer);
+        noticeTimer=setTimeout(()=>{notice.hidden=true},3200);
+      }catch{
+        if(active())status.textContent='Не удалось подтвердить отправку. Проверь соединение.';
+      }finally{
+        channel.disconnect();
+        if(pending===channel){pending=null;submit.disabled=false;}
+      }
+    };
+  }
+  setupWishComposer();
+
   let suspendedProfileTools=null;
   function suspendProfileTools() {
     if(suspendedProfileTools) return;
