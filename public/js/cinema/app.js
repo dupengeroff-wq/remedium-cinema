@@ -1872,8 +1872,12 @@ function finishRoulette(spin) {
   track.style.transition = 'none';
   track.style.transform = 'translateX(' + -winnerPosition(spin) + 'px)';
   spin.animation?.cancel();
-  $('rouletteResult').textContent = '✦ Выпал фильм: ' + spin.winner.name + (spin.coversUnavailable ? ' · обложки не загрузились' : '');
+  renderRouletteResult(spin);
   renderRouletteButton();
+}
+
+function renderRouletteResult(spin) {
+  $('rouletteResult').textContent = '✦ Выпал фильм: ' + spin.winner.name + (spin.coversUnavailable ? ' · обложки не загрузились' : '');
 }
 
 function animateRoulette(spin) {
@@ -1930,7 +1934,7 @@ function posterSource(poster) {
 
 function rouletteEntries(candidates) {
   const encoder = new TextEncoder();
-  const entries = candidates.map(item => ({name: item.name.slice(0, 100), poster: null}));
+  const entries = candidates.map(item => ({name: item.name.slice(0, 120), poster: null}));
   let size = encoder.encode(JSON.stringify(entries)).length;
   for (const [index, item] of candidates.entries()) {
     if(item.source){
@@ -1967,7 +1971,10 @@ function buildRouletteCards(spin, cards, finished) {
       image.referrerPolicy = 'no-referrer';
       pending.push(new Promise(resolve => {
         image.onerror = () => {
-          if (activeRoulette === spin && index === spin.cardIndex) spin.coversUnavailable = true;
+          if (activeRoulette === spin && index === spin.cardIndex) {
+            spin.coversUnavailable = true;
+            if (spin.finished) renderRouletteResult(spin);
+          }
           resolve();
         };
         image.onload = async () => {
