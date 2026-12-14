@@ -670,3 +670,37 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
 @media(max-width:600px){#socialDialog:has(.film-details){margin:auto auto 0;width:100%;max-width:100%;max-height:88dvh;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:film-sheet-in .22s ease-out}.film-details{grid-template-columns:105px minmax(0,1fr);gap:14px}.film-details-info{gap:10px}.film-details-overview{font-size:14px}}
 @keyframes film-sheet-in{from{transform:translateY(24px);opacity:.4}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){#socialDialog:has(.film-details){animation:none}}
+
+#socialDialog:has(.new-dialog-choices) > form {position:relative}
+#socialDialog:has(.new-dialog-choices) .dialog-close {
+  position:absolute;top:0;right:0;float:none;margin:0;padding:0;
+  box-sizing:border-box;width:32px;height:32px;min-width:32px;min-height:32px;
+  border-radius:9px;font-size:0;overflow:visible;
+}
+#socialDialog:has(.new-dialog-choices) .dialog-close::before,
+#socialDialog:has(.new-dialog-choices) .dialog-close::after {
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;
+}
+#socialDialog:has(.new-dialog-choices) .dialog-close::before {
+  width:12px;height:12px;background:currentColor;
+  --cross:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 3L9 9M9 3L3 9' stroke='currentColor' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+  -webkit-mask:var(--cross) center/12px 12px no-repeat;
+  mask:var(--cross) center/12px 12px no-repeat;
+}
+#socialDialog:has(.new-dialog-choices) #socialDialogTitle {
+  display:flex;align-items:center;min-height:32px;padding-right:44px;margin:0 0 12px;
+}
+#socialDialog .new-dialog-choices {grid-template-columns:minmax(0,1fr)}
+#socialDialog .new-dialog-choices > button {
+  display:grid;grid-template-columns:40px minmax(0,1fr) 12px;gap:10px;
+  align-items:center;width:100%;height:60px;padding:8px 12px;text-align:left;
+}
+#socialDialog .new-dialog-choices .social-avatar {width:40px;height:40px}
+#socialDialog .new-dialog-choices button > span:last-child {
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#socialDialog .new-dialog-choices button::after {
+  content:"";width:7px;height:7px;transform:rotate(45deg);
+  border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;opacity:.7;
+}
+#socialDialog:has(.new-dialog-choices) #socialDialogTitle:focus {outline:none}
