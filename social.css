@@ -165,6 +165,32 @@ html:has(.cinema-tool[open]){overflow:hidden}
 #watchlist.cinema-tool :is(.watch-tools,.watch-add) input{font-size:16px}
 .cinema-tool .toast{position:static;transform:none;flex:none;margin:0 16px 12px}
 .cinema-tool .wish-visual{position:static;display:block;width:auto;max-width:100%;margin:12px 0 4px;transform:none;overflow-wrap:anywhere}
+/* Read in the existing modal, keeping the list and its scroll position. */
+#wishInbox.cinema-tool.wish-reading[open]{
+  width:min(420px,calc(100% - 32px));
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+#wishInbox.wish-reading :is(#wishLetters,#wishInboxTitle){display:none}
+#wishInbox.wish-reading .cinema-tool-head{
+  position:absolute;top:14px;right:8px;z-index:2;
+  min-height:0;height:auto;padding:0;border:0;
+}
+#wishInbox.wish-reading .cinema-tool-body{
+  display:flex;flex-direction:column;padding:8px 0;overflow:hidden;
+}
+#wishInbox.wish-reading .wish-visual{
+  position:relative;inset:auto;z-index:auto;margin:0;
+  display:flex;flex-direction:column;min-height:0;padding:48px 24px 24px;
+  pointer-events:auto;animation-name:wishInboxFly;
+}
+#wishInbox.wish-reading .wish-visual > div{
+  overflow:auto;overscroll-behavior:contain;
+}
+@keyframes wishInboxFly{
+  0%{opacity:0;transform:translateY(8px)}
+  15%,80%{opacity:1;transform:none}
+  100%{opacity:0;transform:translateY(-8px)}
+}
 .cinema-page #cinemaChat:not([hidden]){
   display:flex;isolation:isolate;position:relative;overflow:hidden;scroll-margin-block:12px;
   height:clamp(260px,42dvh,480px);margin-top:14px;

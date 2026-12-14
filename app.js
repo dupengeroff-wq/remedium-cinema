@@ -1275,8 +1275,37 @@ function showWish(data) {
   element.append(safeText('div', data.name + ' ✧ ' + data.text));
   const inbox = $('wishInbox');
   const container = inbox.open ? inbox.querySelector('.cinema-tool-body') : document.body;
+  const scrollTop = container.scrollTop;
+  const list = $("wishLetters");
+  const listTop = list.scrollTop;
   container.append(element);
-  setTimeout(() => element.remove(), 5100);
+  const timer = setTimeout(restoreList, 5100);
+  if (!inbox.open) return;
+
+  const close = inbox.querySelector('[data-close-panel]');
+  inbox.classList.add('wish-reading');
+  close.addEventListener('click', returnToList, true);
+  inbox.addEventListener('cancel', returnToList);
+  inbox.addEventListener('close', restoreList);
+  close.focus({preventScroll:true});
+
+  function returnToList(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    restoreList();
+  }
+
+  function restoreList() {
+    clearTimeout(timer);
+    element.remove();
+    if (container === document.body) return;
+    close.removeEventListener('click', returnToList, true);
+    inbox.removeEventListener('cancel', returnToList);
+    inbox.removeEventListener('close', restoreList);
+    inbox.classList.remove('wish-reading');
+    container.scrollTop = scrollTop;
+    list.scrollTop = listTop;
+  }
 }
 
 $('wishForm').onsubmit=async event=>{
