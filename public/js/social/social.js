@@ -90,6 +90,7 @@
     trash:'M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3',
     userPlus:'M14 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM3 21v-2a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v2M20 8v6m-3-3h6',
     lock:'M7 11V7a5 5 0 0 1 10 0v4M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM12 16v2',
+    star:'M12 3 15 9l6.5 1-4.75 4.6L18 21l-6-3.1L6 21l1.25-6.4L2.5 10 9 9Z',
     chevron:'m9 6 6 6-6 6'
   };
   function icon(name) {
@@ -771,23 +772,51 @@
     const box=el('div',null,'rating-summary');
     box.setAttribute('aria-label',shared?'Совместные оценки':'Личные оценки');
     const rated=Number(summary?.rated)||0;
-    box.append(el('span',shared?'Совместные оценки':'Оценки фильмов','rating-summary-label'));
+    if(shared){
+      const heading=el('div',null,'shared-heading');
+      heading.append(icon('star'),el('strong','Совместные оценки'),el('strong',String(rated)));
+      const caption=rated&&summary.average!=null
+        ? decimalRating(summary.average)+' / 10 — средняя оценка'
+        : 'Пока нет фильмов, оценённых обоими';
+      box.append(heading,el('div',caption,'muted'));
+      return box;
+    }
+    box.append(el('span','Оценки фильмов','rating-summary-label'));
     const values=el('div',null,'rating-summary-values');
-    values.append(el('strong',rated?String(rated):'0'),el('span',shared?'— оценено обоими':'из '+(Number(summary?.films)||0)+' доступных для оценки'));
+    values.append(el('strong',rated?String(rated):'0'),el('span','из '+(Number(summary?.films)||0)+' доступных для оценки'));
     if(rated&&summary.average!=null)values.append(el('strong',decimalRating(summary.average)+' / 10'),el('span','средняя оценка'));
-    else values.append(el('span',shared?'Нет общих опубликованных оценок':'Пока нет оценок'));
+    else values.append(el('span','Пока нет оценок'));
     box.append(values);
     return box;
   }
 
-  function sharedHistoryView(value,loadHistory,companion){
-    const content=el('div',null,'history-list profile-history-details');
-    const summary=el('div');if(value.pairRatingSummary)summary.append(ratingSummaryBlock(value.pairRatingSummary,true));
-    const companionLink=companion?profileLink(companion,'Профиль · '+companion.nickname):null;
-    if(companionLink)content.append(companionLink);
-    content.append(summary,historyList(value.history,null,loadHistory,updated=>{
-      summary.replaceChildren();if(updated.pairRatingSummary)summary.append(ratingSummaryBlock(updated.pairRatingSummary,true));
-    }));
+  function sharedHistoryView(value,loadHistory,companion,sessions){
+    const content=el('div',null,'history-list profile-history-details shared-sessions');
+    if(companion){
+      const card=profileLink(companion,'');
+      card.className='person-row shared-profile-card';
+      const info=el('div',null,'grow');
+      info.append(el('strong',companion.nickname),el('div','Перейти в профиль','muted'));
+      card.append(avatar(companion),info,icon('chevron'));
+      content.append(card);
+    }
+    const heading=el('div',null,'shared-heading');
+    const count=el('span');
+    heading.append(el('strong','История сеансов'),count);
+    let summary;
+    function update(data){
+      const shown=data.history?.length||0;
+      // The shared history endpoint returns at most 50 rows.
+      count.textContent=shown===50&&sessions>shown?'Показано '+shown+' из '+sessions:String(shown);
+      const ratings=data.pairRatingSummary;
+      summary?.remove();
+      if(ratings){
+        summary=ratingSummaryBlock(ratings,true);
+        heading.before(summary);
+      }
+    }
+    content.append(heading,historyList(value.history,null,loadHistory,update,true));
+    update(value);
     return content;
   }
 
@@ -814,7 +843,7 @@
       }).catch(()=>{if(content.isConnected)overview.textContent='Не удалось загрузить сведения о фильме.';});
   }
 
-  function historyList(items,actions=null,load=null,onUpdate=null) {
+  function historyList(items,actions=null,load=null,onUpdate=null,shared=false) {
     const list=el('div',null,'history-list');
     if(!items.length) list.append(empty('Пока нет просмотров.'));
     for(const item of items) {
@@ -844,8 +873,17 @@
       } else {
         info.append(title);
       }
-      info.append(el('div',[source,item.started_at&&date(item.started_at),duration(item.credited_seconds),state].filter(Boolean).join(' · '),'muted'));
-      if(item.ended_at) info.append(el('div','До '+date(item.ended_at),'muted'));
+      if(shared){
+        if(item.started_at)info.append(el('div','С '+date(item.started_at),'muted'));
+        if(item.ended_at)info.append(el('div','До '+date(item.ended_at),'muted'));
+        const meta=el('div',null,'shared-meta muted');
+        meta.append(el('span',[source,duration(item.credited_seconds)].filter(Boolean).join(' · ')));
+        if(state)meta.append(el('span',state,'shared-state '+item.status));
+        info.append(meta);
+      }else{
+        info.append(el('div',[source,item.started_at&&date(item.started_at),duration(item.credited_seconds),state].filter(Boolean).join(' · '),'muted'));
+        if(item.ended_at) info.append(el('div','До '+date(item.ended_at),'muted'));
+      }
       if(item.participants?.length){
         const together=el('div','Смотрели вместе: '+item.participants.map(p=>p.nickname).join(', '),'history-companions');
         together.prepend(icon('people'));
@@ -866,7 +904,7 @@
       list.append(row);
     }
     if(load)bindHistoryUpdates(list,items,load,(rows,value)=>{
-      list.replaceChildren(...historyList(rows,actions).children);
+      list.replaceChildren(...historyList(rows,actions,null,null,shared).children);
       if(value)onUpdate?.(value);else onUpdate?.({});
     });
     return list;
@@ -1156,7 +1194,7 @@
         const historyPath=ownHistory?'/api/profile/shared/':'/api/shared/';
         const loadHistory=(read=api)=>read(historyPath+partner+(data.preview?'?view=friend':''));
         const inspect=action('Совместные сеансы',loadHistory,value=>
-          showModal('Совместные сеансы',sharedHistoryView(value,loadHistory,companion)));
+          showModal('Совместные сеансы',sharedHistoryView(value,loadHistory,companion,metrics.sessions)));
         inspect.classList.add('profile-shared-history');
         inspect.setAttribute('aria-label','Совместные сеансы');
         inspect.replaceChildren(icon('chevron'));

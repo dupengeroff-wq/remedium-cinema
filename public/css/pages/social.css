@@ -742,3 +742,21 @@ html[data-site-theme="zero-two"] #pollPanel #pollOptions::placeholder {
   border:1px solid #b1b1b188;border-radius:13px;padding:12px 17px;
   font-size:12px;max-width:90vw;box-shadow:0 8px 25px #00000099;
 }
+
+/* Shared sessions only. Keep the dialog chrome and theme surfaces intact. */
+.shared-sessions,.shared-sessions .history-list{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.shared-sessions .shared-profile-card{color:inherit;text-decoration:none}
+.shared-sessions :is(.person-row,.history-row,.rating-summary){padding:10px}
+.shared-sessions .shared-heading,.shared-sessions .shared-meta{display:flex;align-items:center;gap:6px;min-width:0}
+.shared-sessions .shared-heading>:last-child,.shared-sessions .shared-state{margin-inline-start:auto}
+.shared-sessions .shared-heading .social-icon{color:var(--accent,currentColor);flex:none}
+.shared-sessions .history-row strong{display:block;font-weight:700;margin-bottom:3px}
+.shared-sessions .history-row .film-poster-button{align-self:center}
+.shared-sessions .film-poster-button .history-poster{flex:0 0 50px;width:50px;height:75px}
+.shared-sessions .history-poster img{display:block;object-position:center}
+.shared-sessions .muted{font-size:.82rem;line-height:1.45}
+.shared-sessions .shared-meta{flex-wrap:wrap;margin-top:3px;font-size:.78rem}
+.shared-sessions .shared-state{display:inline-flex;align-items:center;gap:5px}
+.shared-sessions .shared-state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent,currentColor)}
+.shared-sessions .shared-state.completed::before{background:#80d2a4}
+.shared-sessions .shared-state.interrupted::before{background:#edb579}
