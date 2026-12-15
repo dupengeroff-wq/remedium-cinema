@@ -162,11 +162,6 @@
   identity.append(nickname,login,presence);
   account.append(avatar,identity);
   const head=menu.querySelector('.cinema-menu-head');
-  const close=el('button','×','cinema-tool-close cinema-menu-close');
-  close.type='button';
-  close.setAttribute('aria-label','Закрыть меню');
-  close.onclick=()=>setOpen(false,true);
-  head.append(close);
   const scrollArea=el('div',null,'cinema-menu-scroll');
   scrollArea.append(account,head,menu.querySelector('nav'));
   menu.append(scrollArea);
@@ -383,7 +378,7 @@
     if(open) {
       menu.setAttribute('role','dialog');
       menu.setAttribute('aria-modal','true');
-      close.focus({preventScroll:true});
+      menu.focus({preventScroll:true});
     } else {
       menu.removeAttribute('role');
       menu.removeAttribute('aria-modal');

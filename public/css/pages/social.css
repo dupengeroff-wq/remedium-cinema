@@ -100,6 +100,10 @@
 .cinema-menu-account:focus-visible strong{text-decoration:underline;text-underline-offset:3px}
 .cinema-menu-head{padding:0 0 9px;border-bottom:1px solid #ffffff22}
 .cinema-menu-head h2{font-size:19px;line-height:1.2;margin:0}
+/* Keep the title baseline after removing the 44px menu button.
+   Social headings also have a 10px bottom margin. */
+#cinemaMenu .cinema-menu-head h2{padding-top:calc(22px - .6em)}
+.social-page #cinemaMenu .cinema-menu-head h2{padding-top:calc(17px - .6em)}
 .cinema-menu-list{list-style:none;margin:0;padding:0}
 .cinema-menu-list li+li{border-top:1px solid #ffffff0b}
 .cinema-nav-row{
