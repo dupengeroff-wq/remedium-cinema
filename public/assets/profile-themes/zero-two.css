@@ -135,7 +135,12 @@ html[data-site-theme="zero-two"] .star-bridge{background:linear-gradient(90deg,t
 html[data-site-theme="zero-two"] .roulette-card-winner{border:1px solid var(--rc-accent)!important;box-shadow:var(--zt-reflection)!important;animation:none}
 html[data-site-theme="zero-two"] .roulette-stage::after{width:1px!important;background:linear-gradient(transparent,#fff9,transparent)!important;box-shadow:none!important}
 html[data-site-theme="zero-two"] .roulette-result-winner{color:var(--rc-ink)!important}
-html[data-site-theme="zero-two"] :is(.unread,.cinema-nav-count:not(:empty)){background:#a92752;color:#fff}
+html[data-site-theme="zero-two"] .unread{background:#a92752;color:#fff}
+html[data-site-theme="zero-two"] .cinema-nav-count:not(:empty){
+  border-radius:999px;background:rgba(169,39,82,.18);border:1px solid #e86a8066;color:#ffcedc;
+  display:inline-grid;place-items:center;line-height:1;font-size:12px;
+  min-width:24px;height:21px;padding:0 7px;flex:none;font-variant-numeric:tabular-nums;
+}
 html[data-site-theme="zero-two"] .toast{background:var(--zt-glass-dialog)!important;color:var(--rc-ink);border-color:var(--zt-edge)!important}
 html[data-site-theme="zero-two"] :is(.auth-universe[open],#entry.overlay){background:linear-gradient(#09010608,#09010604 53%,#0801057d 100%),var(--zt-wallpaper) center/cover no-repeat!important}
 html[data-site-theme="zero-two"] .auth-universe .auth-sky{display:none}

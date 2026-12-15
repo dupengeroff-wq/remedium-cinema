@@ -3,6 +3,7 @@ import {wrap,ensure} from '../../http/helpers.js';
 import {guard,audit,failure} from './access.js';
 import {publish,preview,save,targeted} from './announcements.js';
 import {section} from './metrics.js';
+import {visibility,setVisibility} from './visibility.js';
 import {observe,event} from './diagnostics.js';
 
 export function mountControl(app,io,express){
@@ -20,6 +21,9 @@ export function mountControl(app,io,express){
     }));
   }
   app.get('/api/admin/session',(req,res)=>res.json({expires:req.user.expires_at}));
+  app.get('/api/section-visibility',wrap(async(req,res)=>res.set('Cache-Control','no-store').json(await visibility())));
+  app.get('/api/admin/section-visibility',wrap(async(req,res)=>res.json(await visibility())));
+  app.post('/api/admin/section-visibility',wrap(async(req,res)=>res.json(await setVisibility(req,io))));
   app.get('/api/admin/:section',wrap(async(req,res)=>res.json(await section(req.params.section,req.query,io))));
   for(const [path,action] of [['/api/admin/drafts',save],['/api/admin/preview',preview],
     ['/api/admin/publish',publish],['/api/notifications/system',targeted]]){

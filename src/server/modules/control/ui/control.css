@@ -51,3 +51,20 @@ footer{text-align:center;font-size:10px;padding:24px;color:#9298aa}
 @media(min-width:730px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}nav{grid-template-columns:repeat(3,minmax(0,1fr))}main{display:grid;grid-template-columns:210px 1fr;gap:0 25px}main>.bar{grid-column:1/-1}nav{grid-template-columns:1fr;align-self:start;gap:5px}nav button{min-height:46px;padding:10px 13px}.metric{padding:12px}.metric strong{font-size:23px}}
 @media(max-width:729px){nav.detail button:not([aria-current]):not(:first-child){display:none}nav.detail button{grid-column:auto}nav.detail button:first-child{grid-column:auto}main{display:flex;flex-direction:column}main:has(nav.home) #view{display:contents}nav.home{order:1}main:has(nav.home) #view article:not(:first-child){order:2}nav.home button:first-child{display:none}}
 @media(max-width:365px){header{gap:7px}header svg{width:24px}button,header a,nav button{padding:9px;font-size:13px}nav button{gap:6px}article{padding:14px}.metric small{font-size:13px}}
+
+.visibility-dialog{width:min(400px,100% - 32px);max-height:calc(100dvh - 28px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:20px;background:#16181f;color:inherit}
+.visibility-dialog::backdrop{background:#05060acc;backdrop-filter:blur(5px)}
+.visibility-dialog h2{font-size:19px;margin:4px 40px 8px 0}
+#visibilityTitle:focus,nav button[data-visibility-pointer]:focus-visible{outline:none}
+.visibility-dialog p{font-size:13px;margin:0 0 15px;color:var(--soft)}
+.visibility-dialog [role=switch]{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;background:transparent;font-size:15px}
+.visibility-dialog [role=switch]:last-of-type{padding-bottom:0}
+.visibility-dialog small{font-weight:400;font-size:12px;color:var(--soft)}
+.visibility-dialog i{margin-left:auto;background:#474b54;padding:3px;width:42px;border-radius:20px;flex:none}
+.visibility-dialog i::before{content:"";display:block;width:18px;height:18px;background:#eee;border-radius:50%}
+.visibility-dialog [aria-checked=true] i{background:#d3d9e7}
+.visibility-dialog [aria-checked=true] i::before{margin-left:18px;background:#17191e}
+.visibility-dialog [aria-disabled=true]{cursor:progress}
+.visibility-dialog .rc-modal-close{position:absolute;right:16px;top:15px;width:32px;height:32px;min-height:32px;padding:0;border-radius:9px;display:grid;place-items:center}
+.visibility-dialog .rc-modal-close svg{width:12px;height:12px}
+.visibility-dialog .rc-modal-close::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px}

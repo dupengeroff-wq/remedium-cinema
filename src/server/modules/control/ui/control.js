@@ -1,6 +1,10 @@
 'use strict';
 const sections={overview:'Обзор',users:'Пользователи',rooms:'Кинозалы',announcements:'Уведомления',database:'База данных',backups:'Резервные копии',security:'Безопасность',updates:'Обновления',errors:'Ошибки',audit:'Журнал действий'};
 const icons={
+  eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z',
+  vote:'M20.8 8.7a4.5 4.5 0 0 0-7.7-3.2L12 6.6l-1.1-1.1a4.5 4.5 0 0 0-6.4 6.4l7.5 7.5 7.5-7.5a4.5 4.5 0 0 0 1.3-3.2Z',
+  roulette:'M3 6h2c5 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c1.4 0 2.5-.8 3.5-2.2m7-7.7C16.3 6.7 17.5 6 19 6h2m-3-3 3 3-3 3',
+  films:'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 5v14M17 5v14M3 10h4m-4 4h4m10-4h4m-4 4h4',
   overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   users:'M15 21v-2a6 6 0 0 0-12 0v2 M12.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4q6 3 0 6m1 4q5 1 4 7',
   rooms:'M3 4h18v13H3z M9 21h6 M10 8l5 2.5L10 13z',
@@ -16,7 +20,7 @@ const kinds={release:'Новое обновление',theme:'Новая тем�
 const links={'':'Без ссылки','/':'Главная','/profile':'Профиль','/friends':'Друзья','/messages':'Сообщения','/achievements':'Достижения'};
 const audiences={self:'Только мне',all:'Все аккаунты'};
 const levels={info:'Информация',warning:'Предупреждение',error:'Ошибка',critical:'Критическая ошибка'};
-const actions={open:'Вход в панель',verify:'Проверка пароля',draft:'Создание черновика',publish:'Публикация',targeted:'Адресная отправка',access:'Доступ'};
+const actions={visibility:'Видимость разделов',open:'Вход в панель',verify:'Проверка пароля',draft:'Создание черновика',publish:'Публикация',targeted:'Адресная отправка',access:'Доступ'};
 const results={ok:'Успешно',denied:'Отказ',failed:'Ошибка',duplicate:'Повтор без отправки'};
 const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),view=$('#view'),message=$('#message');
 let section='overview',params={},version=0,expiry,lastCheck,locked=false,editing=false;
@@ -63,10 +67,11 @@ function sample(parent,title,body,caption){
 }
 function exit(){if(parent!==window)parent.postMessage('close-control',location.origin);else location.replace('/');}
 $('#exit').onclick=e=>{e.preventDefault();exit();};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&parent!==window)exit();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!visibilityDialog?.open&&parent!==window)exit();});
 let lastInput=Date.now();
 for(const name of ['pointerdown','keydown','scroll'])addEventListener(name,()=>{lastInput=Date.now();},{passive:true});
 function lock(text){
+  visibilityDialog?.close();
   locked=true;version++;clearTimeout(expiry);main.hidden=true;view.replaceChildren();nav.replaceChildren();
   params={};message.className='warn';message.textContent=text;
   message.append(' ',button('Проверить снова',()=>location.reload()));
@@ -105,7 +110,7 @@ if('BroadcastChannel' in window)new BroadcastChannel('rc-session-change').onmess
 addEventListener('pagehide',()=>lock('Доступ приостановлен.'));
 addEventListener('offline',()=>lock('Нет подключения.'));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){main.hidden=true;for(const p of view.querySelectorAll('input[type=password]'))p.value='';}
+  if(document.hidden){visibilityDialog?.close();main.hidden=true;for(const p of view.querySelectorAll('input[type=password]'))p.value='';}
   else session();
 });
 function go(key,filters={}){
@@ -120,6 +125,71 @@ function navigation(){
     if(key===section)b.setAttribute('aria-current','page');
     nav.append(b);
   }
+  const visibility=el('button','Видимость разделов');
+  visibility.prepend(icon('eye'));
+  visibility.setAttribute('aria-haspopup','dialog');
+  visibility.onclick=openVisibility;
+  nav.append(visibility);
+}
+
+let visibilityDialog;
+async function openVisibility(event){
+  if(locked||visibilityDialog?.open)return;
+  const dialog=visibilityDialog=el('dialog',null,'visibility-dialog');
+  const title=el('h2','Видимость разделов');
+  title.id='visibilityTitle';title.tabIndex=-1;title.autofocus=true;
+  dialog.setAttribute('aria-labelledby',title.id);
+  const close=el('button',null,'rc-modal-close');
+  close.setAttribute('aria-label','Закрыть');
+  close.innerHTML='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3L9 9M9 3L3 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+  close.onclick=()=>dialog.close();
+  dialog.onclick=e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  };
+  const trigger=event.currentTarget;
+  dialog.onpointerdown=()=>trigger?.setAttribute('data-visibility-pointer','');
+  const reset=()=>trigger?.removeAttribute('data-visibility-pointer');
+  dialog.onkeydown=reset;
+  dialog.onclose=()=>{
+    dialog.remove();
+    trigger?.addEventListener('blur',reset,{once:true});
+    trigger?.addEventListener('keydown',reset,{once:true});
+  };
+  dialog.append(title,close,el('p','Настройки общие для всех аккаунтов'));
+  const status=el('small','Загрузка…');
+  status.setAttribute('role','status');
+  dialog.append(status);
+  document.body.append(dialog);dialog.showModal();
+  const controls=[];
+  let state,busy=false;
+  function paint(){
+    for(const {key,toggle,caption} of controls){
+      toggle.setAttribute('aria-checked',String(state[key]));
+      toggle.setAttribute('aria-disabled',String(busy));
+      caption.textContent=state[key]?'Отображается у всех':'Скрыто у всех';
+    }
+  }
+  try{state=await request('section-visibility');}
+  catch(e){status.textContent=e.message;return;}
+  if(!dialog.open)return;
+  status.textContent='';
+  for(const [key,label,glyph] of [['poll','Голосование за фильм','vote'],['roulette','Кинорулетка','roulette'],['watchlist','Наш список фильмов','films']]){
+    const toggle=el('button'),text=el('span',label),caption=el('small');
+    toggle.setAttribute('role','switch');toggle.setAttribute('aria-label',label);
+    text.append(caption);toggle.append(icon(glyph),text,el('i'));
+    controls.push({key,toggle,caption});dialog.insertBefore(toggle,status);
+    toggle.onclick=async()=>{
+      if(busy)return;
+      busy=true;paint();
+      status.textContent='';
+      try{state=await request('section-visibility',{section:key,enabled:!state[key]});}
+      catch(e){status.textContent=e.message;}
+      finally{busy=false;paint();}
+    };
+  }
+  paint();
 }
 function paginate(data){
   const page=Number(params.page||0);

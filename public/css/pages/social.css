@@ -105,6 +105,7 @@
 #cinemaMenu .cinema-menu-head h2{padding-top:calc(22px - .6em)}
 .social-page #cinemaMenu .cinema-menu-head h2{padding-top:calc(17px - .6em)}
 .cinema-menu-list{list-style:none;margin:0;padding:0}
+.cinema-menu-list > li[hidden]{display:none!important}
 .cinema-menu-list li+li{border-top:1px solid #ffffff0b}
 .cinema-nav-row{
   display:flex;align-items:center;gap:11px;min-height:47px;width:100%;padding:7px 9px;

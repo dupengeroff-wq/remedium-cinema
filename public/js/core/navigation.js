@@ -275,6 +275,31 @@
     }
   }
 
+  const visibilityKeys=new Map([['pollPanel','poll'],['roulettePanel','roulette'],['watchlist','watchlist']]);
+  let visibility=null,visibilityRequest=0,retry;
+  function sectionVisible(id){
+    const key=visibilityKeys.get(id);
+    return !key||visibility?.[key]===true;
+  }
+  async function syncVisibility(){
+    clearTimeout(retry);
+    const ticket=++visibilityRequest;
+    try{
+      const data=await api('/api/section-visibility');
+      if(ticket!==visibilityRequest)return;
+      if(![...visibilityKeys.values()].every(key=>typeof data[key]==='boolean'))throw Error();
+      visibility=data;
+      for(const id of visibilityKeys.keys()){
+        const item=document.getElementById('nav-'+id).parentElement;
+        const hidden=!sectionVisible(id);
+        if(hidden&&item.contains(document.activeElement))menu.focus({preventScroll:true});
+        item.hidden=hidden;
+      }
+      window.dispatchEvent(new Event('cinema-visibility'));
+    }catch{
+      if(ticket===visibilityRequest)retry=setTimeout(syncVisibility,15000);
+    }
+  }
   const list=menu.querySelector('ul');
   for(const entry of entries) {
     const row=el(entry.id==='wishOpen'?'button':'a',null,'cinema-nav-row');
@@ -299,10 +324,14 @@
       row.append(count);
     }
     const item=el('li');
+    item.hidden=visibilityKeys.has(entry.panel);
     item.append(row);
     list.append(item);
   }
 
+  syncVisibility();
+  window.addEventListener('pageshow',e=>{if(e.persisted)syncVisibility();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncVisibility();});
   if(window.CinemaPwa&&!CinemaPwa.standalone()){
     const item=el('li');
     const install=el('button',null,'cinema-nav-row');
@@ -457,7 +486,7 @@
     const syncTheme=()=>{if(observedSocket===socket)refreshAppearance()};
     let firstConnect=true;
     const syncOnConnect=()=>{if(firstConnect){firstConnect=false;return;}syncTheme();};
-    const listeners=[['connect',updatePresence],['disconnect',updatePresence],['connect',syncOnConnect],['appearance-changed',syncTheme],['connect',refresh],['direct-update',refresh],['direct-unread',refresh]];
+    const listeners=[['section-visibility-changed',syncVisibility],['connect',syncVisibility],['connect',updatePresence],['disconnect',updatePresence],['connect',syncOnConnect],['appearance-changed',syncTheme],['connect',refresh],['direct-update',refresh],['direct-unread',refresh]];
     for(const [event,fn] of listeners)socket.on(event,fn);
     disposeUnreadSocket=()=>{for(const [event,fn] of listeners)socket.off(event,fn);};
   }
@@ -467,6 +496,7 @@
   });
 
   window.CinemaNav={
+    sectionVisible,visibilityReady:()=>visibility!==null,
     show,setOpen,setUser,setProfileTheme,watchUnread,setUnreadBadge,messageIcon:()=>icon('send'),
     setRoom(id) {
       setRoom(id);

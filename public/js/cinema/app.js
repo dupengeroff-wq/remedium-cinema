@@ -197,6 +197,8 @@ const reconnect=CinemaReconnect.create({
 });
 
 function openCinemaPanel(panel) {
+  const section=panel.classList.contains('watch-item-dialog')?'watchlist':panel.id;
+  if(!CinemaNav.sectionVisible(section))return;
   if (panel.open) return;
   CinemaNav.setOpen(false, panel.id !== 'movieInvite');
   if (panel.id === 'wishCompose') {
@@ -1508,7 +1510,7 @@ function watchChange(id,changes,render=true){
 }
 function watchStats(){
  const stats=$('watchStats');stats.replaceChildren();
- $('watchCount').textContent=watchLoadError?'':'· '+watchItems.length;
+ $('watchCount').textContent=watchLoadError?'':String(watchItems.length);
  if(watchLoadError)return;
  for(const [name,value,label] of [['film',watchItems.length,'в коллекции'],['check',watchItems.filter(x=>x.status==='done').length,'просмотрено'],['eye',watchItems.filter(x=>x.status==='progress').length,'смотрим']]){
   const pill=document.createElement('span');pill.className='watch-stat';pill.append(watchIcon(name),document.createTextNode(value+' '+label));stats.append(pill);
@@ -1781,11 +1783,22 @@ function openLinkedPanel() {
   const target = location.hash.slice(1);
   const panel = $(target === 'send-wish' ? 'wishCompose' : target);
   if (panel?.classList.contains('cinema-tool')) {
+    if(!CinemaNav.visibilityReady()&&(!CinemaNav.sectionVisible(panel.id)||panel.classList.contains('watch-item-dialog')))return;
     history.replaceState(null, '', location.pathname + location.search);
     openCinemaPanel(panel);
   }
 }
 window.addEventListener('hashchange',openLinkedPanel);
+window.addEventListener('cinema-visibility',()=>{
+  if(!CinemaNav.sectionVisible('watchlist')){
+    for(const d of document.querySelectorAll('.watch-item-dialog[open]'))d.close();
+  }
+  for(const id of ['watchlist','pollPanel','roulettePanel']){
+    if(!CinemaNav.sectionVisible(id)&&$(id).open)$(id).close();
+  }
+  if(!CinemaNav.sectionVisible('roulettePanel'))$('cinemaMenuUpdate').hidden=true;
+  if(location.hash)openLinkedPanel();
+});
 
 function renderWishInbox() {
   const unread = wishMessages.filter(item => !item.read).length;
@@ -2105,7 +2118,7 @@ function renderRoulette(data) {
   activeRoulette = spin;
   if (!finished) {
     $('rouletteResult').textContent = '✦ Звёзды выбирают фильм…';
-    $('cinemaMenuUpdate').hidden = $('roulettePanel').open;
+    $('cinemaMenuUpdate').hidden = !CinemaNav.sectionVisible('roulettePanel') || $('roulettePanel').open;
   }
   renderRouletteButton();
   buildRouletteCards(spin, finished ? [winner] : data.cards, finished);
