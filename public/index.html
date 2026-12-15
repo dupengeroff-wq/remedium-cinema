@@ -382,7 +382,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=coraline-1">
 <link rel="stylesheet" href="/assets/profile-themes/return-welcome.css?v=1">
 <link rel="stylesheet" href="/assets/profile-themes/achievement-notice.css?v=4">
-<link rel="stylesheet" href="/watchlist.css?v=watch-link-1">
+<link rel="stylesheet" href="/watchlist.css?v=watch-actions-1">
 <link rel="stylesheet" href="/assets/profile-themes/hello-kitty.css?v=movie-night-1">
 <link rel="stylesheet" href="/assets/profile-themes/coraline.css?v=6">
 <style>
@@ -538,7 +538,21 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   </div>
   <div id="watchActionMenu" class="watch-action-menu" role="group" aria-label="Действия с фильмом" hidden></div>
 </dialog>
-<dialog id="watchLinkDialog" class="cinema-tool" aria-labelledby="watchLinkTitle" aria-describedby="watchLinkName">
+<dialog id="watchEditDialog" class="cinema-tool watch-item-dialog" aria-labelledby="watchEditTitle">
+  <header class="cinema-tool-head">
+    <h2 id="watchEditTitle" tabindex="-1">Редактировать фильм</h2>
+    <button class="cinema-tool-close" type="button" id="watchEditClose" aria-label="Закрыть">
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none"><path d="M3 3L9 9M9 3L3 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <form id="watchEditForm" class="cinema-tool-body" novalidate>
+    <label>Название<input id="watchEditName" class="field" maxlength="120" autocomplete="off" autofocus></label>
+    <label>Ссылка на постер (необязательно)<input id="watchEditPoster" class="field" type="url" inputmode="url" maxlength="1200" placeholder="https://…" autocomplete="off"></label>
+    <div id="watchEditError" role="alert"></div>
+    <footer><button class="btn" type="button" id="watchEditCancel">Отмена</button><button class="btn" type="submit">Сохранить</button></footer>
+  </form>
+</dialog>
+<dialog id="watchLinkDialog" class="cinema-tool watch-item-dialog" aria-labelledby="watchLinkTitle" aria-describedby="watchLinkName">
   <header class="cinema-tool-head">
     <h2 id="watchLinkTitle" tabindex="-1">Ссылка на фильм</h2>
     <button class="cinema-tool-close" type="button" id="watchLinkClose" aria-label="Закрыть">
@@ -550,6 +564,20 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
     <input id="watchLinkDraft" class="field" type="url" inputmode="url" maxlength="4000" placeholder="https://…" autocomplete="off" aria-label="Ссылка на фильм" aria-describedby="watchLinkError" autofocus>
     <div id="watchLinkError" role="alert"></div>
     <footer><button class="btn" type="button" id="watchLinkCancel">Отмена</button><button class="btn" type="submit">Сохранить</button></footer>
+  </form>
+</dialog>
+<dialog id="watchDeleteDialog" class="cinema-tool watch-item-dialog" aria-labelledby="watchDeleteTitle" aria-describedby="watchDeleteName">
+  <header class="cinema-tool-head">
+    <h2 id="watchDeleteTitle" tabindex="-1" autofocus>Удалить из коллекции?</h2>
+    <button class="cinema-tool-close" type="button" id="watchDeleteClose" aria-label="Закрыть">
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none"><path d="M3 3L9 9M9 3L3 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <form id="watchDeleteForm" class="cinema-tool-body" novalidate>
+    <div id="watchDeleteName"></div>
+    <div>Удалить этот фильм из списка?</div>
+    <div id="watchDeleteError" role="alert"></div>
+    <footer><button class="btn" type="button" id="watchDeleteCancel">Отмена</button><button class="btn" type="button" id="watchDeleteConfirm">Удалить</button></footer>
   </form>
 </dialog>
 <dialog id="wishCompose" class="cinema-tool cinema-wish-dialog" aria-labelledby="wishTitle">
@@ -600,7 +628,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <script defer src="/navigation.js?v=menu-focus-1"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>
-<script defer src="/app.js?v=watch-link-1"></script>
+<script defer src="/app.js?v=watch-actions-1"></script>
 <script defer src="/assets/profile-themes/cinema-chat-anchor.js?v=1"></script>
 
 </body>
