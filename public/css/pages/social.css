@@ -761,3 +761,39 @@ html[data-site-theme="zero-two"] #pollPanel #pollOptions::placeholder {
 .shared-sessions .shared-state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent,currentColor)}
 .shared-sessions .shared-state.completed::before{background:#80d2a4}
 .shared-sessions .shared-state.interrupted::before{background:#edb579}
+
+/* Personal watch history. Shared sessions keep their own layout. */
+.personal-history,.personal-history .history-list,.personal-history .history-filter-results{grid-template-columns:minmax(0,1fr)}
+.personal-history .history-filter{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.personal-history .history-filter select.field{font-size:14px;padding-inline:9px}
+.personal-history .history-filter select:only-of-type{grid-column:1/-1}
+.personal-history .history-search{grid-column:1/-1;position:relative}
+.personal-history .history-search svg{position:absolute;top:50%;transform:translateY(-50%);left:12px;width:17px;height:17px;pointer-events:none}
+.personal-history .history-search input[type=search]{width:100%;padding-inline-start:37px}
+.personal-history .history-search input::placeholder{font-size:14px}
+.personal-history .history-row{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px 10px;align-items:start;padding:10px;overflow-wrap:anywhere}
+.personal-history .history-poster{width:50px;height:75px;flex:0 0 50px}
+.personal-history .history-row strong{display:block;margin-bottom:3px}
+.personal-history .muted{font-size:.8rem;line-height:1.45}
+.personal-history .history-meta{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:.75rem;margin-top:3px}
+.personal-history .history-meta span{display:inline-flex;align-items:center;gap:4px}
+.personal-history .history-meta .social-icon{width:14px;height:14px}
+.personal-history .history-state{margin-inline-start:auto}
+.personal-history .history-state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent,currentColor)}
+.personal-history .history-state.completed::before{background:#80d2a4}
+.personal-history .history-state.interrupted::before{background:#edb579}
+.personal-history .history-companions{font-size:.77rem;margin-top:5px;color:var(--muted,inherit)}
+.personal-history .history-item-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:7px}
+#socialDialog .personal-history .history-item-actions .btn{
+  flex:0 0 44px;width:44px;height:44px;min-height:44px;margin:0;padding:0 3px;
+  display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:1.15;
+}
+#socialDialog .personal-history .history-item-actions .rating-history-button{flex:1;min-width:0}
+.personal-history .history-item-actions .social-icon{width:17px;height:17px;flex:none}
+.personal-history .short-rating{display:none}
+@media(max-width:375px){
+  .personal-history .history-filter{grid-template-columns:minmax(0,1fr)}
+  .personal-history .history-search input::placeholder{font-size:13px}
+  .personal-history .short-rating{display:inline}
+  .personal-history .full-rating{display:none}
+}

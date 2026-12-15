@@ -853,6 +853,8 @@
       const state={running:'Идёт',interrupted:'Прерван',completed:'Завершён'}[item.status];
       const year=item.release_year?' ('+item.release_year+')':'';
       const title=el('strong',(displayMovieTitle(item)||'Без названия')+year);
+      info.append(title);
+      const controls=el('div',null,'history-item-actions');
       if(actions&&item.can_edit_cover){
         const label=item.poster_key?'Заменить обложку':'Добавить обложку';
         const edit=button('',()=>actions.edit(item));
@@ -865,24 +867,23 @@
         remove.setAttribute('aria-label','Удалить просмотр');
         remove.title='Удалить просмотр';
         remove.append(icon('trash'));
-        const controls=el('div',null,'history-item-actions');
         controls.append(edit,remove);
-        const heading=el('div',null,'history-movie-heading');
-        heading.append(title,controls);
-        info.append(heading);
-      } else {
-        info.append(title);
       }
+      if(item.started_at)info.append(el('div','С '+date(item.started_at),'muted'));
+      if(item.ended_at)info.append(el('div','До '+date(item.ended_at),'muted'));
       if(shared){
-        if(item.started_at)info.append(el('div','С '+date(item.started_at),'muted'));
-        if(item.ended_at)info.append(el('div','До '+date(item.ended_at),'muted'));
         const meta=el('div',null,'shared-meta muted');
         meta.append(el('span',[source,duration(item.credited_seconds)].filter(Boolean).join(' · ')));
         if(state)meta.append(el('span',state,'shared-state '+item.status));
         info.append(meta);
       }else{
-        info.append(el('div',[source,item.started_at&&date(item.started_at),duration(item.credited_seconds),state].filter(Boolean).join(' · '),'muted'));
-        if(item.ended_at) info.append(el('div','До '+date(item.ended_at),'muted'));
+        const meta=el('div',null,'history-meta muted');
+        const length=el('span',duration(item.credited_seconds));
+        length.prepend(icon('clock'));
+        if(source)meta.append(el('span',source));
+        meta.append(length);
+        if(state)meta.append(el('span',state,'history-state '+item.status));
+        info.append(meta);
       }
       if(item.participants?.length){
         const together=el('div','Смотрели вместе: '+item.participants.map(p=>p.nickname).join(', '),'history-companions');
@@ -891,7 +892,14 @@
       }
       if(actions?.rate&&item.canRate){
         const rate=button(ratingBadge(item),()=>actions.rate(item));rate.classList.add('rating-history-button');
-        rate.setAttribute('aria-haspopup','dialog');info.append(rate);
+        rate.setAttribute('aria-haspopup','dialog');
+        if(item.rating?.score!=null){
+          rate.setAttribute('aria-label',ratingBadge(item));
+          rate.replaceChildren(el('span',decimalRating(item.rating.score)+' / 10 · Изменить','short-rating'),
+            el('span',ratingBadge(item),'full-rating'));
+        }
+        rate.prepend(icon('star'));
+        controls.prepend(rate);
       }else if(actions?.rate&&item.rating?.score!=null){
         info.append(el('span','Личная оценка: '+decimalRating(item.rating.score)+' / 10','rating-history-badge'));
       }
@@ -901,6 +909,7 @@
       const posterButton=button('',()=>{const previous=detail.lastElementChild;const heading=detail.firstElementChild?.textContent||'История просмотров';filmDetails(item,actions,()=>showModal(heading,previous));});
       posterButton.classList.add('film-poster-button');posterButton.setAttribute('aria-label','О фильме: '+(displayMovieTitle(item)||'Без названия'));posterButton.append(historyPoster(item));
       row.append(posterButton,info);
+      if(controls.childElementCount)row.append(controls);
       list.append(row);
     }
     if(load)bindHistoryUpdates(list,items,load,(rows,value)=>{
@@ -911,7 +920,7 @@
   }
 
   function paginatedHistory(items,loadPage,actions,initial={}) {
-    const content=el('div',null,'history-list profile-history-details');
+    const content=el('div',null,'history-list profile-history-details personal-history');
     const filter=el('form',null,'history-filter');
     const search=el('input');search.className='field';search.type='search';search.maxLength=120;search.placeholder='По сохранённому названию';search.setAttribute('aria-label','Поиск фильма по сохранённому названию');
     const select=(label,choices)=>{
@@ -921,7 +930,9 @@
     const status=select('Статус просмотра',[['all','Все сеансы'],['completed','Завершённые'],['interrupted','Прерванные'],['running','Текущие']]);
     const rated=actions?.rate?select('Наличие оценки',[['all','Все оценки'],['rated','Оценённые'],['unrated','Без оценки']]):null;
     const submit=el('button','Найти','btn primary');submit.type='submit';
-    filter.append(search,status);if(rated)filter.append(rated);filter.append(submit);
+    const searchBox=el('div',null,'history-search');
+    searchBox.append(icon('search'),search);
+    filter.append(searchBox,status);if(rated)filter.append(rated);filter.append(submit);
     const result=el('div',null,'history-filter-results');const notice=el('p',null,'form-status');notice.setAttribute('role','status');
     content.append(filter,notice,result);
     let generation=0,busy=false;
