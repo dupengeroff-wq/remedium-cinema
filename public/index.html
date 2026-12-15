@@ -382,7 +382,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=coraline-1">
 <link rel="stylesheet" href="/assets/profile-themes/return-welcome.css?v=1">
 <link rel="stylesheet" href="/assets/profile-themes/achievement-notice.css?v=4">
-<link rel="stylesheet" href="/watchlist.css?v=2">
+<link rel="stylesheet" href="/watchlist.css?v=watch-link-1">
 <link rel="stylesheet" href="/assets/profile-themes/hello-kitty.css?v=movie-night-1">
 <link rel="stylesheet" href="/assets/profile-themes/coraline.css?v=6">
 <style>
@@ -520,7 +520,12 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
       <div id="watchEditor" class="watch-editor" hidden>
         <h3 id="watchEditorTitle">Добавить фильм или сериал</h3>
         <label>Название<input id="watchName" class="field watch-control" maxlength="120" placeholder="Название фильма или сериала" autocomplete="off"></label>
-        <label>Ссылка на фильм (необязательно)<input id="watchSource" class="field watch-control" maxlength="4000" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+        <input id="watchSource" type="hidden">
+        <button id="watchLinkManage" type="button" class="btn watch-control" aria-haspopup="dialog" aria-controls="watchLinkDialog" aria-describedby="watchLinkSummary">
+          <span id="watchLinkLabel">Добавить ссылку</span>
+          <svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <div id="watchLinkSummary"></div>
         <label>Ссылка на постер (необязательно)<input id="watchPoster" class="field watch-control" maxlength="1200" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
         <div class="watch-editor-actions"><button id="watchCancel" class="btn watch-control" type="button">Отмена</button><button id="watchCommit" class="btn watch-control" type="submit">Сохранить</button></div>
         <p id="watchFormStatus" role="status" aria-live="polite"></p>
@@ -532,6 +537,20 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
     <p class="watch-note">Личный список в этом браузере, без синхронизации с другим зрителем. Сохраняй JSON-копию отдельно.</p>
   </div>
   <div id="watchActionMenu" class="watch-action-menu" role="group" aria-label="Действия с фильмом" hidden></div>
+</dialog>
+<dialog id="watchLinkDialog" class="cinema-tool" aria-labelledby="watchLinkTitle" aria-describedby="watchLinkName">
+  <header class="cinema-tool-head">
+    <h2 id="watchLinkTitle" tabindex="-1">Ссылка на фильм</h2>
+    <button class="cinema-tool-close" type="button" id="watchLinkClose" aria-label="Закрыть">
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none"><path d="M3 3L9 9M9 3L3 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <form id="watchLinkForm" class="cinema-tool-body" novalidate>
+    <div id="watchLinkName"></div>
+    <input id="watchLinkDraft" class="field" type="url" inputmode="url" maxlength="4000" placeholder="https://…" autocomplete="off" aria-label="Ссылка на фильм" aria-describedby="watchLinkError" autofocus>
+    <div id="watchLinkError" role="alert"></div>
+    <footer><button class="btn" type="button" id="watchLinkCancel">Отмена</button><button class="btn" type="submit">Сохранить</button></footer>
+  </form>
 </dialog>
 <dialog id="wishCompose" class="cinema-tool cinema-wish-dialog" aria-labelledby="wishTitle">
   <header class="cinema-tool-head">
@@ -581,7 +600,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <script defer src="/navigation.js?v=menu-focus-1"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>
-<script defer src="/app.js?v=roulette-9"></script>
+<script defer src="/app.js?v=watch-link-1"></script>
 <script defer src="/assets/profile-themes/cinema-chat-anchor.js?v=1"></script>
 
 </body>

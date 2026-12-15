@@ -1556,20 +1556,68 @@ function watchPositionMenu(){
  const below=r.bottom-p.top+5,above=r.top-p.top-h-5;
  watchMenu.style.top=Math.max(6,Math.min(p.height-h-6,below+h<=p.height-6?below:above))+'px';
 }
+const watchLinkDialog=$('watchLinkDialog'), watchLinkManage=$('watchLinkManage');
+const watchLinkDraft=$('watchLinkDraft'), watchBody=watchPanel.querySelector('.watch-body');
+let watchListScroll=0, watchEditorScroll=0;
+watchLinkManage.prepend(watchIcon('link'));
+function watchLinkSummaryUpdate(){
+ const source=$('watchSource').value;
+ $('watchLinkLabel').textContent=source?'Изменить ссылку':'Добавить ссылку';
+ $('watchLinkSummary').textContent=source||'Ссылка не добавлена';
+}
+function watchOpenLink(){
+ watchEditorScroll=watchBody.scrollTop;
+ $('watchLinkName').textContent=$('watchName').value.trim()||'Новый фильм';
+ watchLinkDraft.value=$('watchSource').value;
+ $('watchLinkError').textContent='';
+ watchLinkDialog.showModal();
+}
+watchLinkManage.onclick=watchOpenLink;
+watchLinkDialog.addEventListener('pointerdown',()=>watchLinkManage.setAttribute('data-pointer-return',''));
+const watchResetLinkRing=()=>watchLinkManage.removeAttribute('data-pointer-return');
+watchLinkDialog.addEventListener('keydown',watchResetLinkRing);
+watchLinkManage.addEventListener('keydown',watchResetLinkRing);
+watchLinkManage.addEventListener('blur',watchResetLinkRing);
+$('watchLinkCancel').onclick=$('watchLinkClose').onclick=()=>watchLinkDialog.close();
+$('watchLinkForm').onsubmit=e=>{
+ e.preventDefault();
+ const value=watchLinkDraft.value.trim();
+ if(value&&!watchHttps(value)){
+  $('watchLinkError').textContent='Для фильма нужна корректная ссылка HTTPS без логина и пароля.';
+  watchLinkDraft.focus();
+  return;
+ }
+ $('watchSource').value=value;
+ watchLinkSummaryUpdate();
+ watchLinkDialog.close();
+};
+watchLinkDialog.addEventListener('close',()=>{
+ if(watchLinkDialog.open||watchEditor.hidden||!watchPanel.open)return;
+ watchLinkManage.focus({preventScroll:true});
+ watchBody.scrollTop=watchEditorScroll;
+});
 function watchOpenEditor(id=null,sourceFocus=false){
  if(watchLoadError||watchBusy)return;
  const item=id?watchItems.find(x=>x.id===id):null;if(id&&!item)return;
+ if(watchEditor.hidden)watchListScroll=watchBody.scrollTop;
  if(watchEditor.hidden)watchPriorCategory=$('watchNewCategory').value;
  watchEditorId=id;$('watchEditorTitle').textContent=item?'Редактировать фильм':'Добавить фильм или сериал';
  $('watchName').value=item?.name||'';$('watchSource').value=item?.source||'';$('watchPoster').value=item?.poster||'';
  if(item)$('watchNewCategory').value=item.category;
  $('watchFormStatus').textContent='';watchEditor.hidden=false;$('watchName').required=true;$('watchAdd').setAttribute('aria-expanded','true');
- (sourceFocus?$('watchSource'):$('watchName')).focus();
+ watchLinkSummaryUpdate();
+ if(sourceFocus){
+  watchLinkManage.scrollIntoView({block:'nearest'});
+  watchOpenLink();
+ }else $('watchName').focus();
 }
 function watchCloseEditor(restore=true){
+ if(watchLinkDialog.open)watchLinkDialog.close();
+ const restoreList=restore&&watchEditorId!==null;
  watchEditor.hidden=true;watchEditorId=null;$('watchName').required=false;
  $('watchName').value='';$('watchSource').value='';$('watchPoster').value='';$('watchFormStatus').textContent='';
  $('watchAdd').setAttribute('aria-expanded','false');if(restore)$('watchAdd').focus({preventScroll:true});
+ if(restoreList)watchBody.scrollTop=watchListScroll;
 }
 function watchRender(){
  watchStats();
@@ -1591,12 +1639,8 @@ function watchRender(){
   const select=document.createElement('select');select.className='watch-control';select.setAttribute('aria-label','Статус: '+item.name);
   for(const [value,label] of Object.entries(watchStatus)){const opt=document.createElement('option');opt.value=value;opt.textContent=label;select.append(opt)}select.value=item.status;
   select.onchange=()=>{if(!watchChange(item.id,{status:select.value},false)){select.value=watchItems.find(x=>x.id===item.id)?.status||item.status}};
-  const url=watchHttps(item.source);
-  let link;
-  if(url){link=document.createElement('a');link.className='watch-control watch-link';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.title='Открыть ссылку';link.setAttribute('aria-label','Открыть ссылку: '+item.name);link.append(watchIcon('link'))}
-  else{link=watchButton('link','Добавить или исправить ссылку','watch-control watch-link');link.onclick=()=>watchOpenEditor(item.id,true)}
   const more=watchButton('more','Действия: '+item.name,'watch-control watch-more');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','watchActionMenu');more.onclick=()=>watchOpenMenu(item.id,more);
-  actions.append(select,link,more);row.append(poster,info,actions);fragment.append(row);posterEnqueue(item,poster);
+  actions.append(select,more);row.append(poster,info,actions);fragment.append(row);posterEnqueue(item,poster);
  }
  if(!filtered.length){const empty=document.createElement('p');empty.className='watch-note';empty.textContent=watchItems.length?'Ничего не найдено':'Коллекция пока пуста. Добавь первый фильм ✦';fragment.append(empty)}
  list.replaceChildren(fragment);
