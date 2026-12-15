@@ -49,9 +49,10 @@ html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .pro
   opacity:1!important;
 }
 
-/* Profile tools remain in the card's original stacking context.
-   The account settings dialog is opened with showModal(), placing it in the
-   browser top layer above the profile and both controls without hiding them. */
+/* Keep the tools out of the translucent backdrop until the last dialog closes. */
+html:has(dialog[open]) body .profile-view .own-profile-card .profile-tools{
+  display:none!important;
+}
 
 html:not([data-site-theme]) body .profile-view .own-profile-card .profile-tools > .profile-edit:disabled,
 html[data-site-theme] body .profile-view .own-profile-card .profile-tools > .profile-edit:disabled{
