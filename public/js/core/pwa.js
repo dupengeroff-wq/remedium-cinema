@@ -42,7 +42,9 @@
     const header=el('header',null,'cinema-tool-head');
     const title=el('h2','Установить приложение');
     title.id='rcAppInstallTitle';
-    const close=tool('×',()=>dialog.close(),'cinema-tool-close');
+    title.tabIndex=-1;
+    title.autofocus=true;
+    const close=tool('',()=>dialog.close(),'cinema-tool-close rc-modal-close');
     close.setAttribute('aria-label','Закрыть инструкцию');
     header.append(title,close);
     const body=el('div',null,'cinema-tool-body rc-app-install-body');

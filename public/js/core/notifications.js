@@ -11,8 +11,7 @@
     message:'M4 5h16v12h-9l-5 4v-4H4zM8 9h8m-8 4h6',
     invite:'M4 7h16v13H4zM4 11h16M8 7l2 4m4-4 2 4M10 14l4 2-4 2z',
     achievement:'M7 3h10v6a5 5 0 1 1-10 0V3ZM7 5H3v2a5 5 0 0 0 4 5m10-7h4v2a5 5 0 0 1-4 5m-5 2v6m-4 0h8',
-    system:'M12 3 2 20h20L12 3zm0 6v5m0 3h.01',
-    close:'m6 6 12 12M18 6 6 18'
+    system:'M12 3 2 20h20L12 3zm0 6v5m0 3h.01'
   };
   function icon(name) {
     const ns='http://www.w3.org/2000/svg';
@@ -50,10 +49,10 @@
   const head=el('div',null,'rc-notifications-heading');
   const title=el('h2','Уведомления');
   title.id='rcNotificationsTitle';
-  const close=button(null,'rc-notifications-close',()=>dialog.close());
+  const close=button(null,'rc-notifications-close rc-modal-close',()=>dialog.close());
   close.setAttribute('aria-label','Закрыть уведомления');
-  close.autofocus=true;
-  close.append(icon('close'));
+  title.tabIndex=-1;
+  title.autofocus=true;
   head.append(icon('bell'),title,close);
 
   const controls=el('div',null,'rc-notifications-controls');
@@ -219,6 +218,12 @@
     wake(0);
   }
 
+  // Keep the focus return, but only show a keyboard ring for keyboard dismissal.
+  const resetBellRing=()=>bell.removeAttribute('data-pointer-return');
+  dialog.addEventListener('pointerdown',()=>bell.setAttribute('data-pointer-return',''));
+  dialog.addEventListener('keydown',resetBellRing);
+  bell.addEventListener('blur',resetBellRing);
+  bell.addEventListener('keydown',resetBellRing);
   dialog.addEventListener('close',()=>{
     revision++;
     bell.setAttribute('aria-expanded','false');

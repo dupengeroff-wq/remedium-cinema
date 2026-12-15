@@ -6,12 +6,13 @@
   function show(data){
     dialog=make('dialog',null,'site-question return-welcome');
     dialog.setAttribute('aria-labelledby','returnWelcomeTitle');
-    const close=make('button','×','btn return-welcome-close');close.type='button';close.setAttribute('aria-label','Закрыть');close.onclick=()=>dialog.close();
+    const close=make('button',null,'btn return-welcome-close rc-modal-close');close.type='button';close.setAttribute('aria-label','Закрыть');close.onclick=()=>dialog.close();
     const heart=make('div','❤️','return-welcome-heart');heart.setAttribute('aria-hidden','true');
     const title=make('h2','Привет, '+data.nickname+'!');title.id='returnWelcomeTitle';
+    title.tabIndex=-1;title.autofocus=true;
     const next=make('button','Продолжить путешествие','btn primary return-welcome-next');next.type='button';next.onclick=()=>dialog.close();
     dialog.append(close,heart,make('small','С ВОЗВРАЩЕНИЕМ'),title,make('p','Давненько тебя не было. Мы уже успели соскучиться!'),make('p','Рады, что ты снова с нами. ❤️'),make('div',null,'return-welcome-line'),make('small','С последней встречи прошло'),make('strong',data.days+' '+dayWord(data.days),'return-welcome-days'),next,make('small','Твой REMEDIUM CINEMA'));
-    document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();dialog=null;},{once:true});dialog.showModal();next.focus();
+    document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();dialog=null;},{once:true});dialog.showModal();
   }
   async function check(){
     if(!user||busy||attempted===user.id||document.visibilityState!=='visible'||root.hasAttribute('data-appearance-pending'))return;

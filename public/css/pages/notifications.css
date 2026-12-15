@@ -62,7 +62,8 @@
 .rc-notifications-close,.rc-notifications-mark{
   display:grid;place-items:center;width:44px;min-width:44px;padding:0;
 }
-.rc-notifications-close{margin-inline-start:auto}
+#rcNotificationsTitle:focus,.cinema-menu-toggle.rc-notifications-toggle[data-pointer-return]:focus-visible{outline:none}
+.rc-notifications-close{position:relative;margin:6px 6px 6px auto;border:1px solid var(--notice-edge)}
 .rc-notifications-controls{
   display:flex;align-items:center;justify-content:space-between;gap:3px;padding:0 8px 6px;
   border-bottom:1px solid color-mix(in srgb,var(--notice-edge) 70%,transparent);

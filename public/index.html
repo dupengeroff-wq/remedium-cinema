@@ -370,7 +370,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  font-size:21px;background:none!important;box-shadow:none!important;border:0}
 .room-reactions .btn[aria-pressed=true]{background:#ffffff21!important}
 </style>
-<link rel="stylesheet" href="/player.css?v=chat-anchor-1"><link rel="stylesheet" href="/social.css?v=drawer-12">
+<link rel="stylesheet" href="/player.css?v=chat-anchor-1"><link rel="stylesheet" href="/social.css?v=close-14">
 <link rel="stylesheet" href="/assets/auth/auth.css?v=002">
 <link rel="stylesheet" href="/assets/profile-themes/site.css?v=zero-two-dark-only-1">
 <link rel="stylesheet" href="/assets/profile-themes/approved-tokens.css?v=coraline-1">
@@ -382,7 +382,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=coraline-1">
 <link rel="stylesheet" href="/assets/profile-themes/return-welcome.css?v=1">
 <link rel="stylesheet" href="/assets/profile-themes/achievement-notice.css?v=4">
-<link rel="stylesheet" href="/watchlist.css?v=watch-actions-1">
+<link rel="stylesheet" href="/watchlist.css?v=close-14">
 <link rel="stylesheet" href="/assets/profile-themes/hello-kitty.css?v=movie-night-1">
 <link rel="stylesheet" href="/assets/profile-themes/coraline.css?v=6">
 <style>
@@ -408,12 +408,12 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 #movieSourcePanel[hidden],#movieSourceStatus[hidden]{display:none!important}
 #movieSourcePanel>.movie-source-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #movieSourceTitle{margin:0;font-size:16px;font-weight:650}
-#movieSourcePanel #movieSourceClose{display:grid;place-items:center;flex:none;width:44px;height:36px;min-height:0;padding:0;font-size:22px;line-height:1;background:none!important;border:0!important;box-shadow:none!important;color:var(--rc-muted,var(--muted))!important;transform:none!important}
+#movieSourcePanel #movieSourceClose{position:relative;margin-block:2px;background:none!important;border:1px solid var(--theme-border,var(--zt-edge-quiet,var(--rc-border,#ffffff25)))!important;box-shadow:none!important;color:var(--rc-muted,var(--muted))!important;transform:none!important}
 #movieSourcePanel>#url,#movieSourcePanel>#load{width:100%;min-width:0;min-height:44px}
 #movieSourcePanel>#url{font-size:16px;padding:10px 12px}
 #movieSourceStatus{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="/notifications.css?v=1">
+<link rel="stylesheet" href="/notifications.css?v=close-14">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/remedium-touch-v1.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -433,7 +433,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   <div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>REMEDIUM <span class="accent">CINEMA</span></span></div>
 </header>
 <section class="hero"><div><div class="eyebrow">A UNIVERSE FOR TWO</div><h1>Ближе, чем <span class="accent">звёзды.</span></h1><p>Один космос. Две души. Ваш собственный кинозал.</p></div><div id="roomInviteActions" class="actions" hidden><button id="invite" class="btn" disabled><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 20.5 3.8 12.3a4.8 4.8 0 0 1 6.8-6.8L12 7l1.4-1.5a4.8 4.8 0 0 1 6.8 6.8Z"/></svg> Пригласить</button><button id="movieSourceToggle" class="btn" type="button" aria-label="Ссылка на фильм" aria-controls="movieSourcePanel" aria-haspopup="dialog" aria-expanded="false" title="Ссылка на фильм" disabled><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.36 0l3.14-3.14a4.5 4.5 0 0 0-6.36-6.36l-1.8 1.8M14 10.5a4.5 4.5 0 0 0-6.36 0L4.5 13.64A4.5 4.5 0 0 0 10.86 20l1.8-1.8"/></svg></button></div></section>
-<div id="movieSourcePanel" class="movieform" role="dialog" aria-modal="false" aria-labelledby="movieSourceTitle" hidden><div class="movie-source-head"><h2 id="movieSourceTitle">Ссылка на фильм</h2><button id="movieSourceClose" class="btn" type="button" aria-label="Закрыть окно">×</button></div><input id="url" class="field" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Ссылка на видео" placeholder="Вставить ссылку..."><button id="load" class="btn primary" type="button" disabled>▶ Включить фильм</button><div id="movieSourceStatus" role="status" aria-live="polite" hidden></div></div>
+<div id="movieSourcePanel" class="movieform" role="dialog" aria-modal="false" aria-labelledby="movieSourceTitle" hidden><div class="movie-source-head"><h2 id="movieSourceTitle">Ссылка на фильм</h2><button id="movieSourceClose" class="btn rc-modal-close" type="button" aria-label="Закрыть окно"></button></div><input id="url" class="field" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Ссылка на видео" placeholder="Вставить ссылку..."><button id="load" class="btn primary" type="button" disabled>▶ Включить фильм</button><div id="movieSourceStatus" role="status" aria-live="polite" hidden></div></div>
 <div class="layout"><main class="stage"><div class="player-shell" id="playerShell"><div class="screen" id="screen"><div id="placeholder" class="placeholder"><div class="planet" aria-hidden="true"><span class="planet-core"></span></div><h2>Ваш космический кинозал</h2><p>Выберите фильм — и отправляйтесь в путешествие вместе.</p></div><video id="video" playsinline></video><div id="yt" class="embed"></div><div id="vk" class="embed"></div>
 <div id="pauseNotice" role="status" hidden></div><div class="screen-top">
   <div id="vkRecovery" class="vk-recovery" hidden>
@@ -469,7 +469,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <dialog id="wishInbox" class="cinema-tool" aria-labelledby="wishInboxTitle">
   <header class="cinema-tool-head">
     <h2 id="wishInboxTitle" tabindex="-1" autofocus>Послания</h2>
-    <button class="cinema-tool-close" type="button" data-close-panel aria-label="Закрыть раздел">×</button>
+    <button class="cinema-tool-close rc-modal-close" type="button" data-close-panel aria-label="Закрыть раздел"></button>
   </header>
   <div class="cinema-tool-body">
     <div id="wishLetters" class="feature-list"></div>
@@ -502,7 +502,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   <header class="cinema-tool-head watch-head">
     <span class="watch-head-icon"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>
     <h2 id="watchlistTitle" tabindex="-1" autofocus>Наш список фильмов</h2>
-    <button class="cinema-tool-close watch-control" type="button" data-close-panel aria-label="Закрыть раздел"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <button class="cinema-tool-close watch-control rc-modal-close" type="button" data-close-panel aria-label="Закрыть раздел"></button>
   </header>
   <div class="cinema-tool-body watch-body">
     <label class="watch-search"><svg class="watch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="watchSearch" class="field" placeholder="Найти фильм или сериал…" aria-label="Найти фильм или сериал" autocomplete="off"></label>
@@ -598,7 +598,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <dialog id="movieInvite" class="cinema-tool" aria-labelledby="movieInviteTitle">
   <header class="cinema-tool-head">
     <h2 id="movieInviteTitle" tabindex="-1" autofocus>Пригласить друга на фильм</h2>
-    <button class="cinema-tool-close" type="button" data-close-panel aria-label="Закрыть раздел">×</button>
+    <button class="cinema-tool-close rc-modal-close" type="button" data-close-panel aria-label="Закрыть раздел"></button>
   </header>
   <div class="cinema-tool-body movie-invite-body">
     <p id="movieInviteStatus" class="feature-note" role="status"></p>
@@ -621,10 +621,10 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <script defer src="/cinema-ui.js?v=notifications-1"></script>
 <script defer src="/account.js?v=control-1"></script>
 <script defer src="/assets/profile-themes/stage7-viewport.js?v=chat-anchor-1"></script>
-<script defer src="/assets/profile-themes/return-welcome.js?v=2"></script>
-<script defer src="/assets/profile-themes/achievement-notice.js?v=coraline-2"></script>
-<script defer src="/pwa.js?v=1"></script>
-<script defer src="/notifications.js?v=app-1"></script>
+<script defer src="/assets/profile-themes/return-welcome.js?v=close-14"></script>
+<script defer src="/assets/profile-themes/achievement-notice.js?v=close-14"></script>
+<script defer src="/pwa.js?v=close-14"></script>
+<script defer src="/notifications.js?v=close-14"></script>
 <script defer src="/navigation.js?v=drawer-12"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>

@@ -20,9 +20,6 @@ html:has(#socialDialog[open] .profile-theme-picker){overflow:hidden}
 #socialDialog:has(.profile-theme-picker)::backdrop{
   background:#060408ba;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
 }
-#socialDialog:has(.profile-theme-picker) .dialog-close{
-  float:none;position:absolute;top:clamp(11px,3vw,17px);right:clamp(11px,3vw,17px);min-width:44px;margin:0;
-}
 #socialDialog:has(.profile-theme-picker) #socialDialogTitle{
   display:flex;align-items:center;min-height:41px;margin:0;padding-inline-end:49px;
   font-size:clamp(17px,4.3vw,20px);line-height:1.2;

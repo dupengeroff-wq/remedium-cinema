@@ -18,7 +18,7 @@ html body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle
 html body dialog#watchlist#watchlist.cinema-tool[aria-labelledby="watchlistTitle"]::backdrop{background:#0005!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #watchlist .watch-icon{display:inline-block;width:19px;height:19px;flex:none;vertical-align:middle}
 html body #watchlist#watchlist .watch-head{
- display:grid!important;grid-template-columns:38px minmax(0,1fr) 40px;align-items:center;gap:10px;padding:12px!important;
+ display:grid!important;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px!important;
  flex:none;min-height:0!important;border:0!important;border-bottom:1px solid var(--wl-line)!important;background:transparent!important;
 }
 #watchlist .watch-head-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--wl-control);color:var(--wl-accent)}
@@ -36,7 +36,10 @@ html body #watchlist#watchlist .watch-control{
 html body #watchlist#watchlist .watch-control:is(:hover,:active){border-color:var(--wl-accent)!important;background:var(--wl-control)!important}
 html body #watchlist#watchlist .watch-control:focus-visible,#watchlist .watch-menu-item:focus-visible{outline:2px solid var(--wl-accent);outline-offset:-2px}
 html body #watchlist#watchlist .watch-control:disabled{opacity:.55;cursor:not-allowed}
-html body #watchlist#watchlist .watch-head .watch-control{width:40px!important;padding:0!important}
+html body #watchlist#watchlist .watch-head .watch-control{
+ width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;
+ border-radius:9px!important;margin-block:6px!important;
+}
 html body #watchlist#watchlist .watch-search{display:flex;align-items:center;gap:9px;height:44px;margin:0 0 12px;padding:0 11px;border:1px solid var(--wl-line);border-radius:12px;background:color-mix(in srgb,var(--wl-base) 48%,transparent);color:var(--wl-ink);box-sizing:border-box}
 html body #watchlist#watchlist .watch-search input{flex:1 1 0;min-width:0;width:100%;height:100%;min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;font-size:16px!important;color:var(--wl-ink)!important}
 #watchlist .watch-search input::placeholder{color:var(--wl-muted);opacity:1}
