@@ -17,7 +17,7 @@
   async function check(){
     if(!user||busy||attempted===user.id||document.visibilityState!=='visible'||root.hasAttribute('data-appearance-pending'))return;
     const profile=location.pathname.split('/');if(profile[1]==='profile'&&profile[2]&&profile[2]!==user.id)return;
-    if((root.dataset.siteTheme||CinemaAppearance.defaultTheme)!==CinemaAppearance.normalize(user.theme))return;
+    if(CinemaAppearance.activeTheme()!==CinemaAppearance.normalize(user.theme))return;
     if(document.querySelector('dialog[open]'))return;
     const id=user.id;busy=true;
     try{const data=await RC.api('/api/auth/return-welcome',{method:'POST'});if(user?.id!==id||data.userId!==id)return;attempted=id;if(Number.isInteger(data.days)&&data.days>=10)show(data);}

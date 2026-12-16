@@ -1,0 +1,240 @@
+/* The separately selected Winter theme inherits Default layout.
+   Only paint changes; the native controls and user content stay in the DOM. */
+html[data-winter-theme]{
+  --winter-night:url('./night-photo.webp');
+  --winter-snow:url('./snowcap.webp');
+  --winter-corner:url('./corner.webp');
+  --winter-fill:linear-gradient(147deg,#102033ac,#040b15dc 43%,#071523ba 74%,#0e2033b1);
+  --winter-small:linear-gradient(150deg,#1d3046a3,#07121dde 56%,#152a3a99);
+  --winter-edge:#bad9f0b5;
+  --winter-glass:inset 0 1px 2px #dcefff78,inset 0 -1px 2px #d4eaff63,inset 1px 0 7px #92b8e22b,
+    inset -1px 0 7px #92b8e232,0 0 6px #889ec658,0 5px 16px #0205086b;
+  --rc-ink:#f2f7ff;--rc-muted:#b9c9dc;--rc-surface:#101b2af2;--rc-accent:#a8cdf1;
+  --theme-ink:#f2f7ff;--theme-muted:#b9c9dc;--theme-border:#a4c7e277;--theme-base:#101b2a;
+  background:#030914;
+}
+html[data-winter-theme] body{
+  color:#f2f7ff;
+  background:linear-gradient(170deg,#03081114,#03102039 67%,#050b1618),
+    var(--winter-night) center top / cover no-repeat fixed,#050a12 !important;
+}
+html[data-winter-theme] body.social-page:has(.dialogs-layout){--winter-night:url('./messages-night.webp');}
+html[data-winter-theme] body.profile-page{--winter-night:url('./messages-night.webp');}
+html[data-winter-theme] :is(.stage5-wallpaper,.nebula,.zero-atmosphere,#cosmos,.placeholder .planet,.auth-sky .auth-moon){
+  visibility:hidden!important;
+}
+html[data-winter-theme] body::after{content:none;}
+html[data-winter-theme] body::before{
+  content:"";position:fixed;pointer-events:none;z-index:0;inset:-195px 0 0;opacity:.43;
+  background-image:radial-gradient(circle at 16px 38px,#f2f8ffbd 0 1px,transparent 1.65px),
+    radial-gradient(circle at 81px 133px,#d2e6ffa0 0 .7px,transparent 1.25px),
+    radial-gradient(circle at 141px 61px,#e6efff86 0 .5px,transparent 1.2px);
+  background-size:151px 195px;
+  animation:winter-fall 25s linear infinite;
+}
+@keyframes winter-fall{to{transform:translateY(195px)}}
+@media (prefers-reduced-motion:reduce){html[data-winter-theme] body::before{animation:none;}}
+html[data-winter-theme][data-glass-quality="light"] body::before,
+html[data-winter-theme][data-page-hidden] body::before{animation-play-state:paused;}
+
+/* Low controls get cap and glass only. Large shells have separate corners. */
+html[data-winter-theme] :is(.cinema-menu-toggle,#invite,.friend-actions button,.direct-send,
+  .directory-action,.cinema-tool-close,.rc-notifications-close,.rc-modal-close){
+  --snow-depth:34px;
+  background:var(--winter-snow) center -3px/100% var(--snow-depth) no-repeat,
+    var(--winter-small)!important;
+  border-color:#abc8e19c!important;
+  box-shadow:inset 0 1px 2px #e2effd6b,inset 0 -1px 2px #bed3f760,0 0 5px #a5bedd36!important;
+}
+html[data-winter-theme] :is(.directory-search,.directory-list,.profile-card,.stat,
+  .profile-rating-summary,.shared-profile-card,.friend-code,.direct-bubble,.direct-invite-card,
+  .profile-history-tile .history-poster,.direct-compose .field,#wishText,.rc-notifications-item){
+  --snow-depth:52px;--corner-size:47px;
+  background:var(--winter-snow) center -4px/100% var(--snow-depth) no-repeat,
+    var(--winter-corner) left bottom/var(--corner-size) var(--corner-size) no-repeat,
+    var(--winter-fill)!important;
+  border-color:var(--winter-edge)!important;
+  box-shadow:var(--winter-glass)!important;
+}
+html[data-winter-theme] :is(.directory-search,.stat,.direct-bubble,.direct-compose .field,#wishText){
+  --snow-depth:34px;--corner-size:35px;
+}
+html[data-winter-theme] :is(.profile-card,.directory-list,.direct-invite-card){
+  --snow-depth:60px;--corner-size:56px;
+}
+html[data-winter-theme] .directory-list .friend-row + .friend-row,
+html[data-winter-theme] .directory-list .dialog-row + .dialog-row{
+  border-top-color:#c1def378;
+}
+html[data-winter-theme] :is(.directory-search,.direct-compose .field,#wishText):focus-within{
+  outline:2px solid #d5ecffb5;outline-offset:1px;
+}
+html[data-winter-theme] .friend-tab[aria-selected="true"]::after{
+  box-shadow:0 0 7px #c5e1fc88;
+}
+html[data-winter-theme] body #cinemaContent .profile-card{
+  border-color:var(--winter-edge)!important;box-shadow:var(--winter-glass)!important;
+  background:var(--winter-snow) center -4px/100% 64px no-repeat,
+    var(--winter-corner) left bottom/58px 58px no-repeat,var(--winter-fill)!important;
+}
+html[data-winter-theme] :is(.profile-card,.directory-list,.direct-room) .muted{color:var(--rc-muted);}
+
+/* Match each of the supplied scenes without drawing over live video or chat. */
+html[data-winter-theme] body.cinema-page #playerShell:not(.is-fullscreen),
+html[data-winter-theme] body.cinema-page #cinemaChat:not([hidden]),
+html[data-winter-theme] body.social-page .direct-room{
+  border-color:var(--winter-edge)!important;box-shadow:var(--winter-glass)!important;
+  background:var(--winter-fill)!important;
+}
+html[data-winter-theme] body.cinema-page #playerShell:not(.has-media) .screen{
+  background:radial-gradient(ellipse at 42% 33%,#1021394d,#050b156e),
+    var(--winter-night) center 51%/cover no-repeat,#040b16!important;
+}
+html[data-winter-theme] body.cinema-page #cinemaChat .messages{
+  background:linear-gradient(180deg,#06101f83,transparent 85%),
+    url('./chat-night.webp') center bottom/100% auto no-repeat!important;
+}
+html[data-winter-theme] body.social-page .direct-room .direct-stream{
+  background:linear-gradient(180deg,#06101f3c,#050d1a26),
+    url('./messages-night.webp') center 66%/cover no-repeat!important;
+}
+html[data-winter-theme] :is(#cinemaChat,.direct-room)::before{visibility:hidden!important;}
+html[data-winter-theme] :is(#cinemaChat,#playerShell:not(.has-media):not(.is-fullscreen),.direct-room)::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:var(--winter-snow) center -4px/100% 64px no-repeat,
+    var(--winter-corner) left bottom/59px 59px no-repeat,
+    radial-gradient(ellipse 42px 6px at 57% 100%,#eacfa35e,transparent 95%);
+}
+
+/* Native modal layer. The dimmed page remains visible only as a blur, not as overlapping text. */
+html[data-winter-theme] body :is(.cinema-tool,.social-dialog,.watch-item-dialog,.picker,.modal,.rc-notifications,.ac-detail,.cinema-menu,.friend-menu,.profile-settings){
+  background:var(--winter-snow) center -4px/100% 60px no-repeat,
+    var(--winter-corner) left bottom/57px 57px no-repeat,
+    radial-gradient(ellipse 52px 7px at 52% 100%,#f1cb8264,transparent 95%),
+    linear-gradient(147deg,#0f1c2aef,#050e19f5 45%,#102135ea)!important;
+  border-color:var(--winter-edge)!important;box-shadow:var(--winter-glass)!important;
+}
+html[data-winter-theme] body :is(dialog#wishCompose,dialog#wishInbox,dialog#socialDialog,dialog#rcNotifications,dialog#watchlist,dialog#pollPanel,dialog#roulettePanel)[open]{
+  background:var(--winter-snow) center -4px/100% 64px no-repeat,
+    var(--winter-corner) left bottom/59px 59px no-repeat,
+    radial-gradient(ellipse 43px 7px at 54% 100%,#e5bf8164,transparent 96%),
+    linear-gradient(147deg,#121f30f2,#050d18fc 45%,#071322f2)!important;
+  border-color:var(--winter-edge)!important;box-shadow:var(--winter-glass)!important;
+}
+html[data-winter-theme] body :is(.cinema-tool,.social-dialog,.rc-notifications,.ac-detail)::backdrop{
+  background:#020813aa;backdrop-filter:blur(7px);
+}
+html[data-winter-theme] #wishInbox .wish-visual{
+  background:var(--winter-small)!important;border-color:#aecce480!important;
+  box-shadow:inset 0 1px 2px #d5e6f123,inset 0 -2px 6px #9dbddd16;
+}
+html[data-winter-theme] body #wishCompose :is(#wishCancel,#wishSubmit),
+html[data-winter-theme] body #wishSend .btn{
+  background:var(--winter-small)!important;
+  color:#f3faff!important;border-color:#c7e3f7bd!important;
+  box-shadow:inset 0 1px 2px #dcefff7a,inset 0 -2px 6px #9ac5ee44!important;
+}
+html[data-winter-theme] body #wishCompose #wishSubmit:not(:disabled),
+html[data-winter-theme] body #wishSend .btn.primary:not(:disabled){
+  background:linear-gradient(152deg,#507ba5,#12314c 76%)!important;
+  border-color:#e4f6ff!important;box-shadow:inset 0 0 9px #cce9ffaa,0 0 7px #8acbff7d!important;
+}
+html[data-winter-theme] body #entry.overlay:not(.hidden){
+  background:linear-gradient(#03091309,#03091225),url('./welcome-night.webp') center/cover no-repeat,#050b14!important;
+}
+html[data-winter-theme] body #entry .modal{background-color:#0a1422!important;}
+html[data-winter-theme] .ac-page button.ac-flip::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:var(--winter-snow) center -2px/100% 34px no-repeat,
+    var(--winter-corner) left bottom/29px 29px no-repeat;
+  box-shadow:inset 0 0 0 1px #bdddf1b8,0 0 5px #8bb9e676;
+}
+.profile-theme-card[data-theme="new-year-night"] .profile-theme-sample{
+  background:url('./snowcap.webp') center -3px/100% 30px no-repeat,url('./night-photo.webp') center 65%/cover;
+  border-color:#aacdee9c;
+}
+/* The branch belongs to the page backdrop; keep it out of the conversation. */
+html[data-winter-theme] body.social-page .direct-room .direct-stream{
+  background:linear-gradient(180deg,#06101f25,#050d1a26)!important;
+}
+html[data-winter-theme] body.social-page .direct-room::before{
+  visibility:visible!important;
+  background:
+    linear-gradient(147deg,#35577a15,#030919af 78%),
+    url('/assets/profile-themes/cinema-moon.webp?v=2') center/cover #121b28;
+  box-shadow:inset 1px 1px 7px #cce8ffaa,0 0 23px #9cccfa54;
+  opacity:.73;animation:none;
+}
+/* Reference states: animated page behind the welcome panel, scene embedded only
+   in cinema chat, and stronger treatments for chat controls with older overrides. */
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden)){
+  --winter-night:url('./welcome-night.webp');
+}
+html[data-winter-theme] body.cinema-page #entry.overlay:not(.hidden){
+  background:transparent!important;
+}
+html[data-winter-theme] body.cinema-page #entry.overlay .modal{
+  background:var(--winter-snow) center -3px/100% 83px no-repeat,
+    var(--winter-corner) left bottom/69px 69px no-repeat,
+    radial-gradient(ellipse 52px 7px at 57% 100%,#eacfa35e,transparent 95%),
+    linear-gradient(147deg,#142232e0,#07111cdd 53%,#122335da)!important;
+  border-color:var(--winter-edge)!important;box-shadow:var(--winter-glass)!important;
+}
+html[data-winter-theme] body.cinema-page #cinemaChat .messages{
+  background:transparent!important;
+}
+html[data-winter-theme] body.cinema-page #cinemaChat:not([hidden])::before{
+  content:"";visibility:visible!important;
+  position:absolute;z-index:-1;pointer-events:none;inset:18% 0 0;
+  width:auto;height:auto;aspect-ratio:auto;border-radius:0;transform:none;
+  box-shadow:none;animation:none;opacity:1;
+  background:url('./chat-night.webp') center bottom/100% auto no-repeat;
+  mask-image:linear-gradient(transparent 0%,transparent 23%,#000 62%);
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room{
+  border-color:var(--winter-edge)!important;box-shadow:var(--winter-glass)!important;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room::before{
+  z-index:0;right:-20%;top:19%;opacity:.94;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room .direct-stream{
+  position:relative;
+  background:transparent!important;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room .direct-bubble{
+  background:var(--winter-snow) center -3px/100% 39px no-repeat,
+    var(--winter-corner) right bottom/25px 25px no-repeat,var(--winter-small)!important;
+  border-color:#c3e1f3ab!important;box-shadow:var(--winter-glass)!important;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room .direct-bubble:has(.direct-invite-card){
+  --snow-depth:48px;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room :is(.direct-compose .field,.direct-send),
+html[data-winter-theme] body.cinema-page :is(#invite,#movieSourceToggle){
+  background:var(--winter-snow) center -3px/100% 40px no-repeat,var(--winter-small)!important;
+  border-color:#c3e1f3ab!important;box-shadow:var(--winter-glass)!important;
+}
+html[data-winter-theme] body :is(.cinema-menu-toggle,#invite,.friend-actions button,.direct-send,
+  .directory-action,.cinema-tool-close,.rc-notifications-close){
+  --snow-depth:43px;
+}
+html[data-winter-theme] body :is(dialog#wishCompose,dialog#wishInbox,dialog#socialDialog,dialog#rcNotifications)[open]{
+  background-size:100% 83px,59px 59px,auto,auto!important;
+}
+html[data-winter-theme] :is(#cinemaChat,#playerShell:not(.has-media):not(.is-fullscreen),.direct-room)::after{
+  background-size:100% 78px,59px 59px,auto;
+}
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden)) #cinemaContent > :not(.cinema-header){
+  visibility:hidden;
+}
+html[data-winter-theme] body.cinema-page #cinemaContent :is(.brand,.hero h1) .accent{color:inherit;}
+html[data-winter-theme] body.cinema-page #cinemaChat:not([hidden])::before{
+  mask-image:linear-gradient(transparent 0%,transparent 34%,#000 85%);
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room .direct-invite-card{
+  background:none!important;border-color:transparent!important;box-shadow:none!important;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room .direct-invite{
+  background:var(--winter-snow) center -3px/100% 36px no-repeat,var(--winter-small)!important;
+  border-color:#c3e1f3ab!important;box-shadow:var(--winter-glass)!important;
+}

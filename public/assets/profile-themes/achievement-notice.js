@@ -2,7 +2,7 @@
 (()=>{
   const {el,button,api}=window.RC;
   const ownTheme=s=>window.CinemaAppearance.normalize(s.user.theme);
-  const onOwnAppearance=s=>{const p=location.pathname.split('/');return !(p[1]==='profile'&&p[2]&&p[2]!==s.id)&&(document.documentElement.dataset.siteTheme||'none')===ownTheme(s);};
+  const onOwnAppearance=s=>{const p=location.pathname.split('/');return !(p[1]==='profile'&&p[2]&&p[2]!==s.id)&&CinemaAppearance.activeTheme()===ownTheme(s);};
   let session=null,socket=null,guard=()=>false,hiddenPage=false;
   const events=['connect','achievements-changed','achievements-notified'];
   // Use a conservative monotonic deadline, shorter than the server's 120s lease.

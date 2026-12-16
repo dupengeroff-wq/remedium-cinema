@@ -8,7 +8,8 @@ export const themeChoices = Object.freeze({
   'hello-kitty-pink':'Hello Kitty',
   'sakura-night':'Сакура',
   'zero-two':'Zero Two (002)',
-  coraline:'Коралина в Стране Кошмаров'
+  coraline:'Коралина в Стране Кошмаров',
+  'new-year-night':'Новогодняя ночь'
 });
 export const legacyDisplay = Object.freeze({
   cosmos:DEFAULT_THEME, sakura:'sakura-night', clouds:DEFAULT_THEME,

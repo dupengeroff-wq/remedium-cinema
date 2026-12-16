@@ -20,7 +20,9 @@
   function apply(theme) {
     const selected=normalize(theme);
     const root=document.documentElement;
-    if(selected===defaultTheme)delete root.dataset.siteTheme;
+    if(selected==='new-year-night')root.dataset.winterTheme='';
+    else delete root.dataset.winterTheme;
+    if(selected===defaultTheme || selected==='new-year-night')delete root.dataset.siteTheme;
     else root.dataset.siteTheme=selected;
     return selected;
   }
@@ -85,6 +87,7 @@
     if(img.complete&&img.naturalWidth>0)img.onload();
     return task;
   }
+  function activeTheme() {const root=document.documentElement;return Object.hasOwn(root.dataset,'winterTheme')?'new-year-night':(root.dataset.siteTheme||defaultTheme);}
   function prepare(theme) {
     if(normalize(theme)==='zero-two')return loadZeroArt();
     return Promise.resolve(true);
@@ -94,7 +97,7 @@
     const root=document.documentElement;
     const selected=normalize(theme);
     const wasPending=Object.hasOwn(root.dataset,'appearancePending');
-    const changed=(root.dataset.siteTheme||defaultTheme)!==selected;
+    const changed=activeTheme()!==selected;
     if(!wasPending&&!changed){presentation();return selected;}
     if(changed&&!wasPending)pending();
     apply(selected);
@@ -131,5 +134,5 @@
     };
   }
   apply(defaultTheme);
-  window.CinemaAppearance=Object.freeze({defaultTheme,choices,normalize,keyFor,remember,apply,createPageState,pending,reveal,prepare,quality,setGlassQuality});
+  window.CinemaAppearance=Object.freeze({defaultTheme,choices,activeTheme,normalize,keyFor,remember,apply,createPageState,pending,reveal,prepare,quality,setGlassQuality});
 })();
