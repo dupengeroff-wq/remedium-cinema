@@ -1,0 +1,207 @@
+/* Visual layer for the existing winter theme. */
+html[data-winter-theme]{
+  --ice-line: #b7d7f0bc;
+  --ice-shadow: inset 0 1px 2px #e4f2ff71,inset 0 -1px 4px #b1dbff47,
+      inset 3px 0 8px #86baf622,inset -3px 0 8px #86baf622,0 0 5px #93c9f628;
+  --ice-glass: linear-gradient(155deg,#1123399c,#050f1bd4 48%,#071525bf);
+  --ice-shell: linear-gradient(155deg,#0d2032ef,#040d18f5 54%,#08172af0);
+  --winter-ground: url('./friends-landscape.webp');
+  --winter-sky: url('./sky-field.webp');
+  --winter-fir: url('./fir-highlight.webp');
+  --cap-left: url('./snow-medium-left.webp');
+  --cap-right: url('./snow-medium-right.webp');
+  --cap-fill: url('./snow-mid.webp');
+  --cap-mini: url('./snow-small.webp');
+  --ice-left: url('./frost-left.webp');
+  --ice-right: url('./frost-right.webp');
+  --cap-size: clamp(29px,11%,56px) auto;
+  --cap-drop: 0px;
+  --haze: radial-gradient(ellipse 42px 3px at 57% 100%,#ecc49180,transparent 95%);
+
+}
+/* Resolve layered material on its target so local size tokens apply. */
+html[data-winter-theme] body :is(.directory-search,.directory-list,.profile-card,.stat,
+  .profile-rating-summary,.shared-profile-card,.friend-code,.direct-bubble,.direct-invite-card,
+  .direct-compose .field,.rc-notifications-item,#invite,#movieSourceToggle,.direct-invite,
+  .profile-shared-history,dialog,.cinema-menu,#entry .modal,article,.metric,.sample),
+html[data-winter-theme] body :is(.friend-tab[aria-selected="true"],#cinemaChat,
+  #playerShell,.direct-room,.profile-history-tile .history-poster,.ac-page button.ac-flip)::after{
+  --trim: var(--cap-left) left var(--cap-drop)/var(--cap-size) no-repeat,
+          var(--cap-right) right var(--cap-drop)/var(--cap-size) no-repeat,
+          var(--cap-fill) center top / 62px 4px repeat-x,
+          var(--ice-left) left bottom / var(--frost-size,52px) auto no-repeat,
+          var(--ice-right) right bottom / var(--frost-size,52px) auto no-repeat,
+          var(--haze);
+}
+html[data-winter-theme] body{
+  background:linear-gradient(180deg,#0409110a 50%,#03091300 62%),
+    var(--winter-ground) center bottom / min(100%,850px) auto no-repeat fixed,
+    var(--winter-sky) center top / 620px auto repeat fixed,#050a12!important;
+}
+html[data-winter-theme] body.social-page:has(.dialogs-layout),html[data-winter-theme] body.profile-page{
+  --winter-ground:url('./messages-landscape.webp');
+}
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden)){
+  --winter-ground:url('./welcome-landscape.webp');
+}
+html[data-winter-theme] body.cinema-page #entry.overlay:not(.hidden){
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:url('./welcome-landscape.webp') center bottom / min(100%,850px) auto no-repeat,
+             var(--winter-sky) center top / 620px auto repeat,#050a12!important;
+}
+html[data-winter-theme] body.cinema-page #entry .modal :is(h1,.accent,.brand){color:#f3f8ff!important;}
+html[data-winter-theme] body :is(.cinema-header){
+  background:var(--winter-fir) right center/min(45%,240px) auto no-repeat!important;
+}
+html[data-winter-theme] body :is(.directory-search,.directory-list,.profile-card,.stat,
+  .profile-rating-summary,.shared-profile-card,.friend-code,.direct-bubble,.direct-invite-card,
+  .direct-compose .field,.rc-notifications-item,.friend-tab[aria-selected="true"]::after){
+  border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+  background:var(--trim),var(--ice-glass)!important; background-origin:border-box!important;
+}
+html[data-winter-theme] body :is(.directory-search,.stat,.direct-bubble,.direct-compose .field){
+  --cap-size:clamp(23px,15%,36px) auto;--frost-size:26px;
+}
+html[data-winter-theme] body :is(.cinema-menu-toggle,.rc-notifications-toggle,#invite,#movieSourceToggle,
+  .friend-actions button,.direct-send,.directory-action,.cinema-tool-close,.rc-notifications-close,
+  .rc-modal-close,.dialog-close,.profile-history-heading .btn,.direct-invite,.profile-shared-history)
+{
+  background:var(--cap-mini) center -3px/min(100%,43px) auto no-repeat,var(--haze),var(--ice-glass)!important;
+  background-origin:border-box!important;
+  border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+}
+html[data-winter-theme] body :is(#invite,#movieSourceToggle,.direct-invite,.profile-shared-history){
+  background:var(--trim),var(--ice-glass)!important;--frost-size:23px;
+}
+html[data-winter-theme] body :is(#wishCompose,#wishInbox,#socialDialog,#rcNotifications,#watchlist,
+  #watchEditDialog,#watchLinkDialog,#watchDeleteDialog,#pollPanel,#roulettePanel,#finishMovieDialog,
+  #movieInvite),
+html[data-winter-theme] body :is(dialog[open],.cinema-menu),
+html[data-winter-theme] body.cinema-page #entry.overlay .modal{
+  --cap-left:url('./snow-large-left.webp');
+  --cap-right:url('./snow-large-right.webp');
+  --cap-size:clamp(44px,19%,100px) auto;
+  --frost-size:clamp(34px,13%,75px);
+  background:var(--trim),var(--ice-shell)!important;background-origin:border-box!important;
+  border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+}
+html[data-winter-theme] body :is(#wishCompose,#wishInbox,#socialDialog,#rcNotifications)[open]{
+  background-size:var(--cap-size),var(--cap-size),62px 4px,var(--frost-size) auto,var(--frost-size) auto,auto,auto!important;
+}
+html[data-winter-theme] body dialog[open]::backdrop{
+  background:#020812b5;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+}
+html[data-winter-theme][data-glass-quality="light"] body dialog[open]::backdrop{
+  background:#020812d8;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+html[data-winter-theme] body.profile-page:has(dialog[open]) .own-profile-card .profile-tools{
+  opacity:0!important;visibility:hidden!important;pointer-events:none;
+}
+html[data-winter-theme] body :is(#wishText,.history-filter input,.history-filter select,.watch-item-dialog .field){
+  background:url('./field-frost-left.webp') bottom left/31px auto no-repeat,
+    url('./field-frost-right.webp') bottom right/31px auto no-repeat,var(--ice-glass)!important;
+  border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+}
+html[data-winter-theme] body :is(.history-filter button[type=submit],#wishSubmit:not(:disabled)){
+  color:#f5fbff!important;background:linear-gradient(155deg,#274d6d,#102b45 64%,#174263)!important;
+  border-color:#cbeaff!important;box-shadow:inset 0 0 6px #9dcfff91,0 0 5px #84c4fa68!important;
+}
+html[data-winter-theme] body #socialDialog .profile-theme-card[data-theme="new-year-night"][aria-pressed=true]{
+  outline:0!important;border-color:#b9daf4!important;box-shadow:0 0 0 1px #bdddf39c,0 0 10px #8acafa42!important;
+}
+html[data-winter-theme] .profile-theme-card[data-theme="new-year-night"] .profile-theme-sample{
+  background:var(--cap-mini) center top/100% auto no-repeat,
+    url('./welcome-landscape.webp') center bottom/cover no-repeat,#061121!important;
+}
+html[data-winter-theme] body :is(#cinemaChat,#playerShell:not(.is-fullscreen),.direct-room)::after{
+  background:var(--trim)!important;
+}
+html[data-winter-theme] body #playerShell:is(.has-media,.is-fullscreen)::after{content:none;}
+html[data-winter-theme] body.social-page #socialMain .direct-room{
+  isolation:isolate;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room::before{
+  inset:10% 0 0 0; width:auto;height:auto;aspect-ratio:auto;transform:none;
+  opacity:.86;border-radius:inherit;box-shadow:none;
+  background: url('/assets/profile-themes/cinema-moon.webp?v=2') right top / min(83%,570px) auto no-repeat;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room .direct-bubble{
+  background:var(--trim),var(--ice-glass)!important;background-origin:border-box!important;
+}
+html[data-winter-theme] body.social-page #socialMain .direct-room .direct-bubble:has(.direct-invite-card){
+  --cap-size:clamp(35px,15%,49px) auto;--frost-size:40px;
+}
+html[data-winter-theme] body :is(.profile-history-tile .history-poster,.ac-page button.ac-flip)::after{
+  background:var(--trim)!important;--frost-size:20px;box-shadow:inset 0 0 0 1px #bdddf192;
+}
+html[data-winter-theme] body.cinema-page #entry.overlay .modal{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-winter-theme] body :is(#cinemaChat,#playerShell:not(.is-fullscreen),.direct-room)::after{
+  --cap-left:url('./snow-large-left.webp');
+  --cap-right:url('./snow-large-right.webp');
+  --cap-size:clamp(43px,19%,100px) auto;
+}
+html[data-winter-theme] body :is(.history-filter .field,.watch-item-dialog .field){
+  background:var(--ice-glass)!important;
+}
+html[data-winter-theme] body :is(.profile-rating-summary + .btn,.wish-actions #wishCancel){
+  background:var(--haze),var(--ice-glass)!important;
+  border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+}
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden)) .cinema-header{
+  background:var(--winter-fir) right center/min(45%,240px) auto no-repeat,
+    url('./welcome-garland.webp') 46% bottom/min(70%,490px) auto no-repeat!important;
+}
+html[data-winter-theme] body :is(.cinema-header,.social-top){
+  background:var(--winter-fir) right center/min(45%,240px) auto no-repeat!important;
+}
+html[data-winter-theme] body:has(#view,#refresh) :is(article,.metric,.sample,.visibility-dialog[open]){
+  background:var(--trim),var(--ice-shell)!important;background-origin:border-box!important;
+  border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+}
+html[data-winter-theme] body:has(#view,#refresh) :is(header a,nav button,#refresh){
+  background:var(--ice-glass)!important;border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+}
+html[data-winter-theme] body:has(#view,#refresh) :is(nav button[aria-current],.primary){
+  color:#f5fbff!important;background:linear-gradient(155deg,#274d6d,#102b45 64%,#174263)!important;
+}
+html[data-winter-theme] body :is(.account-settings-tile,.friend-preview-card,#watchEditor){
+  border-color:var(--ice-line)!important;box-shadow:var(--ice-shadow)!important;
+  background:var(--ice-glass)!important;
+}
+html[data-winter-theme] body.social-page:has(.direct-room){--winter-ground:url('./friends-landscape.webp');}
+html[data-winter-theme] body.social-page #socialMain .direct-room::before{
+  visibility:visible!important;
+  inset:13% -30% auto auto;width:min(83%,570px);height:auto;aspect-ratio:1;
+  background:linear-gradient(144deg,#4c9bd62e,#05101d80 42%,#040c18d9 83%),
+    url('/assets/profile-themes/cinema-moon.webp?v=2') center/cover no-repeat;
+  border-radius:50%;box-shadow:inset 4px 3px 8px #c5eaff99,0 0 22px #75baff4a;
+}
+html[data-winter-theme] body dialog[open]::backdrop{
+  background:#020812b5!important;backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important;
+}
+html[data-winter-theme][data-glass-quality="light"] body dialog[open]::backdrop{
+  background:#020812df!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+/* A fixed welcome landscape independent of iOS background attachment. */
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden)){
+  isolation:isolate;background:transparent!important;
+}
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden))::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:url('./welcome-landscape.webp') center bottom / min(100%,850px) auto no-repeat,
+             var(--winter-sky) center top / 620px auto repeat,#050a12;
+}
+html[data-winter-theme] body.cinema-page #entry.overlay:not(.hidden){
+  background:transparent!important;
+}
+html[data-winter-theme] body #socialDialog .profile-theme-card[data-theme="new-year-night"][aria-pressed=true]:focus-visible{
+  outline:2px solid #e4f4ff!important;outline-offset:3px;
+}
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden))
+  :is(#cinemaChat,#playerShell)::before,
+html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden))
+  :is(#cinemaChat,#playerShell)::after{
+  visibility:hidden!important;
+}

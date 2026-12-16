@@ -1,0 +1,32 @@
+/* A border paint only: no padding, positioning, geometry, DOM, or hit-testing changes. */
+html[data-winter-theme] [data-ice-edge]{
+  border-image:var(--ice-edge-paint) 0 fill / 0 / var(--ice-edge-outset) 0 0 0 stretch!important;
+}
+html[data-winter-theme] body :is(#cinemaChat,#playerShell,.direct-room,.profile-history-tile .history-poster,
+  .ac-page button.ac-flip)[data-ice-edge]::after,
+html[data-winter-theme] body #socialMain .dialogs-layout.open[data-ice-edge] .direct-room::after{
+  background-image:var(--ice-left) ,var(--ice-right),var(--haze)!important;
+  background-position:left bottom,right bottom,center!important;
+  background-size:var(--frost-size,52px) auto,var(--frost-size,52px) auto,auto!important;
+  background-repeat:no-repeat!important;
+  box-shadow:none!important;
+}
+html[data-winter-theme] body .friend-tab[aria-selected="true"][data-ice-tab]::after{
+  background-image:var(--ice-tab-paint)!important;
+  background-position:center bottom!important;background-size:100% auto!important;background-repeat:no-repeat!important;
+  box-shadow:none!important;
+}
+html[data-winter-theme] .profile-theme-card[data-theme="new-year-night"] .profile-theme-sample[data-ice-edge]{
+  box-shadow:none!important;
+}
+
+/* Selected marker stays; a keyboard focus cue uses the same visual edge. */
+html[data-winter-theme] body #socialDialog .profile-theme-card[data-theme="new-year-night"][aria-pressed=true]:focus-visible{
+  outline:none!important;
+  box-shadow:inset 0 0 0 2px #e4f4ff!important;
+}
+
+/* Draw the identical pixels directly in the protected control panel. */
+html[data-winter-theme] canvas[data-ice-overlay]{
+  position:fixed;display:block;max-width:none;max-height:none;z-index:3;pointer-events:none;
+}
