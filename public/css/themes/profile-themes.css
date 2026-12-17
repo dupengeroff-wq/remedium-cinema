@@ -272,7 +272,7 @@ body.profile-page:is([data-profile-theme="nefertiti"],[data-profile-theme="sakur
 html body.social-page.profile-page {
   --profile-layout-gutter: var(--rc-gutter-phone,14px);
   --profile-layout-width: var(--rc-profile-max,580px);
-  --profile-layout-top: 34px;
+  --profile-layout-top: 98px;
 }
 @media(min-width:700px){html body.social-page.profile-page{--profile-layout-gutter:var(--rc-gutter-tablet,24px)}}
 @media(min-width:1200px){html body.social-page.profile-page{--profile-layout-gutter:var(--rc-gutter-desktop,32px);--profile-layout-width:720px;--profile-layout-top:20px}}
