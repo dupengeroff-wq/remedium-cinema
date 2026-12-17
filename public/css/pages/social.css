@@ -594,6 +594,31 @@ button.profile-history-tile:focus-visible{outline:2px solid #fff;outline-offset:
   .profile-settings .privacy-row input,.profile-settings .privacy-row input::before{transition:none}
 }
 
+/* Movie invitation: theme-independent alignment and shared close control. */
+#movieInvite .cinema-tool-head {
+  display:grid;grid-template-columns:32px minmax(0,1fr) 32px;column-gap:8px;
+  align-items:center;
+}
+#movieInviteTitle {
+  grid-column:2;grid-row:1;text-align:center;min-width:0;overflow-wrap:anywhere;
+}
+#movieInvite .cinema-tool-close.rc-modal-close {
+  grid-column:3;grid-row:1;justify-self:end;
+  width:32px;height:32px;min-width:32px;min-height:32px;
+  border-radius:9px;
+}
+#movieInviteStatus:empty {display:none}
+#movieInviteStatus:has(> .message-dialog-link) {
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  text-align:center;margin:0;
+}
+#movieInviteStatus > .message-dialog-link {
+  justify-content:center;min-height:44px;max-width:100%;
+  box-sizing:border-box;text-decoration:none;text-align:center;
+}
+#movieInviteStatus > .message-dialog-link:focus-visible {
+  outline:2px solid currentColor;outline-offset:2px;
+}
 .movie-invite-body{overflow-wrap:anywhere}
 #movieInviteFriends{display:grid;gap:8px}
 .movie-invite-friend{
