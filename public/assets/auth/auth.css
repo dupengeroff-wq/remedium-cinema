@@ -55,7 +55,6 @@ html:has(.auth-universe[open]){overflow:hidden}
 .auth-menu,.auth-about{color:#fafafa;background:#0b0b0be8;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #888;border-radius:17px;box-shadow:0 8px 36px #0009}
 .auth-menu{position:absolute;right:max(16px,3.5vw);top:100%;padding:7px;width:min(248px,90vw);animation:auth-enter .2s ease-out}
 .auth-universe .auth-menu .btn{display:grid;grid-template-columns:1.4em minmax(0,1fr);justify-items:start;justify-content:start;align-items:center;gap:12px;width:100%;border:0;background:transparent;text-align:left}
-.auth-menu .btn:last-child{border-radius:0;border-top:1px solid #fff3}
 .auth-about{
   box-sizing:border-box;margin:auto;width:min(32rem,calc(100% - 2 * max(16px,env(safe-area-inset-left),env(safe-area-inset-right))));
   max-height:calc(var(--cinema-visible-height,100dvh) - 2 * max(16px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
