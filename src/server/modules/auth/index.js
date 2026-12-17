@@ -74,6 +74,11 @@ export function requireUser(handler) {
   });
 }
 
+export function hashRecoveryPassword(password){
+  ensure(validPassword(password),400,'Пароль должен содержать 12–128 символов.');
+  return limited(()=>argon2.hash(password,params));
+}
+
 export function verifyCurrentPassword(userId,password){
   return limited(()=>passwordRow(userId,password));
 }

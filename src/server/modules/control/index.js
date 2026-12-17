@@ -5,6 +5,7 @@ import {publish,preview,save,targeted} from './announcements.js';
 import {section} from './metrics.js';
 import {visibility,setVisibility} from './visibility.js';
 import {observe,event} from './diagnostics.js';
+import {mountRecoveryControl} from '../recovery/routes.js';
 
 export function mountControl(app,io,express){
   app.use(observe);
@@ -24,6 +25,7 @@ export function mountControl(app,io,express){
   app.get('/api/section-visibility',wrap(async(req,res)=>res.set('Cache-Control','no-store').json(await visibility())));
   app.get('/api/admin/section-visibility',wrap(async(req,res)=>res.json(await visibility())));
   app.post('/api/admin/section-visibility',wrap(async(req,res)=>res.json(await setVisibility(req,io))));
+  mountRecoveryControl(app);
   app.get('/api/admin/:section',wrap(async(req,res)=>res.json(await section(req.params.section,req.query,io))));
   for(const [path,action] of [['/api/admin/drafts',save],['/api/admin/preview',preview],
     ['/api/admin/publish',publish],['/api/notifications/system',targeted]]){

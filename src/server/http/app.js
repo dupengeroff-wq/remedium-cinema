@@ -3,6 +3,7 @@ import {mountAchievements} from '../modules/achievements/index.js';
 import {query} from '../db/pool.js';
 import {sameOrigin,apiErrors} from './helpers.js';
 import {mountAuth} from '../modules/auth/index.js';
+import {mountRecoveryRequest} from '../modules/recovery/routes.js';
 import {mountPush} from '../modules/push/index.js';
 import {mountProfiles} from '../modules/profiles/index.js';
 import {mountNotifications} from '../modules/notifications/index.js';
@@ -32,6 +33,7 @@ app.use('/api',(req,res,next)=>{
 });
 app.use('/api',express.json({limit:'24kb'}));
 mountAuth(app,session=>io.in('session:'+session).disconnectSockets(true));
+mountRecoveryRequest(app,session=>io.in('session:'+session).disconnectSockets(true));
 mountProfiles(app,io);
 mountAchievements(app,io);
 mountMessages(app,io);

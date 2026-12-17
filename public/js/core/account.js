@@ -71,7 +71,7 @@
     const timer=controller?setTimeout(()=>controller.abort(),16000):null;
     try {
       const response=await fetch(url,{...options,body,headers,credentials:'same-origin',cache:'no-store',signal:options.signal||controller?.signal});
-      if(response.ok&&/^\/api\/auth\/(login|logout|register|password|recover|sessions\/)/.test(url)&&'BroadcastChannel' in window){
+      if(response.ok&&!['/api/auth/recovery-request','/api/auth/recovery-status'].includes(url)&&/^\/api\/auth\/(login|logout|register|password|recover|sessions\/)/.test(url)&&'BroadcastChannel' in window){
         const channel=new BroadcastChannel('rc-session-change');
         channel.postMessage('changed');
         channel.close();
@@ -308,6 +308,50 @@
       submit.type='submit';
       const status=el('p',null,'form-status');status.setAttribute('role','status');
       form.append(submit,status);card.append(tabs,form);
+      if(mode==='recover'){
+        const alternate=button('Нет резервного кода?',()=>{
+          if(busy)return;
+          const requestForm=el('form',null,'auth-form');requestForm.method='post';
+          const account=authInput(requestForm,'Введите логин','login','at',{autocomplete:'username',maxLength:80,value:login.value});
+          const send=el('button','Отправить запрос →','btn auth-submit');send.type='submit';
+          const result=el('p',null,'form-status');result.setAttribute('role','status');
+          const showReset=(requestedLogin,expiresAt,requiresCode)=>{
+            const resetForm=el('form',null,'auth-form');resetForm.method='post';
+            authInput(resetForm,'Логин','login','at',{autocomplete:'username',value:requestedLogin,readOnly:true});
+            if(requiresCode)authInput(resetForm,'Код от владельца','code','key',{autocomplete:'off',maxLength:16,minLength:16});
+            authInput(resetForm,'Новый пароль','password','lock',{type:'password',autocomplete:'new-password',minLength:12,maxLength:128});
+            authInput(resetForm,'Повторите пароль','confirmation','lock',{type:'password',autocomplete:'new-password',minLength:12,maxLength:128});
+            const save=el('button','Установить пароль →','btn auth-submit');save.type='submit';
+            const msg=el('p',null,'form-status');msg.setAttribute('role','status');
+            resetForm.append(el('p','Разрешение доступно только в этом браузере до '+date(expiresAt)+'.'),save,msg,button('Назад',()=>{if(!busy){loginValue=requestedLogin;draw();}}));
+            requestForm.replaceWith(resetForm);
+            resetForm.onsubmit=async e=>{
+              e.preventDefault();if(busy)return;busy=true;save.disabled=true;
+              try{await api('/api/auth/recovery-complete',{method:'POST',body:Object.fromEntries(new FormData(resetForm))});loginValue=requestedLogin;resetForm.reset();mode='login';draw();card.querySelector('.form-status').textContent='Пароль изменён. Войди с новым паролем.';}
+              catch(error){msg.textContent=error.message;}
+              finally{busy=false;save.disabled=false;}
+            };
+          };
+          const check=button('Проверить запрос',async()=>{
+            if(busy||!account.reportValidity())return;
+            const requestedLogin=account.value;busy=true;send.disabled=true;check.disabled=true;
+            try{const response=await api('/api/auth/recovery-status',{method:'POST',body:{login:requestedLogin}});
+              if(response.ready===true)showReset(requestedLogin,response.expiresAt,response.requiresCode===true);
+              else result.textContent='Разрешение пока недоступно. После подтверждения личности и одобрения проверь запрос в этом же браузере.';
+            }catch(error){result.textContent=error.message;}
+            finally{busy=false;send.disabled=false;check.disabled=false;}
+          });
+          requestForm.append(el('p','Запрос привязан к этому браузеру. Потребуется подтверждение личности. Не очищай cookies.'),send,check,result,button('Назад к резервному коду',()=>{if(!busy){loginValue=account.value;draw();}}));
+          form.replaceWith(requestForm);alternate.remove();
+          requestForm.onsubmit=async e=>{
+            e.preventDefault();if(busy)return;busy=true;send.disabled=true;check.disabled=true;
+            try{const response=await api('/api/auth/recovery-request',{method:'POST',body:{login:account.value}});result.textContent=response.message;}
+            catch(error){result.textContent=error.message;}
+            finally{busy=false;send.disabled=false;check.disabled=false;}
+          };
+        });
+        card.append(alternate);
+      }
       form.onsubmit=async event=>{
         event.preventDefault();
         if(busy)return;

@@ -1,6 +1,7 @@
 'use strict';
-const sections={overview:'Обзор',users:'Пользователи',rooms:'Кинозалы',announcements:'Уведомления',database:'База данных',backups:'Резервные копии',security:'Безопасность',updates:'Обновления',errors:'Ошибки',audit:'Журнал действий'};
+const sections={overview:'Обзор',users:'Пользователи',rooms:'Кинозалы',announcements:'Уведомления',database:'База данных',backups:'Резервные копии',security:'Безопасность',updates:'Обновления',errors:'Ошибки',audit:'Журнал действий','recovery-requests':'Запросы на восстановление'};
 const icons={
+  'recovery-requests':'M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6',
   eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z',
   vote:'M20.8 8.7a4.5 4.5 0 0 0-7.7-3.2L12 6.6l-1.1-1.1a4.5 4.5 0 0 0-6.4 6.4l7.5 7.5 7.5-7.5a4.5 4.5 0 0 0 1.3-3.2Z',
   roulette:'M3 6h2c5 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c1.4 0 2.5-.8 3.5-2.2m7-7.7C16.3 6.7 17.5 6 19 6h2m-3-3 3 3-3 3',
@@ -21,6 +22,7 @@ const links={'':'Без ссылки','/':'Главная','/profile':'Проф�
 const audiences={self:'Только мне',all:'Все аккаунты'};
 const levels={info:'Информация',warning:'Предупреждение',error:'Ошибка',critical:'Критическая ошибка'};
 const actions={visibility:'Видимость разделов',open:'Вход в панель',verify:'Проверка пароля',draft:'Создание черновика',publish:'Публикация',targeted:'Адресная отправка',access:'Доступ'};
+Object.assign(actions,{recovery_decision:'Решение по восстановлению',recovery_deny:'Отклонение восстановления',recovery_challenge:'Проверка личности',recovery_approve:'Одобрение восстановления',recovery_completed:'Восстановление завершено',recovery_toggle:'Настройка восстановления',recovery_enable:'Включение запросов',recovery_disable:'Отключение запросов'});
 const results={ok:'Успешно',denied:'Отказ',failed:'Ошибка',duplicate:'Повтор без отправки'};
 const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),view=$('#view'),message=$('#message');
 let section='overview',params={},version=0,expiry,lastCheck,locked=false,editing=false;
@@ -298,11 +300,56 @@ async function review(id){
   controls(c,send,button('Вернуться без отправки',()=>go('announcements')));
   window.scrollTo(0,0);
 }
+function recoveryRequests(d){
+  const state=card('Приём запросов');
+  const contactMode=d.identityMode==='trusted-contact';
+  rows(state,{'Статус':d.enabled?'Включён':'Отключён','Подтверждение личности':contactMode?'Личный контакт и одноразовый код':d.verificationAvailable?'Независимый сервис настроен':'Проверка не подключена'});
+  note(state,contactMode?'Свяжись с пользователем через ранее известный контакт и убедись, что он сам запросил восстановление. Передавай код только ему.':'Принятие возможно только после независимого подтверждения личности и исходного браузера. Пароль владельца сам по себе не разрешает восстановление.');
+  const password=field(state,'Текущий пароль владельца','password');password.autocomplete='current-password';
+  const toggle=button(d.enabled?'Отключить приём':'Включить приём',async()=>{
+    if(!password.value||!confirm('Подтвердить изменение приёма запросов?'))return;
+    const data={enabled:!d.enabled,confirm:true,password:password.value};password.value='';
+    await request('recovery-requests/settings',data);go('recovery-requests');
+  });
+  toggle.disabled=!d.enabled&&!d.canEnable;controls(state,toggle);
+  const statuses={pending_identity:'Ожидает подтверждения личности',challenge_sent:'Ожидает подтверждения через канал',approved:'Принят · разрешение в исходном браузере до 30 минут',completed:'Восстановлен',denied:'Отклонён',cancelled:'Отменён',expired:'Истёк'};
+  for(const item of d.items){
+    const c=card(item.nickname+' · '+String(item.public_id??'').padStart(3,'0'));
+    rows(c,{'Логин':item.login,'Дата запроса':date(item.created_at),'Статус':statuses[item.status]||'Неизвестен'});
+    if(!['pending_identity','challenge_sent','approved'].includes(item.status))continue;
+    const pass=field(c,'Текущий пароль владельца','password');pass.autocomplete='current-password';
+    const deny=button('Отклонить',async()=>{
+      if(!pass.value||!confirm('Отклонить запрос?'))return;
+      const data={id:item.id,decision:'deny',confirm:true,password:pass.value};pass.value='';
+      await request('recovery-requests/decision',data);go('recovery-requests',params);
+    });
+    deny.disabled=!d.enabled;
+    const decide=(label,decision)=>button(label,async()=>{
+      const handoff=contactMode&&decision==='approve';
+      if(!pass.value||!confirm(handoff?'Ты лично подтвердил через ранее известный контакт, что пользователь сам запросил восстановление? Код передай только этому пользователю.':'Подтвердить действие?'))return;
+      const data={id:item.id,decision,confirm:true,password:pass.value,...(handoff?{identityConfirmed:true}:{})};pass.value='';
+      const result=await request('recovery-requests/decision',data);
+      if(handoff&&typeof result.handoffCode==='string'){
+        c.replaceChildren(el('h2','Запрос принят'));
+        note(c,'Код показывается один раз. Передай его пользователю через ранее известный контакт. Действует 30 минут.');
+        const code=field(c,'Одноразовый код','text',result.handoffCode);code.readOnly=true;code.autocomplete='off';code.spellcheck=false;
+        controls(c,button('Закрыть код',()=>go('recovery-requests',params)));
+      }else go('recovery-requests',params);
+    });
+    if(item.status==='pending_identity'){
+      const challenge=contactMode?decide('Принять','approve'):decide('Начать независимую проверку','challenge');challenge.disabled=!d.enabled;controls(c,challenge,deny);
+    }else if(item.status==='challenge_sent'){
+      const approve=decide('Принять','approve');approve.disabled=!d.enabled;controls(c,approve,deny);
+    }else controls(c,deny);
+  }
+  paginate(d);
+}
 function render(s,d){
   if(section!=='overview')view.append(el('h1',sections[section]));
   switch(section){
     case 'overview':return home(s);
     case 'users':return users(s,d);
+    case 'recovery-requests':return recoveryRequests(d);
     case 'announcements':return announcements(s,d);
     case 'rooms':
       rows(card('Сейчас на этом сервере'),{'Активные залы':s.rooms,'Уникальные участники':s.participants,'Подключения к залам':s.connections,
