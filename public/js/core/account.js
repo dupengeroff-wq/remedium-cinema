@@ -260,7 +260,7 @@
     window.addEventListener('cinema-presentation',schedule,{signal:life.signal});
     function setMenu(open){menu.hidden=!open;dots.setAttribute('aria-expanded',String(open))}
     setMenu(false);
-    for(const [id,label] of [...Object.entries(screens),['about','О проекте']]){
+    for(const [id,label] of [['about','О проекте']]){
       const item=button(label,()=>{
         setMenu(false);dots.focus();
         if(id==='about') about.showModal();else select(id);
