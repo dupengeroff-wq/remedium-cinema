@@ -134,3 +134,9 @@ html:has(.auth-universe[open]){overflow:hidden}
    content:"✦";position:absolute;right:0;top:9%;font:400 19px/1 system-ui;color:#e4e4e4
  }
 }
+
+/* Center only the alternative recovery action below the password form. */
+.auth-universe[data-mode="recover"] .auth-panel > button.btn{
+  display:block;width:fit-content;max-width:100%;margin:12px auto 0;
+  padding:8px 14px;min-height:44px;font-size:.875rem;
+}
