@@ -367,10 +367,12 @@
   }
 
   function fillProfileAvatar(frame,person,theme) {
-    // Coraline uses the theme's own character portrait; other themes keep the owner's avatar.
+    // Theme portraits are presentation-only; never overwrite a stored personal avatar.
     const source=theme==='coraline'
       ? {...person,avatar:'/assets/profile-themes/coraline-avatar.webp'}
-      : person;
+      : theme==='zero-two' && !person.avatar && person.zeroTwoThemeAvatar
+        ? {...person,avatar:person.zeroTwoThemeAvatar}
+        : person;
     frame.replaceChildren(avatar(source,true));
   }
 
