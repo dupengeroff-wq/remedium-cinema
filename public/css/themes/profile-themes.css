@@ -319,10 +319,25 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
     padding:0 15px calc(24px + max(24px,env(safe-area-inset-bottom,0px)))!important;
     flex:1 0 auto;align-content:start;
     border:1px solid var(--profile-shell-edge)!important;
-    border-radius:38px 38px 16px 16px!important;
+    --profile-shell-bottom-radius:16px;
+    --profile-shell-outside:var(--theme-base,var(--rc-bg,#020203));
+    position:relative;
+    border-radius:38px 38px var(--profile-shell-bottom-radius) var(--profile-shell-bottom-radius)!important;
     background:var(--profile-shell-material)!important;
     box-shadow:var(--profile-shell-glow)!important;
     overflow:visible!important;
+  }
+  /* The page wallpaper is behind the translucent shell. Mask only its two
+     outside bottom corners, without clipping the protruding portrait or cards. */
+  html body.social-page.profile-page #socialMain > .profile-view::after{
+    content:"";position:absolute;inset:auto -1px -1px;
+    height:var(--profile-shell-bottom-radius);z-index:1;pointer-events:none;
+    background:
+      radial-gradient(circle at 100% 0,transparent calc(var(--profile-shell-bottom-radius) - .25px),var(--profile-shell-outside) var(--profile-shell-bottom-radius)) left bottom / var(--profile-shell-bottom-radius) 100% no-repeat,
+      radial-gradient(circle at 0 0,transparent calc(var(--profile-shell-bottom-radius) - .25px),var(--profile-shell-outside) var(--profile-shell-bottom-radius)) right bottom / var(--profile-shell-bottom-radius) 100% no-repeat;
+  }
+  html[data-winter-theme] body.social-page.profile-page #socialMain > .profile-view{
+    --profile-shell-outside:#050a12;
   }
   html body.social-page.profile-page #socialMain > .profile-view > .profile-card:first-child{
     position:relative;min-width:0;width:100%;max-width:none;
@@ -364,5 +379,13 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
 @media (max-width:699px){
   html body.social-page.profile-page #socialMain{
     padding-inline:max(1px,var(--rc-safe-left,0px)) max(1px,var(--rc-safe-right,0px))!important;
+  }
+}
+
+/* On full-width phone profiles, round the independent Zero Two wallpaper itself.
+   Modal wallpaper stays unchanged. */
+@media(max-width:580px){
+  html[data-site-theme="zero-two"]:not(:has(dialog[open])) body.social-page.profile-page > .stage5-wallpaper{
+    clip-path:inset(0 0 0 0 round 0 0 16px 16px);
   }
 }
