@@ -452,6 +452,23 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   assert.equal((await collection(a)).items.find(item=>item.metric==='rouletteFilms').current,0);
   await delay(Math.max(0,draw.startedAt+draw.duration-Date.now()+100));
 
+  // Verify the existing room protocol transports HLS media and keeps
+  // play/pause/seek synchronization intact. This is not browser decode proof.
+  const hlsRoomState=once(bs,'room-state');
+  await send(as,'media',{url:'https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8',title:'Bunny HLS QA'});
+  const [hlsLoaded]=await hlsRoomState;
+  const hlsMediaId=hlsLoaded.mediaId;
+  assert.equal(hlsLoaded.media.url,'https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8');
+  const hlsStarted=once(bs,'sync');
+  as.emit('sync',{mediaId:hlsMediaId,time:0,duration:120,playing:true});
+  assert.equal((await hlsStarted)[0].playing,true);
+  const hlsSeeked=once(bs,'sync');
+  as.emit('sync',{mediaId:hlsMediaId,time:37,duration:120,playing:true,seek:true});
+  assert.equal((await hlsSeeked)[0].time,37);
+  const hlsPaused=once(bs,'sync');
+  as.emit('sync',{mediaId:hlsMediaId,time:37,duration:120,playing:false});
+  assert.equal((await hlsPaused)[0].playing,false);
+
   const mediaState=once(bs,'room-state');
   await send(as,'media',{url:'https://media.example/movie.mp4',title:'Космический фильм',poster:'posters/demo.webp'});
   const [loaded]=await mediaState;
