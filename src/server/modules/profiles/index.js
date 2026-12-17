@@ -125,7 +125,11 @@ async function sharedHistoryRows(a,b,limit=50) {
 
 async function profileInfo(id) {
   const {rows:[row]}=await query(`SELECT u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.bio,u.created_at,
-    u.friend_code,u.profile_theme,u.profile_badge,u.profile_badges_enabled,p.settings FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1`,[id]);
+    u.friend_code,u.profile_theme,u.profile_badge,u.profile_badges_enabled,p.settings,
+    CASE WHEN u.public_id=2 AND u.role='member' AND u.avatar_key IS NULL THEN
+      (SELECT o.id FROM users o WHERE o.role='creator' AND o.profile_theme='zero-two' AND o.avatar_key IS NOT NULL LIMIT 1)
+    END AS zero_two_avatar_owner
+    FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1`,[id]);
   ensure(row,404,'Профиль не найден.');
   return {row,privacy:{...defaultPrivacy,...row.settings}};
 }
@@ -163,6 +167,7 @@ export function mountProfiles(app,io) {
       ensure(uuid(friend) && (await relationship(id,friend))?.status==='accepted',404,'Друг не найден.');
     }
     const identity=person(row);
+    if(row.zero_two_avatar_owner)identity.zeroTwoThemeAvatar='/api/avatars/'+row.zero_two_avatar_owner;
     identity.badge=visibleBadge(row);
     const crown=profileCrown(row);
     if(crown) identity.crown=crown;
