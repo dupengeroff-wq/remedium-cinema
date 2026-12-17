@@ -298,6 +298,17 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
 /* Shared mobile profile shell: approved centered portrait and full-height frame.
    Keep the desktop layout and each theme's own material tokens. */
 @media (max-width:1199px){
+  /* Keep the safe-area spacing inside the frame, including on short profiles. */
+  html body.social-page.profile-page #cinemaContent{
+    display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
+  }
+  html body.social-page.profile-page #cinemaContent > .social-top{
+    width:100%;flex:0 0 auto;
+  }
+  html body.social-page.profile-page #socialMain{
+    display:flex;flex-direction:column;flex:1 0 auto;width:100%;
+    padding-bottom:0!important;
+  }
   html body.social-page.profile-page #socialMain > .profile-view{
     --profile-portrait-size:100px;
     --profile-shell-edge:var(--zt-edge,var(--coraline-edge,var(--kitty-line,var(--profile-line,var(--glass-line,#ffffff40)))));
@@ -305,9 +316,10 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
     --profile-shell-glow:0 0 9px var(--profile-shell-edge),inset 0 1px 2px var(--profile-shell-edge);
     display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px;
     margin-block-start:var(--profile-layout-top)!important;
-    padding:0 15px 24px!important;
+    padding:0 15px calc(24px + max(24px,env(safe-area-inset-bottom,0px)))!important;
+    flex:1 0 auto;align-content:start;
     border:1px solid var(--profile-shell-edge)!important;
-    border-radius:38px 38px 0 0!important;
+    border-radius:38px 38px 16px 16px!important;
     background:var(--profile-shell-material)!important;
     box-shadow:var(--profile-shell-glow)!important;
     overflow:visible!important;
