@@ -94,9 +94,9 @@ export function mountNotifications(app,io) {
     const {view='all',limit='20',before:cursor}=req.query;
     ensure((view==='all'||view==='unread') && typeof limit==='string' && /^(?:[1-9]|[1-3]\d|40)$/.test(limit),
       400,'Неверная страница уведомлений.');
-    const size=Number(limit);
+    const size=Number(limit),before=readCursor(cursor);
     await syncReleaseNotifications(req.user.id);
-    const {rows,...summary}=await notificationPage(req.user.id,{unread:view==='unread',limit:size,before:readCursor(cursor)});
+    const {rows,...summary}=await notificationPage(req.user.id,{unread:view==='unread',limit:size,before});
     const items=rows.slice(0,size);
     res.json({...summary,accountId:req.user.id,items:items.map(row=>present(row,req.user.id)),
       next:rows.length>size?cursorFor(items.at(-1)):null});
