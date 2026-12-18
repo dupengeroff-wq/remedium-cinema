@@ -124,6 +124,12 @@ html .cinema-page #cinemaChat .chat-status{flex-wrap:nowrap;gap:4px}
 /* Pause request uses the existing close-button frame and theme materials. */
 #cinemaChat #askPause[hidden]{display:none!important}
 html #cinemaChat .chat-status #askPause{box-shadow:none!important;text-shadow:none!important;border-width:1px!important;margin-inline-start:4px}
+/* Match the modal close target without enlarging the approved palm or frame. */
+#cinemaChat #askPause{position:relative;overflow:visible}
+#cinemaChat #askPause::after{
+ content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:44px;height:44px;
+}
 #cinemaChat #askPause svg{display:block;flex:none;pointer-events:none}
 #cinemaChat #askPause:disabled{opacity:.35;cursor:not-allowed}
 
