@@ -8,6 +8,7 @@ const source=await readFile(new URL('../public/remedium-sw.js',import.meta.url),
 
 function harness(){
   const handlers=new Map(),storage=new Map(),requests=[],opened=[],shown=[],badges=[];
+  let skipped=0;
   const caches={
     async open(key){
       if(!storage.has(key))storage.set(key,new Map());
@@ -19,7 +20,7 @@ function harness(){
   };
   const origin='https://cinema.fixture.invalid';
   let responseFor=(url)=>new Response(url,{headers:{'Content-Type':url.endsWith('.png')?'image/png':'text/html'}});
-  const self={location:{origin},addEventListener:(event,fn)=>handlers.set(event,fn),
+  const self={location:{origin},skipWaiting:async()=>{skipped++;},addEventListener:(event,fn)=>handlers.set(event,fn),
     clients:{claim:async()=>{},matchAll:async()=>[],openWindow:async url=>opened.push(url)},
     registration:{showNotification:async(...value)=>shown.push(value)},
     navigator:{setAppBadge:async n=>badges.push(n),clearAppBadge:async()=>badges.push(0)}};
@@ -31,12 +32,13 @@ function harness(){
     handlers.get(type)({...fields,respondWith:p=>{result=p;},waitUntil:p=>{result=p;}});
     return result;
   }
-  return {dispatch,storage,requests,opened,shown,badges,origin,respond(fn){responseFor=fn;}};
+  return {dispatch,storage,requests,opened,shown,badges,origin,get skipped(){return skipped;},respond(fn){responseFor=fn;}};
 }
 
 test('worker scope only caches public app assets and leaves API, private media and Socket.IO untouched',async()=>{
   const h=harness();
   await h.dispatch('install');
+  assert.equal(h.skipped,1);
   const cache=h.storage.get('remedium-app-public-v1');
   assert.equal(cache.size,5);
   assert(h.requests.every(r=>r.options.credentials==='omit'&&r.options.redirect==='error'));

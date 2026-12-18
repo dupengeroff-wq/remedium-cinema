@@ -11,7 +11,7 @@ const deliveryId=new RegExp('^'+uuid+'$','i');
 const appPath=new RegExp('^/(?:index\\.html|friends|achievements|profile(?:/'+uuid+')?|messages(?:/'+uuid+')?)?$','i');
 
 self.addEventListener('install',event=>{
-  // Leave the new worker waiting until existing pages release the old worker.
+  // This worker only caches public static assets; activate after those are ready.
   event.waitUntil((async()=>{
     const entries=await Promise.all([...publicAssets].map(async path=>{
       const response=await fetch(path,{credentials:'omit',cache:'reload',redirect:'error'});
@@ -21,6 +21,7 @@ self.addEventListener('install',event=>{
     }));
     const cache=await caches.open(cacheName);
     await Promise.all(entries.map(([path,response])=>cache.put(path,response)));
+    await self.skipWaiting();
   })());
 });
 
