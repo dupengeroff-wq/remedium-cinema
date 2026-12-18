@@ -11,6 +11,10 @@
     message:'M4 5h16v12h-9l-5 4v-4H4zM8 9h8m-8 4h6',
     invite:'M4 7h16v13H4zM4 11h16M8 7l2 4m4-4 2 4M10 14l4 2-4 2z',
     achievement:'M7 3h10v6a5 5 0 1 1-10 0V3ZM7 5H3v2a5 5 0 0 0 4 5m10-7h4v2a5 5 0 0 1-4 5m-5 2v6m-4 0h8',
+    release:'M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',
+    pause:'M9 5v14M15 5v14',
+    hand:'M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-13 4l-3-4a1.5 1.5 0 0 1 2-2l2 2',
+    lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2',
     system:'M12 3 2 20h20L12 3zm0 6v5m0 3h.01'
   };
   function icon(name) {
@@ -64,6 +68,9 @@
   filters.append(all,onlyUnread);
   const readAll=button('Прочитать все','rc-notifications-action',()=>mutate('/read-all',{through},true));
   controls.append(filters,readAll);
+  const releasePanel=el('div',null,'rc-notifications-scroll rc-release-panel');
+  releasePanel.hidden=true;
+  let releaseTicket=0;
 
   const scroll=el('div',null,'rc-notifications-scroll');
   const list=el('ul',null,'rc-notifications-list');
@@ -72,7 +79,7 @@
   status.setAttribute('role','status');
   const more=button('Показать ещё','rc-notifications-action rc-notifications-more',()=>loadMore());
   scroll.append(list,state,status,more);
-  dialog.append(head,controls,scroll);
+  dialog.append(head,controls,scroll,releasePanel);
   const safeArea=el('span',null,'rc-notifications-insets');
   safeArea.setAttribute('aria-hidden','true');
   document.body.append(dialog,safeArea);
@@ -122,10 +129,13 @@
     const row=el('li',null,'rc-notifications-row');
     row.dataset.id=item.id;
     row.classList.toggle('is-unread',item.unread);
-    const main=item.href?el('a',null,'rc-notifications-item'):el('div',null,'rc-notifications-item');
+    const main=item.releaseVersion?button(null,'rc-notifications-item rc-release-notice',()=>{
+      showReleases(item.releaseVersion);
+      if(item.unread)mutate('/'+item.id+'/read',{},true);
+    }):item.href?el('a',null,'rc-notifications-item'):el('div',null,'rc-notifications-item');
     const art=el('span',null,'rc-notifications-art'+(item.kind==='achievement'?' is-achievement':''));
     const kind=item.kind.startsWith('friend_')?'friends':item.kind;
-    art.append(icon(kind));
+    art.append(icon(item.releaseVersion?'release':kind));
     if(item.image){
       const image=el('img');
       image.alt='';
@@ -143,7 +153,7 @@
     time.title=new Date(item.createdAt).toLocaleString('ru');
     copy.append(label,el('span',item.description,'rc-notifications-description'),time);
     main.append(art,copy);
-    if(item.href) {
+    if(item.href&&!item.releaseVersion) {
       main.href=item.href;
       main.addEventListener('click',async event=>{
         if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!item.unread)return;
@@ -170,7 +180,7 @@
     scroll.scrollTop=top;
     if(focused) {
       const replacement=[...list.children].find(row=>row.dataset.id===focused.dataset.id);
-      (replacement?.querySelector(wasMark?'button':'a')||(view==='unread'?onlyUnread:all)).focus({preventScroll:true});
+      (replacement?.querySelector(wasMark?'.rc-notifications-mark':'a,.rc-release-notice')||(view==='unread'?onlyUnread:all)).focus({preventScroll:true});
     }
     state.hidden=items.length>0;
     if(!state.hidden){
@@ -182,6 +192,107 @@
     more.disabled=paging;
     all.setAttribute('aria-pressed',String(view==='all'));
     onlyUnread.setAttribute('aria-pressed',String(view==='unread'));
+  }
+
+  function releaseDemo(type) {
+    const demo=el('div',null,'rc-release-demo');
+    demo.setAttribute('aria-label','Демонстрационный пример');
+    if(type==='winter'){
+      const image=el('img');
+      image.src='/assets/profile-themes/new-year-v1/night-photo.webp';
+      image.alt='Оригинальное зимнее оформление темы «Новогодняя ночь»';
+      image.loading='lazy';
+      image.addEventListener('error',()=>image.remove(),{once:true});
+      demo.append(image,el('small','Оригинальное оформление темы'));
+    } else if(type==='chat'){
+      demo.append(el('small','Совместный просмотр начался','rc-release-system'),el('span','Какой красивый фильм ♡','rc-release-bubble'));
+      const typing=el('span','● ● ●  Печатает…','rc-release-typing');
+      const toggle=button('Показать / скрыть индикатор','rc-notifications-action',()=>{
+        typing.hidden=!typing.hidden;
+        toggle.setAttribute('aria-pressed',String(!typing.hidden));
+      });
+      toggle.setAttribute('aria-pressed','true');
+      demo.append(typing,toggle);
+    } else if(type==='pause'){
+      const pair=el('div',null,'rc-release-compare');
+      for(const [label,shape] of [['До','pause'],['После','hand']]){
+        const cell=el('div',null,'rc-release-demo-cell'),art=el('span',null,'rc-release-demo-icon');
+        art.append(icon(shape));cell.append(el('small',label),art);pair.append(cell);
+      }
+      const result=el('small','Только демонстрация — не влияет на просмотр.');
+      const control=button('Попробовать','rc-notifications-action',()=>{
+        result.textContent='Демонстрация: просьба о паузе отправлена.';
+      });
+      demo.append(pair,control,result);
+    } else if(type==='recovery'){
+      const art=el('span',null,'rc-release-demo-icon');art.append(icon('lock'));
+      const result=el('small','Без отправки реального запроса');
+      demo.append(art,el('strong','Восстановление доступа'),button('Пример запроса','rc-notifications-action',()=>{
+        result.textContent='Демонстрация: запрос ожидает подтверждения.';
+      }),result);
+    }
+    return demo;
+  }
+  function releaseCard(release,latest,expanded){
+    const detail=el('details',null,'rc-release-card');
+    detail.open=expanded;
+    const label=el('summary');
+    label.append(el('strong','Версия '+release.version),el('small',dates.format(new Date(release.date+'T12:00:00'))+(latest?' · Актуальная версия':'')));
+    detail.append(label);
+    const body=el('div',null,'rc-release-content');
+    body.append(el('h3',release.title),el('p',release.summary));
+    for(const [heading,entries] of [['Новые возможности',release.features],['Визуальные улучшения',release.improvements],['Исправления ошибок',release.fixes]]){
+      if(!entries.length)continue;
+      const section=el('section',null,'rc-release-section');
+      section.append(el('h4',heading));
+      for(const entry of entries){
+        if(typeof entry==='string'){section.append(el('p','✓ '+entry));continue;}
+        const card=el('div',null,'rc-release-feature');
+        card.append(el('strong',entry.title),el('p',entry.description));
+        if(entry.demo)card.append(releaseDemo(entry.demo));
+        section.append(card);
+      }
+      body.append(section);
+    }
+    body.append(el('p','С заботой о каждой детали ♡','rc-release-footer'));
+    detail.append(body);return detail;
+  }
+  function resetReleaseView(){
+    releaseTicket++;
+    releasePanel.hidden=true;releasePanel.replaceChildren();
+    controls.hidden=false;scroll.hidden=false;
+    title.textContent='Уведомления';
+    close.setAttribute('aria-label','Закрыть уведомления');
+  }
+  async function showReleases(version){
+    if(!account||!dialog.open||fullscreen())return;
+    const id=account,epoch=generation,ticket=++releaseTicket;
+    title.textContent='Что нового';
+    close.setAttribute('aria-label','Закрыть историю обновлений');
+    controls.hidden=true;scroll.hidden=true;releasePanel.hidden=false;
+    const back=button('← К уведомлениям','rc-notifications-action',()=>{
+      resetReleaseView();title.focus({preventScroll:true});wake(0);
+    });
+    const body=el('div',null,'rc-release-history');
+    body.append(el('p','Загружаем историю обновлений…'));
+    releasePanel.replaceChildren(back,body);releasePanel.scrollTop=0;title.focus({preventScroll:true});
+    try{
+      const data=await api(base+'/releases');
+      if(!current(id,epoch,data)||ticket!==releaseTicket||!dialog.open)return;
+      const history=data.releases;
+      const target=history.find(release=>release.version===version)||history[0];
+      body.replaceChildren(...history.map((release,i)=>releaseCard(release,i===0,release===target)));
+      if(target&&target!==history[0])body.children[history.indexOf(target)]?.scrollIntoView({block:'start'});
+    }catch(error){
+      if(!current(id,epoch)||ticket!==releaseTicket)return;
+      if(error.status===401){setUser(null);return;}
+      body.replaceChildren(el('p','Не удалось загрузить обновления.'),button('Повторить','rc-notifications-action',()=>showReleases(version)));
+    }
+  }
+  function openUpdates(){
+    if(!account||fullscreen())return;
+    if(!dialog.open)open();
+    showReleases();
   }
 
   function fullscreen() {
@@ -211,6 +322,7 @@
 
   function open() {
     if(!account||fullscreen()||dialog.open)return;
+    resetReleaseView();
     view='all';items=[];next=null;loaded=false;
     paint();setNotice('');
     dialog.showModal();
@@ -256,6 +368,7 @@
     const animation=closingAnimation;closingAnimation=null;animation?.cancel();
     dialog.removeAttribute('data-closing');
     revision++;
+    resetReleaseView();
     bell.setAttribute('aria-expanded','false');
     if(account&&!fullscreen()&&!bell.hidden)bell.focus({preventScroll:true});
   });
@@ -387,9 +500,10 @@
     settingsView?.reset();
     if(id){
       wake(0);
-      if(location.pathname==='/'&&location.search==='?notifications=1'){
+      if(location.pathname==='/'&&['?notifications=1','?updates=1'].includes(location.search)){
+        const updates=location.search==='?updates=1';
         history.replaceState(null,'','/'+location.hash);
-        queueMicrotask(()=>{if(account===id&&!document.querySelector('dialog[open]'))open();});
+        queueMicrotask(()=>{if(account===id&&!document.querySelector('dialog[open]'))(updates?openUpdates:open)();});
       }
     }
   }
@@ -479,5 +593,5 @@
     list.replaceChildren();setNotice('');updateBadge(0);settingsView?.reset();
   });
 
-  window.CinemaNotifications={setUser,watchSocket,settingsSection,closeForFullscreen};
+  window.CinemaNotifications={setUser,watchSocket,settingsSection,closeForFullscreen,openUpdates};
 })();

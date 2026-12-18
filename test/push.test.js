@@ -9,7 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {generateRequestDetails,generateVAPIDKeys} from 'web-push';
 import {notificationFixture} from './notification-fixture.js';
 import {publicDestination,pushEndpoint,subscriptionKeys,pushConfiguration} from '../src/server/modules/push/transport.js';
-import {pushRoute} from '../src/server/modules/push/index.js';
+import {pushRoute,pushCopy} from '../src/server/modules/push/index.js';
 
 function device(label){
   const key=createECDH('prime256v1');key.generateKeys();
@@ -98,7 +98,8 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   assert.deepEqual(received.map(x=>x.device).sort(),['qa-one','qa-two']);
   const first=received.find(x=>x.device==='qa-one').id;
   const delivery=await req(push+'/deliver/'+first,a);
-  assert.equal(delivery.title,'Новости REMEDIUM CINEMA');
+  assert.equal(delivery.title,'✦ Важное уведомление');
+  assert.equal(delivery.body,'Для тебя есть новая информация от Remedium Cinema.');
   assert.equal(delivery.path,'/?notifications=1');
   assert.equal(delivery.show,true);
   await req(push+'/deliver/'+first,a2,{status:404});
@@ -159,4 +160,15 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   assert.deepEqual(Object.fromEntries(rows.map(row=>[row.kind,row.total])),
     {friend_request:1,friend_accepted:1,message:1,invite:1,achievement:1});
 
+});
+
+test('seven push variants use public copy and the release has a fixed updates route',()=>{
+  const kinds=['message','friend_request','friend_accepted','invite','achievement','system','system'];
+  const icons=['💬','👤','🤝','🎬','🏆','✦','✨'];
+  const copies=kinds.map((kind,i)=>pushCopy({kind,source_key:i===6?'release:1.0.0':'other',nickname:'PRIVATE',metadata:{title:'PRIVATE'},body:'PRIVATE'}));
+  assert.equal(new Set(copies.map(c=>c.title)).size,7);
+  copies.forEach((c,i)=>{assert(c.title.startsWith(icons[i]));assert(c.body);assert(!JSON.stringify(c).includes('PRIVATE'));});
+  assert.equal(copies[6].title,'✨ Что нового · 1.0.0');
+  assert.equal(pushRoute({kind:'system',source_key:'release:1.0.0'}),'/?updates=1');
+  assert.equal(pushCopy({kind:'constructor'}),null);
 });

@@ -63,7 +63,7 @@ function destination(value) {
   try{url=new URL(value,self.location.origin);}catch{return '/';}
   if(url.origin!==self.location.origin||url.hash||!appPath.test(url.pathname))return '/';
   if(url.search&&!(url.pathname==='/friends'&&url.search==='?tab=requests')&&
-    !(url.pathname==='/'&&url.search==='?notifications=1'))return '/';
+    !(url.pathname==='/'&&['?notifications=1','?updates=1'].includes(url.search)))return '/';
   return url.pathname+url.search;
 }
 
@@ -74,8 +74,10 @@ self.addEventListener('push',event=>{
     const delivery=await lookup(id);
     if(!delivery?.show)return;
     const tag=typeof delivery.tag==='string'&&/^[\w-]{32}$/.test(delivery.tag)?delivery.tag:id;
-    await self.registration.showNotification('REMEDIUM CINEMA',{
-      body:delivery.title,icon,badge:icon,tag:'rc-app-'+tag,data:{id}
+    // Older servers return one text field; the new server returns a verified title and body.
+    const modern=typeof delivery.body==='string'&&typeof delivery.title==='string';
+    await self.registration.showNotification(modern?delivery.title:'REMEDIUM CINEMA',{
+      body:modern?delivery.body:delivery.title,icon,badge:icon,tag:'rc-app-'+tag,data:{id}
     });
     try {
       if(Number.isSafeInteger(delivery.badge)&&delivery.badge>0)await self.navigator.setAppBadge?.(delivery.badge);

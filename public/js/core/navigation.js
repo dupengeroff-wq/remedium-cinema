@@ -329,6 +329,14 @@
     list.append(item);
   }
 
+  const updatesItem=el('li'),updatesButton=el('button',null,'cinema-nav-row');
+  updatesButton.type='button';
+  updatesButton.setAttribute('aria-haspopup','dialog');
+  updatesButton.setAttribute('aria-controls','rcNotifications');
+  updatesButton.append(icon('films'),el('span','Что нового','cinema-nav-label'));
+  updatesButton.addEventListener('click',()=>{setOpen(false);window.CinemaNotifications?.openUpdates();});
+  updatesItem.append(updatesButton);list.append(updatesItem);
+
   syncVisibility();
   window.addEventListener('pageshow',e=>{if(e.persisted)syncVisibility();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncVisibility();});

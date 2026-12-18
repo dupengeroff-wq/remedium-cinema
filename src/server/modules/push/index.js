@@ -1,5 +1,7 @@
 import {event as diagnostic} from '../control/diagnostics.js';
 import {systemLink} from '../notifications/links.js';
+import {releaseFor} from '../notifications/releases.js';
+import {syncPublishedReleaseNotifications} from '../notifications/release-delivery.js';
 import {createHash} from 'node:crypto';
 import {authFor,requireUser} from '../auth/index.js';
 import {notificationCount} from '../notifications/store.js';
@@ -10,10 +12,22 @@ import {claimDeliveries,finishDelivery,opening,prefs,prepareDelivery,pushCategor
 
 const settingsLimit=limiter(16,60000,req=>req.user.id);
 const openingLimit=limiter(90,60000,req=>req.user.id);
-const labels={
-  message:'Новое сообщение',invite:'Приглашение в кинозал',friend_request:'Новая заявка в друзья',
-  friend_accepted:'У тебя новый друг',achievement:'Новое достижение!',system:'Новости REMEDIUM CINEMA'
-};
+// Public lock-screen copy only: never expose names, private messages, film names or arbitrary metadata.
+const labels=Object.freeze({
+  message:['💬 Новое сообщение','Тебе пришло новое личное сообщение.'],
+  friend_request:['👤 Новая заявка в друзья','Тебя хотят добавить в друзья.'],
+  friend_accepted:['🤝 Теперь вы друзья!','Твою заявку в друзья приняли.'],
+  invite:['🎬 Приглашение в кинозал','Тебя приглашают на совместный просмотр фильма. Присоединяйся!'],
+  achievement:['🏆 Новое достижение!','Ещё один особенный момент в твоей истории Remedium Cinema.'],
+  system:['✦ Важное уведомление','Для тебя есть новая информация от Remedium Cinema.']
+});
+
+export function pushCopy(row) {
+  const release=row.kind==='system'&&releaseFor(row.source_key);
+  if(release)return {title:'✨ Что нового · '+release.version,body:release.title+'. Открой и познакомься с нововведениями.'};
+  const copy=Object.hasOwn(labels,row.kind)?labels[row.kind]:null;
+  return copy?{title:copy[0],body:copy[1]}:null;
+}
 
 export function pushRoute(row) {
   if(row.kind==='message'||row.kind==='invite')
@@ -21,6 +35,7 @@ export function pushRoute(row) {
   if(row.kind==='friend_request')return row.incoming?'/friends?tab=requests':'/friends';
   if(row.kind==='friend_accepted')return uuid(row.sender_id)?'/profile/'+row.sender_id:'/friends';
   if(row.kind==='achievement')return '/achievements';
+  if(row.kind==='system'&&releaseFor(row.source_key))return '/?updates=1';
   return row.kind==='system'&&systemLink(row.href)||'/?notifications=1';
 }
 function group(row,id) {
@@ -67,9 +82,10 @@ export function mountPush(app) {
     const id=req.params.id;
     ensure(uuid(id),404,'Уведомление недоступно.');
     const row=await opening(id,auth.id,auth.session_id);
-    ensure(row&&labels[row.kind],404,'Уведомление недоступно.');
+    const copy=row&&pushCopy(row);
+    ensure(copy,404,'Уведомление недоступно.');
     const {unread}=await notificationCount(auth.id);
-    res.json({title:labels[row.kind],show:row.show,path:pushRoute(row),badge:unread,tag:group(row,id)});
+    res.json({...copy,show:row.show,path:pushRoute(row),badge:unread,tag:group(row,id)});
   }));
 }
 
@@ -98,9 +114,13 @@ export async function drainPush(details,send=sendWebPush) {
 export function startPush() {
   const details=pushConfiguration();
   if(!details)return ()=>{};
-  let timer,stopped=false,nextCleanup=0;
+  let timer,stopped=false,nextCleanup=0,nextReleaseSync=0;
   async function run(){
     try{
+      if(Date.now()>nextReleaseSync){
+        await syncPublishedReleaseNotifications();
+        nextReleaseSync=Date.now()+3600000;
+      }
       const processed=await drainPush(details);
       if(Date.now()>nextCleanup){
         nextCleanup=Date.now()+3600000;

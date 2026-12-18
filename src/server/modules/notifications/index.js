@@ -1,4 +1,6 @@
 import {systemLink} from './links.js';
+import {releases,releaseFor} from './releases.js';
+import {syncReleaseNotifications} from './release-delivery.js';
 import {requireUser} from '../auth/index.js';
 import {inviteStatus} from '../messages/index.js';
 import {ensure,limiter,text,uuid} from '../../http/helpers.js';
@@ -28,7 +30,7 @@ function readCursor(value) {
 
 function present(row,accountId) {
   const name=row.nickname||'Пользователь';
-  let title,description,href,image;
+  let title,description,href,image,releaseVersion;
   if(row.sender_id && row.avatar_key)image='/api/avatars/'+row.sender_id;
   switch(row.kind) {
     case 'friend_request':
@@ -69,9 +71,10 @@ function present(row,accountId) {
     case 'system':
       ({title,description}=row.metadata);
       href=systemLink(row.metadata.href);
+      releaseVersion=releaseFor(row.source_key)?.version;
       break;
   }
-  return {id:row.id,kind:row.kind,title,description,href,image,createdAt:row.created_at,
+  return {id:row.id,kind:row.kind,title,description,href,image,releaseVersion,createdAt:row.created_at,
     unread:row.enabled && row.group_unread>0,count:row.kind==='message' && row.enabled?row.group_unread:0};
 }
 
@@ -84,17 +87,22 @@ export function mountNotifications(app,io) {
     return handler(req,res);
   });
   const base='/api/notifications';
+  app.get(base+'/releases',read(async(req,res)=>{
+    res.json({accountId:req.user.id,releases});
+  }));
   app.get(base,read(async(req,res)=>{
     const {view='all',limit='20',before:cursor}=req.query;
     ensure((view==='all'||view==='unread') && typeof limit==='string' && /^(?:[1-9]|[1-3]\d|40)$/.test(limit),
       400,'Неверная страница уведомлений.');
-    const size=Number(limit);
-    const {rows,...summary}=await notificationPage(req.user.id,{unread:view==='unread',limit:size,before:readCursor(cursor)});
+    const size=Number(limit),before=readCursor(cursor);
+    await syncReleaseNotifications(req.user.id);
+    const {rows,...summary}=await notificationPage(req.user.id,{unread:view==='unread',limit:size,before});
     const items=rows.slice(0,size);
     res.json({...summary,accountId:req.user.id,items:items.map(row=>present(row,req.user.id)),
       next:rows.length>size?cursorFor(items.at(-1)):null});
   }));
   app.get(base+'/unread',read(async(req,res)=>{
+    await syncReleaseNotifications(req.user.id);
     res.json({accountId:req.user.id,...await notificationCount(req.user.id)});
   }));
   app.get(base+'/settings',read(async(req,res)=>{
