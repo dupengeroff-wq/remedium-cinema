@@ -208,6 +208,9 @@
     const tools=main.querySelector('.profile-view .profile-tools');
     if(!tools?.isConnected) return;
     suspendedProfileTools={node:tools,parent:tools.parentNode,nextSibling:tools.nextSibling};
+    // Detaching the opener prevents the native dialog from restoring focus.
+    const active=document.activeElement;
+    if(tools.contains(active)&&active.matches(':focus-visible')) suspendedProfileTools.trigger=active;
     tools.remove();
   }
   function restoreProfileTools() {
@@ -217,6 +220,11 @@
     if(saved.node.isConnected || !saved.parent.isConnected) return;
     const before=saved.nextSibling?.parentNode===saved.parent?saved.nextSibling:null;
     saved.parent.insertBefore(saved.node,before);
+    // WebKit may still report the closed heading as the focused element.
+    const active=document.activeElement;
+    if(saved.trigger?.isConnected && (active===document.body||modal.contains(active)) && !document.querySelector('dialog[open]')){
+      saved.trigger.focus({preventScroll:true});
+    }
   }
   function showModal(title,content,{suspendProfileTools:hideProfileTools=false}={}) {
     cancelCoverSearch?.();
