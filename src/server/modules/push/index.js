@@ -15,7 +15,7 @@ const settingsLimit=limiter(16,60000,req=>req.user.id);
 const openingLimit=limiter(90,60000,req=>req.user.id);
 // Default to public copy. Private previews require the recipient's explicit opt-in and an authorized, current message.
 const labels=Object.freeze({
-  message:['💬 Новое сообщение','Тебе пришло новое личное сообщение.'],
+  message:['Новое сообщение','Тебе пришло новое личное сообщение.'],
   friend_request:['👤 Заявка в друзья','Тебя хотят добавить в друзья.'],
   friend_accepted:['🤝 Теперь вы друзья','Твою заявку приняли.'],
   invite:['🍿 Приглашение в кинозал','Тебя приглашают на совместный просмотр.'],
@@ -31,7 +31,7 @@ export function pushCopy(row) {
   if(release)return {title:'✨ Что нового · '+release.version,body:'Новая версия уже доступна.'};
   if(row.kind==='message'&&row.show===true&&row.message_preview===true&&row.message_exists&&typeof row.sender_name==='string'&&typeof row.message_body==='string'){
     const name=clean(row.sender_name,80),body=clean(row.message_body,240);
-    if(name&&body)return {title:'💬 '+name,body};
+    if(name&&body)return {title:name,body};
   }
   const copy=Object.hasOwn(labels,row.kind)?labels[row.kind]:null;
   if(!copy)return null;
@@ -104,7 +104,7 @@ export function mountPush(app) {
     const copy=row&&pushCopy(row);
     ensure(copy,404,'Уведомление недоступно.');
     const {unread}=await notificationCount(auth.id);
-    res.json({...copy,compact:row.compact_push===true,show:row.show,path:pushRoute(row),badge:unread,tag:group(row,id)});
+    res.json({...copy,compact:false,show:row.show,path:pushRoute(row),badge:unread,tag:group(row,id)});
   }));
 }
 
