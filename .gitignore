@@ -1,0 +1,14 @@
+# Local installations and test output
+node_modules/
+__pycache__/
+*.pyc
+/qa/browser-run/
+/playwright-report/
+/test-results/
+
+# Local configuration and database exports
+.env
+.env.*
+!.env.example
+*.dump
+*.dump.age
