@@ -313,31 +313,18 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
     --profile-portrait-size:100px;
     --profile-shell-edge:var(--zt-edge,var(--coraline-edge,var(--kitty-line,var(--profile-line,var(--glass-line,#ffffff40)))));
     --profile-shell-material:var(--zt-glass,var(--coraline-panel,var(--kitty-surface,var(--profile-surface,var(--glass-surface,#141414d9)))));
-    --profile-shell-glow:0 0 9px var(--profile-shell-edge),inset 0 1px 2px var(--profile-shell-edge);
     display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px;
     margin-block-start:var(--profile-layout-top)!important;
     padding:0 15px calc(24px + max(24px,env(safe-area-inset-bottom,0px)))!important;
     flex:1 0 auto;align-content:start;
     border:1px solid var(--profile-shell-edge)!important;
     --profile-shell-bottom-radius:16px;
-    --profile-shell-outside:var(--theme-base,var(--rc-bg,#020203));
     position:relative;
     border-radius:38px 38px var(--profile-shell-bottom-radius) var(--profile-shell-bottom-radius)!important;
     background:var(--profile-shell-material)!important;
-    box-shadow:var(--profile-shell-glow)!important;
+    background-clip:padding-box!important;
+    box-shadow:none!important;
     overflow:visible!important;
-  }
-  /* The page wallpaper is behind the translucent shell. Mask only its two
-     outside bottom corners, without clipping the protruding portrait or cards. */
-  html body.social-page.profile-page #socialMain > .profile-view::after{
-    content:"";position:absolute;inset:auto -1px -1px;
-    height:var(--profile-shell-bottom-radius);z-index:1;pointer-events:none;
-    background:
-      radial-gradient(circle at 100% 0,transparent calc(var(--profile-shell-bottom-radius) - .25px),var(--profile-shell-outside) var(--profile-shell-bottom-radius)) left bottom / var(--profile-shell-bottom-radius) 100% no-repeat,
-      radial-gradient(circle at 0 0,transparent calc(var(--profile-shell-bottom-radius) - .25px),var(--profile-shell-outside) var(--profile-shell-bottom-radius)) right bottom / var(--profile-shell-bottom-radius) 100% no-repeat;
-  }
-  html[data-winter-theme] body.social-page.profile-page #socialMain > .profile-view{
-    --profile-shell-outside:#050a12;
   }
   html body.social-page.profile-page #socialMain > .profile-view > .profile-card:first-child{
     position:relative;min-width:0;width:100%;max-width:none;
@@ -369,7 +356,6 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
   html body.social-page.profile-page #socialMain > .profile-view > .profile-section{min-width:0;padding-inline:0!important;}
   html[data-winter-theme] body.social-page.profile-page #socialMain > .profile-view{
     --profile-shell-edge:var(--ice-line);
-    --profile-shell-glow:var(--ice-shadow);
     --profile-shell-material:var(--cap-left) left top/var(--cap-size) no-repeat,
       var(--cap-right) right top/var(--cap-size) no-repeat,var(--cap-fill) center top/62px 4px repeat-x,
       var(--ice-left) left bottom/52px auto no-repeat,var(--ice-right) right bottom/52px auto no-repeat,var(--ice-glass);
@@ -382,13 +368,13 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
   }
 }
 
-/* Clip the independent artwork, not the profile's glow. On full-width
-   Zero Two profiles both corners follow the shell's safe-area gutters. */
-@media(max-width:580px){
-  html[data-site-theme="zero-two"] body.social-page.profile-page #socialMain > .profile-view::after{
-    content:none;
+/* One crisp frame, with the original artwork clipped to its measured lower
+   contour. Do not mask the avatar or any dialog/drawer. */
+@media(max-width:1199px){
+  html[data-site-theme="zero-two"] body.social-page.profile-page #socialMain > .profile-view{
+    --profile-shell-edge:#b94a70;
   }
-  html[data-site-theme="zero-two"]:not(:has(dialog[open])) body.social-page.profile-page > .stage5-wallpaper{
-    clip-path:inset(0 max(1px,var(--rc-safe-right,0px)) 0 max(1px,var(--rc-safe-left,0px)) round 0 0 16px 16px);
+  html body.social-page.profile-page:not(:has(dialog[open], #cinemaMenu:not([hidden]))){
+    clip-path:var(--profile-page-art-clip,none);
   }
 }
