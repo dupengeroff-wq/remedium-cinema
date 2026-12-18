@@ -1154,7 +1154,13 @@ $('message').addEventListener('input',()=>{
   if(Date.now()-typingSent>1200){typingSent=Date.now();socket.emit('room-typing',{chatId,active:true});}
   clearTimeout(typingStop);typingStop=setTimeout(stopTyping,1800);
 });
-function renderTyping(){const names=[...new Set([...typingPeers.values()].map(v=>v.name))];$('roomTyping').hidden=!names.length;$('roomTyping').textContent=names.join(', ')+(names.length===1?' печатает…':' печатают…');}
+function renderTyping(){
+  const names=[...new Set([...typingPeers.values()].map(v=>v.name))];
+  const text=names.length?names.join(', ')+(names.length===1?' печатает…':' печатают…'):'';
+  const label=$('roomTypingLabel');
+  if(label.textContent!==text)label.textContent=text;
+  $('roomTyping').hidden=!names.length;
+}
 function clearTyping(){for(const v of typingPeers.values())clearTimeout(v.timer);typingPeers.clear();renderTyping();}
 socket.on('room-typing',v=>{
   if(!inRoom||v.room!==room||v.chatId!==chatId||v.author===selfPublicId)return;
@@ -1176,11 +1182,45 @@ $('askPause').onclick=async()=>{if(pausePending||!inRoom||isHost)return;if(!medi
 socket.on('room-chat-event',v=>{
   if(!inRoom||v.room!==room||v.chatId!==chatId||eventIds.has(v.id))return;
   eventIds.add(v.id);if(eventIds.size>250)eventIds.delete(eventIds.values().next().value);
-  roomEvents.push(v);if(roomEvents.length>100)roomEvents.shift();appendRoomEvent(v);const events=$('messages').querySelectorAll('.room-chat-event');if(events.length>100)events[0].remove();
+  roomEvents.push(v);if(roomEvents.length>100)roomEvents.shift();appendRoomEvent(v,true);const events=$('messages').querySelectorAll('.room-chat-event');if(events.length>100)events[0].remove();
   if(v.kind==='pause'&&isHost&&v.mediaId===mediaId&&Date.now()-v.at<30000)showPauseNotice(v.text);
 });
 function nearChatEnd(list){return list.scrollHeight-list.clientHeight-list.scrollTop<48;}
-function appendRoomEvent(v){const list=$('messages'),follow=nearChatEnd(list);list.querySelector('.empty')?.remove();list.append(RC.el('div',v.text,'room-chat-event'));if(follow)list.scrollTop=list.scrollHeight;}
+const roomEventIcons={
+  join:'M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6',
+  leave:'M14 7l5 5-5 5M19 12H7M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h6',
+  play:'M8 5l12 7-12 7Z',
+  pause:'M9 5v14M15 5v14',
+  finish:'M5 12l5 5L19 7',
+  request:'M8 13V6a1.5 1.5 0 0 1 3 0v5M11 6V4a1.5 1.5 0 0 1 3 0v7M14 6a1.5 1.5 0 0 1 3 0v5M17 8a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7c-3 0-5-2-7-5l-2-3a1.5 1.5 0 0 1 2.5-1.6L9 15',
+  event:'M12 11v5M12 7h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z'
+};
+function roomEventIcon(v){
+  const text=String(v.text||'');
+  const kind=v.kind==='pause'?'request':
+    text.endsWith(' присоединился(ась) к кинозалу')?'join':
+    text.endsWith(' покинул(а) кинозал')?'leave':
+    text==='Просмотр продолжен'||text.endsWith(' начал(а) просмотр фильма')?'play':
+    text==='Просмотр приостановлен'?'pause':
+    text==='Совместный просмотр завершён'?'finish':'event';
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');
+  svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');
+  svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+  svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  path.setAttribute('d',roomEventIcons[kind]);svg.append(path);
+  return svg;
+}
+function appendRoomEvent(v,animate=false){
+  const list=$('messages'),follow=nearChatEnd(list);
+  list.querySelector('.empty')?.remove();
+  const row=RC.el('div',null,'room-chat-event');
+  if(animate)row.classList.add('room-chat-new');
+  row.append(roomEventIcon(v),RC.el('span',v.text,'room-chat-event-text'));
+  list.append(row);
+  if(follow)list.scrollTop=list.scrollHeight;
+}
 function messageBubble(msg){
   const bubble=RC.el('div',null,'bubble');
   // Construct links as DOM nodes so message text never becomes markup.
@@ -1210,7 +1250,7 @@ function messageBubble(msg){
   bubble.addEventListener('click',e=>{if(swiped){e.stopImmediatePropagation();swiped=false}},true);
   return bubble;
 }
-function appendMessage(msg){const list=$('messages'),follow=nearChatEnd(list)||isMine(msg);list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg));if(msg.reply){const quote=RC.button('↳ '+msg.reply.name+': '+msg.reply.text,()=>{const target=[...list.children].find(n=>n.dataset.messageId===msg.reply.id);if(target)list.scrollTop+=target.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+target.clientHeight/2;else toast('Исходное сообщение вне истории чата')});quote.classList.add('room-reply');content.append(quote);}content.append(bubble,reactionRow,time);row.append(content);list.append(row);if(follow)list.scrollTop=list.scrollHeight}
+function appendMessage(msg,animate=false){const list=$('messages'),follow=nearChatEnd(list)||isMine(msg);list.querySelector('.empty')?.remove();const row=document.createElement('div');row.className='msg '+(msg.isHost?'host':'guest')+(isMine(msg)?' mine':'');if(animate)row.classList.add('room-chat-new');row.dataset.messageId=msg.id||'';const content=document.createElement('div');content.className='msg-content';const bubble=messageBubble(msg);const reactionRow=document.createElement('div');reactionRow.className='reaction-row';renderReactions(msg,reactionRow);const time=document.createElement('div');time.className='msgtime';time.textContent=new Date(msg.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});content.append(nameElement(msg));if(msg.reply){const quote=RC.button('↳ '+msg.reply.name+': '+msg.reply.text,()=>{const target=[...list.children].find(n=>n.dataset.messageId===msg.reply.id);if(target)list.scrollTop+=target.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+target.clientHeight/2;else toast('Исходное сообщение вне истории чата')});quote.classList.add('room-reply');content.append(quote);}content.append(bubble,reactionRow,time);row.append(content);list.append(row);if(follow)list.scrollTop=list.scrollHeight}
 function renderAllMessages(){
   hideReactions();
   const list=$('messages');
@@ -1257,7 +1297,7 @@ $('chatForm').onsubmit = async event => {
 socket.on('chat', message => {
   if (!inRoom || message.room !== room || message.chatId !== chatId || messages.some(item => item.id === message.id)) return;
   messages.push(message);
-  appendMessage(message);
+  appendMessage(message,true);
   if (messages.length > 250) {
     messages.shift();
     $('messages').querySelector('.msg')?.remove();
