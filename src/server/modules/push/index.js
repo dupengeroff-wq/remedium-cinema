@@ -76,7 +76,7 @@ export function mountPush(app) {
   app.patch('/api/push/settings',write(async(req,res)=>{
     const settings=req.body.settings;
     ensure(settings && typeof settings==='object' && !Array.isArray(settings) && Object.keys(settings).length &&
-      Object.entries(settings).every(([key,v])=>(Object.hasOwn(pushCategories,key)||key==='messagePreview'||key==='eventPreview')&&typeof v==='boolean'),400,'Проверь категории уведомлений.');
+      Object.entries(settings).every(([key,v])=>(Object.hasOwn(pushCategories,key)||key==='messagePreview'||key==='eventPreview'||key==='compactPush')&&typeof v==='boolean'),400,'Проверь категории уведомлений.');
     res.json({accountId:req.user.id,settings:await savePrefs(req.user.id,settings)});
   }));
   app.post('/api/push/subscribe',write(async(req,res)=>{
@@ -104,7 +104,7 @@ export function mountPush(app) {
     const copy=row&&pushCopy(row);
     ensure(copy,404,'Уведомление недоступно.');
     const {unread}=await notificationCount(auth.id);
-    res.json({...copy,show:row.show,path:pushRoute(row),badge:unread,tag:group(row,id)});
+    res.json({...copy,compact:row.compact_push===true,show:row.show,path:pushRoute(row),badge:unread,tag:group(row,id)});
   }));
 }
 

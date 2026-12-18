@@ -93,7 +93,7 @@
     currentSettings?.reset();
   }
 
-  const categoryLabels={messages:'Личные сообщения',invites:'Приглашения',friends:'Друзья',achievements:'Достижения',updates:'Новости сайта',messagePreview:'Показывать имя и текст личных сообщений',eventPreview:'Показывать имена в заявках и приглашениях'};
+  const categoryLabels={messages:'Личные сообщения',invites:'Приглашения',friends:'Друзья',achievements:'Достижения',updates:'Новости сайта',messagePreview:'Показывать имя и текст личных сообщений',eventPreview:'Показывать имена в заявках и приглашениях',compactPush:'Компактные push (эксперимент)'};
   function settingsSection() {
     const root=el('details',null,'settings-section rc-push-settings');
     root.append(el('summary','Push-уведомления'));
@@ -112,6 +112,7 @@
       inputs.set(key,input);row.append(input);fields.append(row);
     }
     fields.append(el('p','При включении предпросмотра имена и текст сообщений могут быть видны на заблокированном экране всех твоих устройств.','rc-push-help'));
+    fields.append(el('p','Компактный режим проверяет оформление без отдельного заголовка. Строку источника определяет iOS. Выключи режим, чтобы вернуть обычный вид; настройка действует на все твои устройства.','rc-push-help'));
     let busy=false,version=0,config,device,local,changed=false;
     const capable=()=>Boolean(registration&&'Notification' in window&&(!appleMobile||standalone()));
 

@@ -82,6 +82,14 @@ test('worker verifies the current authenticated device before displaying or open
   assert.equal(h.shown[1][1].body,'Новый уровень уюта.');
   await h.dispatch('notificationclick',click);
   assert.equal(h.opened.at(-1),h.origin+'/?updates=1');
+  h.respond(()=>Response.json({show:true,title:'💬 Ева',body:'Привет!',compact:true,path:'/messages/'+id}));
+  await h.dispatch('push',push);
+  assert.equal(h.shown.at(-1)[0],'');
+  assert.equal(h.shown.at(-1)[1].body,'💬 Ева\nПривет!');
+  h.respond(()=>Response.json({show:true,title:'💬 Ева',body:'Привет!',compact:false,path:'/messages/'+id}));
+  await h.dispatch('push',push);
+  assert.equal(h.shown.at(-1)[0],'💬 Ева');
+  assert.equal(h.shown.at(-1)[1].body,'Привет!');
   h.respond(()=>Response.json({path:'/messages/'+id}));
   await h.dispatch('notificationclick',click);
   assert.equal(h.opened.at(-1),h.origin+'/messages/'+id);

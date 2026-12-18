@@ -163,6 +163,11 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   const preview=await req(push+'/deliver/'+messageJob.id,b);
   assert.equal(preview.title,'💬 Алиса');
   assert.equal(preview.body,message.body);
+  assert.equal(preview.compact,false);
+  await mutation('/settings',b,{settings:{compactPush:true}},200,'PATCH');
+  assert.equal((await req(push+'/deliver/'+messageJob.id,b)).compact,true);
+  await mutation('/settings',b,{settings:{compactPush:false}},200,'PATCH');
+  assert.equal((await req(push+'/deliver/'+messageJob.id,b)).compact,false);
   await req(push+'/deliver/'+messageJob.id,fresh,{status:404});
   await mutation('/settings',b,{settings:{messagePreview:false}},200,'PATCH');
   assert.equal((await req(push+'/deliver/'+messageJob.id,b)).title,'💬 Новое сообщение');
