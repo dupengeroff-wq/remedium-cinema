@@ -1,6 +1,7 @@
 import {event as diagnostic} from '../control/diagnostics.js';
 import {systemLink} from '../notifications/links.js';
 import {releaseFor} from '../notifications/releases.js';
+import catalog from '../achievements/catalog.json' with {type:'json'};
 import {syncPublishedReleaseNotifications} from '../notifications/release-delivery.js';
 import {createHash} from 'node:crypto';
 import {authFor,requireUser} from '../auth/index.js';
@@ -15,23 +16,36 @@ const openingLimit=limiter(90,60000,req=>req.user.id);
 // Default to public copy. Private previews require the recipient's explicit opt-in and an authorized, current message.
 const labels=Object.freeze({
   message:['💬 Новое сообщение','Тебе пришло новое личное сообщение.'],
-  friend_request:['👤 Новая заявка в друзья','Тебя хотят добавить в друзья.'],
-  friend_accepted:['🤝 Теперь вы друзья!','Твою заявку в друзья приняли.'],
-  invite:['🎬 Приглашение в кинозал','Тебя приглашают на совместный просмотр фильма. Присоединяйся!'],
-  achievement:['🏆 Новое достижение!','Ещё один особенный момент в твоей истории Remedium Cinema.'],
-  system:['✦ Важное уведомление','Для тебя есть новая информация от Remedium Cinema.']
+  friend_request:['👤 Заявка в друзья','Тебя хотят добавить в друзья.'],
+  friend_accepted:['🤝 Теперь вы друзья','Твою заявку приняли.'],
+  invite:['🍿 Приглашение в кинозал','Тебя приглашают на совместный просмотр.'],
+  achievement:['🏆 Новое достижение','Ты получил новое достижение!'],
+  system:['✨ Важное уведомление','Для тебя появилась новая информация.']
 });
+
+const achievementTitles=new Map(catalog.map(card=>[card.id,card.title]));
+const clean=(value,limit)=>Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,limit).join('');
 
 export function pushCopy(row) {
   const release=row.kind==='system'&&releaseFor(row.source_key);
-  if(release)return {title:'✨ Что нового · '+release.version,body:release.title+'. Открой и познакомься с нововведениями.'};
+  if(release)return {title:'✨ Что нового · '+release.version,body:'Новая версия уже доступна.'};
   if(row.kind==='message'&&row.show===true&&row.message_preview===true&&row.message_exists&&typeof row.sender_name==='string'&&typeof row.message_body==='string'){
-    const clean=(value,limit)=>Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,limit).join('');
     const name=clean(row.sender_name,80),body=clean(row.message_body,240);
     if(name&&body)return {title:'💬 '+name,body};
   }
   const copy=Object.hasOwn(labels,row.kind)?labels[row.kind]:null;
-  return copy?{title:copy[0],body:copy[1]}:null;
+  if(!copy)return null;
+  if(row.kind==='achievement'){
+    const title=achievementTitles.get(row.source_key);
+    if(title)return {title:copy[0],body:'Ты получил достижение «'+title+'»!'};
+  }
+  if(row.show===true&&row.event_preview===true&&typeof row.sender_name==='string'){
+    const name=clean(row.sender_name,80);
+    if(name&&row.kind==='friend_request'&&row.incoming)return {title:copy[0],body:name+' хочет добавить тебя в друзья.'};
+    if(name&&row.kind==='friend_accepted')return {title:copy[0],body:name+' — заявка принята.'};
+    if(name&&row.kind==='invite'&&row.message_exists)return {title:copy[0],body:name+' приглашает тебя на совместный просмотр.'};
+  }
+  return {title:copy[0],body:copy[1]};
 }
 
 export function pushRoute(row) {
@@ -62,7 +76,7 @@ export function mountPush(app) {
   app.patch('/api/push/settings',write(async(req,res)=>{
     const settings=req.body.settings;
     ensure(settings && typeof settings==='object' && !Array.isArray(settings) && Object.keys(settings).length &&
-      Object.entries(settings).every(([key,v])=>(Object.hasOwn(pushCategories,key)||key==='messagePreview')&&typeof v==='boolean'),400,'Проверь категории уведомлений.');
+      Object.entries(settings).every(([key,v])=>(Object.hasOwn(pushCategories,key)||key==='messagePreview'||key==='eventPreview')&&typeof v==='boolean'),400,'Проверь категории уведомлений.');
     res.json({accountId:req.user.id,settings:await savePrefs(req.user.id,settings)});
   }));
   app.post('/api/push/subscribe',write(async(req,res)=>{

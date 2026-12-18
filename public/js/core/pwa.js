@@ -93,7 +93,7 @@
     currentSettings?.reset();
   }
 
-  const categoryLabels={messages:'Личные сообщения',invites:'Приглашения',friends:'Друзья',achievements:'Достижения',updates:'Новости сайта',messagePreview:'Показывать имя и текст личных сообщений'};
+  const categoryLabels={messages:'Личные сообщения',invites:'Приглашения',friends:'Друзья',achievements:'Достижения',updates:'Новости сайта',messagePreview:'Показывать имя и текст личных сообщений',eventPreview:'Показывать имена в заявках и приглашениях'};
   function settingsSection() {
     const root=el('details',null,'settings-section rc-push-settings');
     root.append(el('summary','Push-уведомления'));
@@ -111,7 +111,7 @@
       input.addEventListener('change',()=>save(key,input.checked));
       inputs.set(key,input);row.append(input);fields.append(row);
     }
-    fields.append(el('p','Если включить предпросмотр, имя и текст сообщения могут быть видны на заблокированном экране всех твоих устройств.','rc-push-help'));
+    fields.append(el('p','При включении предпросмотра имена и текст сообщений могут быть видны на заблокированном экране всех твоих устройств.','rc-push-help'));
     let busy=false,version=0,config,device,local,changed=false;
     const capable=()=>Boolean(registration&&'Notification' in window&&(!appleMobile||standalone()));
 

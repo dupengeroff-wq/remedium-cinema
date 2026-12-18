@@ -99,8 +99,8 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   assert.deepEqual(received.map(x=>x.device).sort(),['qa-one','qa-two']);
   const first=received.find(x=>x.device==='qa-one').id;
   const delivery=await req(push+'/deliver/'+first,a);
-  assert.equal(delivery.title,'✦ Важное уведомление');
-  assert.equal(delivery.body,'Для тебя есть новая информация от Remedium Cinema.');
+  assert.equal(delivery.title,'✨ Важное уведомление');
+  assert.equal(delivery.body,'Для тебя появилась новая информация.');
   assert.equal(delivery.path,'/?notifications=1');
   assert.equal(delivery.show,true);
   await req(push+'/deliver/'+first,a2,{status:404});
@@ -175,11 +175,21 @@ test('native notification source, session-bound Web Push, retries, expiry and de
 
 test('seven push variants use public copy and the release has a fixed updates route',()=>{
   const kinds=['message','friend_request','friend_accepted','invite','achievement','system','system'];
-  const icons=['💬','👤','🤝','🎬','🏆','✦','✨'];
+  const icons=['💬','👤','🤝','🍿','🏆','✨','✨'];
   const copies=kinds.map((kind,i)=>pushCopy({kind,source_key:i===6?'release:1.0.0':'other',nickname:'PRIVATE',metadata:{title:'PRIVATE'},body:'PRIVATE'}));
   assert.equal(new Set(copies.map(c=>c.title)).size,7);
   copies.forEach((c,i)=>{assert(c.title.startsWith(icons[i]));assert(c.body);assert(!JSON.stringify(c).includes('PRIVATE'));});
   assert.equal(copies[6].title,'✨ Что нового · 1.0.0');
   assert.equal(pushRoute({kind:'system',source_key:'release:1.0.0'}),'/?updates=1');
   assert.equal(pushCopy({kind:'constructor'}),null);
+});
+
+test('approved notification style, names only with opt-in, all achievements use trophy',()=>{
+  const row={kind:'friend_request',show:true,incoming:true,sender_name:'Ева'};
+  assert.deepEqual(pushCopy(row),{title:'👤 Заявка в друзья',body:'Тебя хотят добавить в друзья.'});
+  assert.deepEqual(pushCopy({...row,event_preview:true}),{title:'👤 Заявка в друзья',body:'Ева хочет добавить тебя в друзья.'});
+  assert.equal(pushCopy({...row,kind:'invite',message_exists:true,event_preview:true}).title,'🍿 Приглашение в кинозал');
+  assert.equal(pushCopy({kind:'achievement',source_key:'first-frame'}).body,'Ты получил достижение «Первый кадр»!');
+  assert.equal(pushCopy({kind:'achievement',source_key:'unknown'}).title,'🏆 Новое достижение');
+  assert.equal(pushCopy({kind:'system',source_key:'release:1.2.0'}).title,'✨ Что нового · 1.2.0');
 });
