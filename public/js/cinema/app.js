@@ -1509,7 +1509,7 @@ function watchNormalize(items,preserveIds=true){
   id:preserveIds&&typeof item.id==='string'&&item.id?item.id:watchId(),
   name:item.name.trim().slice(0,120),status:Object.hasOwn(watchStatus,item.status)?item.status:'none',
   category:item.category==='moderation'?'moderation':'main',
-  source:typeof item.source==='string'?item.source.slice(0,4000):'',poster:customPoster(item.poster)||''
+  source:watchHttps(item.source)?item.source.trim():'',poster:customPoster(item.poster)||''
  }));
 }
 function watchLoad(initialize=false){
@@ -1751,8 +1751,11 @@ $('watchFile').onchange=async e=>{
   else{const data=JSON.parse(raw);parsed=Array.isArray(data)?data:data?.items}
   if(!Array.isArray(parsed)||!parsed.length)throw Error('Не удалось найти фильмы в файле');
   const entries=watchNormalize(parsed,false);if(!entries.length)throw Error('Нет подходящих записей');
+  const skippedLinks=parsed.filter(item=>item&&typeof item.name==='string'&&item.name.trim()&&
+   typeof item.source==='string'&&item.source.trim()&&!watchHttps(item.source)).length;
+  const warning=skippedLinks?' Некорректные ссылки на видео будут пропущены ('+skippedLinks+'). Фильмы останутся в списке.':'';
   const before=watchRaw;
-  if(await RC.question('confirm','Импортировать '+entries.length+' записей? Они будут добавлены к текущему списку.')){
+  if(await RC.question('confirm','Импортировать '+entries.length+' записей? Они будут добавлены к текущему списку.'+warning)){
    if(before!==watchRaw)throw Error('Список изменился. Повтори импорт.');
    if(watchSave([...watchItems,...entries]))toast('Импортировано: '+entries.length);
   }
