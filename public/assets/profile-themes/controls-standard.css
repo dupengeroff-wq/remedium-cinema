@@ -1,0 +1,54 @@
+/* Remedium Cinema: use the existing notification-control geometry.
+   Scoped to icon-only controls; notification reference, text buttons,
+   profile layout, wallpaper and behavior stay unchanged. */
+html body {
+  --rc-control-edge:var(--theme-border,var(--zt-edge-quiet,var(--rc-default-edge,var(--rc-border,#ffffff42))));
+  --rc-control-ink:var(--theme-ink,var(--rc-ink,#f5f5f5));
+  --rc-control-active:var(--theme-line,var(--rc-accent,#eee));
+}
+html[data-winter-theme] body {
+  --rc-control-edge:var(--ice-line);
+}
+html body :is(.cinema-menu-toggle:not(.rc-notifications-toggle), #playerShell .controls .iconbtn, #playerShell .movie-actions .iconbtn, #cinemaChat #send, .direct-compose .direct-send, .cinema-tool-close:not(.rc-notifications-close), .rc-modal-close:not(.rc-notifications-close), #socialDialog .dialog-close, #cinemaChat #askPause, .profile-history-details .history-cover-edit.btn) {
+  box-sizing:border-box!important;
+  border:1px solid var(--rc-control-edge)!important;
+  box-shadow:none!important;text-shadow:none!important;
+  color:var(--rc-control-ink)!important;
+  padding:0!important;
+}
+html body :is(.cinema-menu-toggle:not(.rc-notifications-toggle), #playerShell .controls .iconbtn, #playerShell .movie-actions .iconbtn, #cinemaChat #send, .direct-compose .direct-send) {
+  flex:0 0 44px!important;width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;max-width:44px!important;
+  border-radius:var(--rc-radius-control,11px)!important;
+}
+html body :is(.cinema-tool-close:not(.rc-notifications-close), .rc-modal-close:not(.rc-notifications-close), #socialDialog .dialog-close, #cinemaChat #askPause, .profile-history-details .history-cover-edit.btn) {
+  flex:0 0 32px!important;width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;max-width:32px!important;
+  border-radius:9px!important;
+}
+/* Match the active theme's existing controls, not a new color palette. */
+html:not([data-winter-theme]) body #playerShell :is(.controls,.movie-actions) .iconbtn {
+  background:var(--theme-button,var(--zt-button,var(--rc-default-micro,#ffffff08)))!important;
+}
+html body :is(.cinema-menu-toggle:not(.rc-notifications-toggle), #playerShell .controls .iconbtn, #playerShell .movie-actions .iconbtn, #cinemaChat #send, .direct-compose .direct-send, .cinema-tool-close:not(.rc-notifications-close), .rc-modal-close:not(.rc-notifications-close), #socialDialog .dialog-close, #cinemaChat #askPause, .profile-history-details .history-cover-edit.btn):is(:hover,:active):not(:disabled) {
+  border-color:var(--rc-control-active)!important;
+}
+html body :is(.cinema-menu-toggle:not(.rc-notifications-toggle), #playerShell .controls .iconbtn, #playerShell .movie-actions .iconbtn, #cinemaChat #send, .direct-compose .direct-send, .cinema-tool-close:not(.rc-notifications-close), .rc-modal-close:not(.rc-notifications-close), #socialDialog .dialog-close, #cinemaChat #askPause, .profile-history-details .history-cover-edit.btn):focus-visible {
+  outline:2px solid var(--rc-control-active);outline-offset:2px;
+}
+html body :is(#playerShell .controls .iconbtn,#playerShell .movie-actions .iconbtn,#cinemaChat #send,.direct-compose .direct-send) svg {
+  display:block;width:20px!important;height:20px!important;
+  flex:none;stroke-width:1.5;pointer-events:none;
+}
+html body .profile-history-details .history-cover-edit.btn svg {
+  width:16px!important;height:16px!important;stroke-width:1.5;
+}
+/* Preserve a large hand; center the painted bounds in the 32px frame. */
+html body #cinemaChat #askPause:not([hidden]) {
+  display:grid!important;place-items:center;line-height:1;
+}
+html body #cinemaChat #askPause svg {
+  display:block;width:24px!important;height:24px!important;
+  flex:none;margin:0!important;transform:none!important;pointer-events:none;
+}
+html body #cinemaChat #askPause[hidden] {display:none!important;}
