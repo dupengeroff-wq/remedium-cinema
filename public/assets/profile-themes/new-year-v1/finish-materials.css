@@ -8,12 +8,12 @@ html[data-winter-theme]{
   --winter-ground: url('./friends-landscape.webp');
   --winter-sky: url('./sky-field.webp');
   --winter-fir: url('./fir-highlight.webp');
-  --cap-left: url('./snow-medium-left.webp');
-  --cap-right: url('./snow-medium-right.webp');
-  --cap-fill: url('./snow-mid.webp');
+  --cap-left: url('/assets/profile-themes/new-year-v1/snow-medium-left.webp');
+  --cap-right: url('/assets/profile-themes/new-year-v1/snow-medium-right.webp');
+  --cap-fill: url('/assets/profile-themes/new-year-v1/snow-mid.webp');
   --cap-mini: url('./snow-small.webp');
-  --ice-left: url('./frost-left.webp');
-  --ice-right: url('./frost-right.webp');
+  --ice-left: url('/assets/profile-themes/new-year-v1/frost-left.webp');
+  --ice-right: url('/assets/profile-themes/new-year-v1/frost-right.webp');
   --cap-size: clamp(29px,11%,56px) auto;
   --cap-drop: 0px;
   --haze: radial-gradient(ellipse 42px 3px at 57% 100%,#ecc49180,transparent 95%);
@@ -78,8 +78,8 @@ html[data-winter-theme] body :is(#wishCompose,#wishInbox,#socialDialog,#rcNotifi
   #movieInvite),
 html[data-winter-theme] body :is(dialog[open],.cinema-menu),
 html[data-winter-theme] body.cinema-page #entry.overlay .modal{
-  --cap-left:url('./snow-large-left.webp');
-  --cap-right:url('./snow-large-right.webp');
+  --cap-left:url('/assets/profile-themes/new-year-v1/snow-large-left.webp');
+  --cap-right:url('/assets/profile-themes/new-year-v1/snow-large-right.webp');
   --cap-size:clamp(44px,19%,100px) auto;
   --frost-size:clamp(34px,13%,75px);
   background:var(--trim),var(--ice-shell)!important;background-origin:border-box!important;
@@ -138,8 +138,8 @@ html[data-winter-theme] body.cinema-page #entry.overlay .modal{
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 html[data-winter-theme] body :is(#cinemaChat,#playerShell:not(.is-fullscreen),.direct-room)::after{
-  --cap-left:url('./snow-large-left.webp');
-  --cap-right:url('./snow-large-right.webp');
+  --cap-left:url('/assets/profile-themes/new-year-v1/snow-large-left.webp');
+  --cap-right:url('/assets/profile-themes/new-year-v1/snow-large-right.webp');
   --cap-size:clamp(43px,19%,100px) auto;
 }
 html[data-winter-theme] body :is(.history-filter .field,.watch-item-dialog .field){

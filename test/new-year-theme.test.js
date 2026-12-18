@@ -39,3 +39,15 @@ test('Database allows new theme and retains all old values without editing user 
     await assert.rejects(db.exec("UPDATE users SET profile_theme='unrelated' WHERE id='u'"),{code:'23514'});
   }finally{await db.close();}
 });
+
+test('winter materials used by other stylesheets resolve from the public root',async()=>{
+  const base='/assets/profile-themes/new-year-v1/';
+  const css=await read('public'+base+'finish-materials.css');
+  const tokens=[...css.matchAll(/--(?:cap-left|cap-right|cap-fill|ice-left|ice-right)\s*:\s*url\(['"]?([^'")]+)/g)];
+  assert.ok(tokens.length>=5);
+  for(const [,asset] of tokens){
+    assert.ok(asset.startsWith(base),asset);
+    const image=await readFile(new URL('../public'+asset,import.meta.url));
+    assert.equal(image.subarray(8,12).toString(),'WEBP',asset);
+  }
+});
