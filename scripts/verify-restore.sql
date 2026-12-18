@@ -1,4 +1,7 @@
 DO $verify$
+DECLARE
+  required record;
+  relation_name text;
 BEGIN
   IF to_regclass('public.users') IS NULL OR to_regclass('public.direct_messages') IS NULL
      OR to_regclass('public.watch_credits') IS NULL OR to_regclass('public.cinema_rooms') IS NULL
@@ -8,6 +11,49 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name='012_film_ratings.sql') THEN
     RAISE EXCEPTION 'Required ratings migration is missing';
   END IF;
+  -- Check each known migration through the restored version, not later releases.
+  -- Keep this list aligned with the registry and the tables owned by each step.
+  FOR required IN
+    SELECT expected.* FROM (VALUES
+      ('001_accounts.sql', ARRAY['users','profile_privacy','auth_sessions','recovery_codes','friendships','cinema_rooms','conversations','conversation_members','direct_messages','watch_sessions','watch_participants','watch_credits','shared_watch_intervals']::text[]),
+      ('002_room_chat_and_profile_visibility.sql', ARRAY['profile_watch_exclusions']::text[]),
+      ('003_watch_movie_details.sql', ARRAY['watch_movie_details']::text[]),
+      ('004_watch_room_covers.sql', ARRAY['watch_room_movie_details']::text[]),
+      ('005_profile_theme.sql', ARRAY[]::text[]),
+      ('006_personal_watch_history.sql', ARRAY[]::text[]),
+      ('007_profile_theme_options.sql', ARRAY[]::text[]),
+      ('008_cinema_chat_and_themes.sql', ARRAY['cinema_room_chats']::text[]),
+      ('009_shared_watch_history.sql', ARRAY[]::text[]),
+      ('010_zero_two.sql', ARRAY[]::text[]),
+      ('011_default_profile_theme.sql', ARRAY[]::text[]),
+      ('012_film_ratings.sql', ARRAY['film_ratings']::text[]),
+      ('013_film_metadata_cache.sql', ARRAY['film_metadata_cache']::text[]),
+      ('015_profile_badges.sql', ARRAY[]::text[]),
+      ('016_return_welcome.sql', ARRAY[]::text[]),
+      ('017_public_ids_owner.sql', ARRAY[]::text[]),
+      ('018_achievements.sql', ARRAY['user_achievements','achievement_jobs','achievement_calendar','achievement_friends','achievement_chat','achievement_spins','achievement_endings','achievement_finishes']::text[]),
+      ('019_achievement_notifications.sql', ARRAY['achievement_progress_snapshots','achievement_notification_claims']::text[]),
+      ('020_coraline_theme.sql', ARRAY[]::text[]),
+      ('021_notifications.sql', ARRAY['notifications','notification_preferences']::text[]),
+      ('022_web_push.sql', ARRAY['push_subscriptions','push_preferences','push_deliveries']::text[]),
+      ('023_control.sql', ARRAY['control_owner','control_audit','control_announcements','control_releases','control_recovery']::text[]),
+      ('024_zero_two_white_theme.sql', ARRAY[]::text[]),
+      ('025_remove_zero_two_white_theme.sql', ARRAY[]::text[]),
+      ('026_new_year_night_theme.sql', ARRAY[]::text[]),
+      ('027_admin_recovery.sql', ARRAY['admin_recovery_settings','admin_recovery_requests']::text[])
+    ) AS expected(migration, relations)
+    WHERE expected.migration <= (SELECT max(name) FROM public.schema_migrations)
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM public.schema_migrations WHERE name=required.migration) THEN
+      RAISE EXCEPTION 'Missing restored migration: %', required.migration;
+    END IF;
+    FOREACH relation_name IN ARRAY required.relations LOOP
+      IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_tables
+                     WHERE schemaname='public' AND tablename=relation_name) THEN
+        RAISE EXCEPTION 'Missing restored table: %', relation_name;
+      END IF;
+    END LOOP;
+  END LOOP;
   IF EXISTS (
     SELECT 1 FROM film_ratings r LEFT JOIN users u ON u.id=r.user_id
     WHERE u.id IS NULL OR char_length(r.movie_id) NOT BETWEEN 1 AND 256

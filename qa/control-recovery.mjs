@@ -32,7 +32,19 @@ try{
   await fixtureMigrate(()=>pool,owner);
   const dump=execFileSync('pg_dump',['-Fc','--dbname',a.database]);
   execFileSync('pg_restore',['--exit-on-error','--single-transaction','--no-owner','--no-privileges','--dbname',b.database],{input:dump});
-  await b.db.exec(await readFile('scripts/verify-restore.sql','utf8'));
+  const verify=await readFile('scripts/verify-restore.sql','utf8');
+  await b.db.exec(verify);
+  const target=new pg.Client({connectionString:b.database});
+  await target.connect();
+  try{
+    await target.query('BEGIN');
+    await target.query('ALTER TABLE admin_recovery_settings RENAME TO qa_hidden_settings');
+    await assert.rejects(target.query(verify),/Missing restored table/);
+  }finally{
+    await target.query('ROLLBACK');
+    await target.end();
+  }
+  await b.db.exec(verify);
   assert.equal((await b.db.query('SELECT user_id FROM control_owner')).rows[0].user_id,owner);
   console.log('Repeated migration and isolated pg_dump, pg_restore, verify-restore.sql passed');
 }finally{await pool.end();await a.close();await b.close();}

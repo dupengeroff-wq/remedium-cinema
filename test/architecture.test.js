@@ -33,3 +33,15 @@ test('both HTML shells reference existing public assets',async()=>{
     for(const [,asset] of assets)assert.ok(statSync(join(publicDir,asset)).isFile(),asset);
   }
 });
+
+test('restore checklist tracks migration order and tables created by the current schema',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const sql=await readFile(new URL('../scripts/verify-restore.sql',import.meta.url),'utf8');
+  const checks=[...sql.matchAll(/\('([^']+\.sql)', ARRAY\[([^\]]*)\]::text\[\]\)/g)];
+  assert.deepEqual(checks.map(match=>match[1]),migrationFiles);
+  for(const [,name,entries] of checks){
+    const source=await readFile(new URL('../migrations/'+name,import.meta.url),'utf8');
+    const created=[...source.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/gi)].map(match=>match[1]);
+    assert.deepEqual([...entries.matchAll(/'(\w+)'/g)].map(match=>match[1]),created,name);
+  }
+});
