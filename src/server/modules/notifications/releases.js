@@ -2,6 +2,11 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.3.0',date:'2026-12-18',title:'Компактные уведомления',
+    summary:'Необязательный эксперимент с компактным отображением push без отдельного заголовка.',
+    features:[{title:'Компактные push (эксперимент)',description:'В настройках можно включить или отключить новый формат. Системная строка источника зависит от устройства.'}],improvements:[],fixes:[]
+  },
+  {
     version:'1.2.0',date:'2026-12-18',title:'Уведомления без лишнего',
     summary:'Единый стиль семи типов push, короткие заголовки и тексты, новые значки и выбор отображения имён в заявках и приглашениях.',
     features:[{title:'Имена в уведомлениях о друзьях и кино',description:'Можно разрешить показ имён в настройках push.'}],

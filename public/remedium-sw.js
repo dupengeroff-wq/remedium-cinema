@@ -77,9 +77,13 @@ self.addEventListener('push',event=>{
     const tag=typeof delivery.tag==='string'&&/^[\w-]{32}$/.test(delivery.tag)?delivery.tag:id;
     // Older servers return one text field; the new server returns a verified title and body.
     const modern=typeof delivery.body==='string'&&typeof delivery.title==='string';
-    await self.registration.showNotification(modern?delivery.title:'REMEDIUM CINEMA',{
-      body:modern?delivery.body:delivery.title,icon,badge:icon,tag:'rc-app-'+tag,data:{id}
-    });
+    const options={body:modern?delivery.body:delivery.title,icon,badge:icon,tag:'rc-app-'+tag,data:{id}};
+    const title=modern?delivery.title:'REMEDIUM CINEMA';
+    // Opt-in experiment: test the OS template for an empty title; preserve both text fields.
+    if(modern&&delivery.compact===true){
+      try{await self.registration.showNotification('',{...options,body:title+'\n'+options.body});}
+      catch{await self.registration.showNotification(title,options);}
+    }else await self.registration.showNotification(title,options);
     try {
       if(Number.isSafeInteger(delivery.badge)&&delivery.badge>0)await self.navigator.setAppBadge?.(delivery.badge);
       else await self.navigator.clearAppBadge?.();
