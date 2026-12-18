@@ -1,7 +1,7 @@
 import {readdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
-const files=['server.js','media.js'];
+const files=readdirSync('.',{withFileTypes:true}).filter(e=>e.isFile() && /\.m?js$/.test(e.name)).map(e=>e.name);
 function collect(dir) {
   for(const entry of readdirSync(dir,{withFileTypes:true})) {
     const name=join(dir,entry.name);
@@ -9,7 +9,7 @@ function collect(dir) {
     else if(entry.isFile() && /\.m?js$/.test(entry.name)) files.push(name);
   }
 }
-for(const dir of ['lib','src','public','test','scripts']) collect(dir);
+for(const dir of ['lib','src','public','test','scripts','qa','assets']) collect(dir);
 for(const file of files.sort()) {
   const check=spawnSync(process.execPath,['--check',file],{stdio:'inherit'});
   if(check.status!==0) process.exit(check.status||1);
