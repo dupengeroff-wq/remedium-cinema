@@ -112,4 +112,10 @@ app.get('/posters/:filename', (req, res) => {
   });
 });
 
+// Keep missing API and asset requests distinct from a document navigation.
+app.use((req,res,next)=>{
+  if(!['GET','HEAD'].includes(req.method) || !req.get('Accept')?.includes('text/html') ||
+      /^\/(api|assets|posters|socket\.io)(?:\/|$)/.test(req.path))return next();
+  res.status(404).set('Cache-Control','no-store').sendFile(path.join(publicDir,'not-found.html'));
+});
 }
