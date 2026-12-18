@@ -52,3 +52,41 @@ html body #cinemaChat #askPause svg {
   flex:none;margin:0!important;transform:none!important;pointer-events:none;
 }
 html body #cinemaChat #askPause[hidden] {display:none!important;}
+
+/* A focused field keeps a single themed border, including iOS touch focus.
+   Preserve visible keyboard navigation for non-text controls. */
+html body {
+  --rc-field-focus-edge:var(--theme-line,var(--zt-edge,var(--rc-accent,#888)));
+}
+html:not([data-site-theme]):not([data-winter-theme]) body{
+  --rc-field-focus-edge:#858585;
+}
+html[data-winter-theme] body{
+  --rc-field-focus-edge:var(--ice-line,#b7d7f0bc);
+}
+html body :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=file],[type=button],[type=submit],[type=reset],[type=color],[type=hidden]):is(:focus,:focus-visible),
+html body.cinema-page #cinemaChat .chatinput .field:is(:focus,:focus-visible),
+html body.social-page #socialMain .direct-compose textarea.field:is(:focus,:focus-visible),
+html body dialog.watch-item-dialog .cinema-tool-body input.field:is(:focus,:focus-visible),
+html body #watchlist#watchlist :is(input.field,select.watch-control):is(:focus,:focus-visible) {
+  outline:none!important;outline-offset:0!important;
+  box-shadow:none!important;
+  border-color:var(--rc-field-focus-edge)!important;
+  caret-color:var(--rc-field-focus-edge);
+  -webkit-tap-highlight-color:transparent;
+}
+/* Inputs whose visible frame belongs to a surrounding component. */
+html body :is(.auth-input,.watch-search):focus-within,
+html body.cinema-page #pollPanel .field.poll-input:focus-within {
+  outline:none!important;box-shadow:none!important;
+  border-color:var(--rc-field-focus-edge)!important;
+}
+html body :is(.auth-input,.watch-search,.poll-input) :is(input,textarea):focus {
+  outline:none!important;box-shadow:none!important;border-color:transparent!important;
+}
+html body :is(button,a[href],summary):focus:not(:focus-visible){
+  outline:none!important;
+}
+html body :is(button,a[href],summary):focus-visible {
+  outline-color:var(--rc-field-focus-edge)!important;
+}
