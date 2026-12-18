@@ -53,7 +53,7 @@
   const head=el('div',null,'rc-notifications-heading');
   const title=el('h2','Уведомления');
   title.id='rcNotificationsTitle';
-  const close=button(null,'rc-notifications-close rc-modal-close',()=>dialog.close());
+  const close=button(null,'rc-notifications-close rc-modal-close',dismiss);
   close.setAttribute('aria-label','Закрыть уведомления');
   title.tabIndex=-1;
   title.autofocus=true;
@@ -86,7 +86,7 @@
 
   let account=null, generation=0, view='all', unread=0, through='0', clockOffset=0;
   let items=[],next=null,loaded=false,inFlight=false,paging=false,queued=false,mutating=false;
-  let revision=0,timer,retries=0, socket,settingsView;
+  let revision=0,timer,retries=0, socket,settingsView,closingAnimation=null;
   const relative=new Intl.RelativeTimeFormat('ru',{numeric:'always'});
   const dates=new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric'});
 
@@ -95,6 +95,7 @@
     window.CinemaPwa?.badge(count);
     badge.hidden=count===0;
     badge.textContent=count>99?'99+':String(count);
+    onlyUnread.textContent='Непрочитанные'+(count?' · '+(count>99?'99+':String(count)):'');
     bell.setAttribute('aria-label',count?'Уведомления, непрочитанных: '+count:'Уведомления');
     readAll.disabled=!count || mutating;
   }
@@ -330,6 +331,33 @@
     wake(0);
   }
 
+  // Animate only user-initiated dismissal. Forced fullscreen/account closes
+  // keep their immediate native behavior.
+  function dismiss(){
+    if(!dialog.open||closingAnimation)return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof dialog.animate!=='function'){
+      dialog.close();return;
+    }
+    const currentStyle=getComputedStyle(dialog);
+    dialog.setAttribute('data-closing','');
+    const animation=dialog.animate([
+      {opacity:currentStyle.opacity,transform:currentStyle.transform==='none'?'translateY(0)':currentStyle.transform},
+      {opacity:0,transform:'translateY(-4px)'}
+    ],{duration:180,easing:'ease-in',fill:'forwards'});
+    closingAnimation=animation;
+    animation.finished.then(()=>{
+      if(closingAnimation!==animation)return;
+      if(dialog.open)dialog.close();
+    },()=>{
+      if(closingAnimation!==animation)return;
+      closingAnimation=null;
+      dialog.removeAttribute('data-closing');
+    });
+  }
+  dialog.addEventListener('cancel',event=>{
+    event.preventDefault();dismiss();
+  });
+
   // Keep the focus return, but only show a keyboard ring for keyboard dismissal.
   const resetBellRing=()=>bell.removeAttribute('data-pointer-return');
   dialog.addEventListener('pointerdown',()=>bell.setAttribute('data-pointer-return',''));
@@ -337,6 +365,8 @@
   bell.addEventListener('blur',resetBellRing);
   bell.addEventListener('keydown',resetBellRing);
   dialog.addEventListener('close',()=>{
+    const animation=closingAnimation;closingAnimation=null;animation?.cancel();
+    dialog.removeAttribute('data-closing');
     revision++;
     resetReleaseView();
     bell.setAttribute('aria-expanded','false');
@@ -345,7 +375,7 @@
   dialog.addEventListener('click',event=>{
     if(event.target!==dialog)return;
     const rect=dialog.getBoundingClientRect();
-    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dismiss();
   });
   function closeForFullscreen(){if(dialog.open&&fullscreen())dialog.close();}
   for(const event of ['fullscreenchange','webkitfullscreenchange','webkitbeginfullscreen']){
