@@ -10,16 +10,17 @@ const bucket=process.env.SUPABASE_AVATAR_BUCKET?.trim()||'avatars';
 const quota=limiter(8,60000,req=>req.user.id);
 const maxBytes=5*1024*1024;
 const avatarDecodes=createWorkLimit(2);
+const storageUnavailable='Загрузка фото временно недоступна. Попробуй позже.';
 
 function storageSettings() {
   const key=process.env.SUPABASE_SECRET_KEY?.trim()||process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  ensure(key,503,'В Render нужно добавить секретный ключ Supabase (SUPABASE_SECRET_KEY).');
-  ensure(!key.startsWith('sb_publishable_'),503,'Для загрузки нужен секретный ключ Supabase, начинающийся с sb_secret_.');
-  ensure(/^[A-Za-z0-9_-]{1,60}$/.test(bucket),503,'Проверь имя бакета в SUPABASE_AVATAR_BUCKET.');
+  ensure(key,503,storageUnavailable);
+  ensure(!key.startsWith('sb_publishable_'),503,storageUnavailable);
+  ensure(/^[A-Za-z0-9_-]{1,60}$/.test(bucket),503,storageUnavailable);
   let base;
   try { base=new URL(process.env.SUPABASE_URL?.trim()); } catch {}
   ensure(base?.protocol==='https:' && base.hostname.endsWith('.supabase.co') && !base.username && !base.password && !base.port,
-    503,'В Render укажи адрес проекта Supabase в SUPABASE_URL: https://<проект>.supabase.co.');
+    503,storageUnavailable);
   return {base,key};
 }
 
@@ -77,10 +78,7 @@ export function mountAvatars(app) {
     const key=req.user.id+'/'+crypto.randomUUID()+'.webp';
     const response=await storage('object/'+bucket+'/'+key,{method:'POST',
       headers:{'Content-Type':'image/webp','x-upsert':'false'},body:bytes});
-    if([400,401,403,404].includes(response.status)) {
-      ensure(false,503,'Хранилище отклонило загрузку. Проверь адрес проекта, ключ и бакет avatars.');
-    }
-    ensure(response.ok,503,'Не удалось сохранить фото.');
+    ensure(response.ok,503,storageUnavailable);
     try {
       const old=await transaction(async client=>{
         const {rows:[row]}=await client.query('SELECT avatar_key FROM users WHERE id=$1 FOR UPDATE',[req.user.id]);
