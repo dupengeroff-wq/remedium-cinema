@@ -336,3 +336,90 @@ Chromium и WebKit через локальный HTTPS подтвердили ma
 Локально, без переноса пользовательских записей. 26 миграций, 42 таблицы, 42 первичных ключа, 55 внешних, 12 ограничений уникальности, 59 CHECK, 91 индекс, невалидных нет. В тестовой схеме нет политик RLS и прав PUBLIC на таблицы, контроль пользователей обеспечивает сервер. Права ролей на рабочей БД не проверены. Из 5000 синтетических уведомлений нет дубликатов ключа по получателю и типу. EXPLAIN ANALYZE страницы из 20 строк, Index Only Scan notifications_history, 0,033 и 0,079 мс для двух локальных прогонов.
 
 Прошли два параллельных запуска миграций, 12 транзакций начисления, 8 одновременных запросов наград, повторное подтверждение и проверка двух участников. Расчёт на 180004 интервалах 793 мс при повторном прогоне. В qa/control-recovery.mjs основная версия читала расширенную схему. Два запуска миграций, pg_dump, pg_restore в отдельный пустой кластер, проверка владельца и SQL прошли. Схема 012 прошла отдельно. Проверка копии с пропущенной таблицей теперь отклоняет её, откат тестовой транзакции восстанавливает положительный результат. Набор структуры 4/4. Шифрование копии, её внешнее хранилище, расписание и восстановление фактической рабочей БД не проверены.
+
+## 24 · Проверены ответы 78 из 78 пар метода и маршрута API.
+
+В чистых локальных БД PostgreSQL 17 проверены 100/100 тестов до добавления файла test/api-contract.test.js, затем 2/2 его теста и дополнительные сценарии. По журналу статусов без тел и параметров, на 76 маршрутах получен хотя бы один ответ 2xx. Оба старых DELETE личной переписки штатно возвращают 405 после проверки прав. Все 78 прошли проверку без сессии, в том числе JSON, no-store, публичные ответы и 401. Проверены ошибки формата и размера JSON, обновление резервных кодов и пароля на синтетической записи, отзыв старой сессии, повторное освобождение уведомления, 12 значков, метаданные фильма из фикстуры и конкурирующие ответы на приглашение выбрать тему. Из двух ответов только один применил изменение.
+
+Границы проверки — реальные внешние провайдеры не использовались. Таблица отражает наблюдаемые ответы, включая ожидаемые отказы и имитацию недоступных интеграций. Все комбинации ролей, размеров, тайм-аутов, лимитов, повторов и конкурентных запросов на каждом методе не проверены.
+
+| Метод и шаблон | HTTP в локальных прогонах |
+|---|---|
+| `GET /api/achievements` | 200, 401 |
+| `POST /api/achievements/notifications/ack` | 200, 401, 409 |
+| `POST /api/achievements/notifications/claim` | 200, 401 |
+| `POST /api/achievements/notifications/prepare` | 200, 401, 403, 409 |
+| `POST /api/achievements/notifications/release` | 200, 401 |
+| `GET /api/admin/:section` | 200, 400, 401, 403, 503 |
+| `POST /api/admin/drafts` | 200, 400, 401, 403, 409 |
+| `POST /api/admin/preview` | 200, 401, 404, 409 |
+| `POST /api/admin/publish` | 200, 400, 401, 403, 409 |
+| `GET /api/admin/recovery-requests` | 200, 401, 403 |
+| `POST /api/admin/recovery-requests/decision` | 200, 401, 403, 409 |
+| `POST /api/admin/recovery-requests/settings` | 200, 401 |
+| `POST /api/admin/section-visibility` | 200, 400, 401, 403 |
+| `GET /api/admin/section-visibility` | 200, 401 |
+| `GET /api/admin/session` | 200, 401 |
+| `POST /api/auth/login` | 200, 400, 401 |
+| `POST /api/auth/logout` | 200, 401 |
+| `GET /api/auth/me` | 200 |
+| `POST /api/auth/password` | 200, 401 |
+| `POST /api/auth/recover` | 200, 400, 403 |
+| `POST /api/auth/recovery-codes` | 200, 401 |
+| `POST /api/auth/recovery-complete` | 200, 400, 403, 409 |
+| `POST /api/auth/recovery-request` | 202, 400, 403 |
+| `POST /api/auth/recovery-status` | 200 |
+| `POST /api/auth/register` | 201, 400, 403 |
+| `POST /api/auth/return-welcome` | 200, 401 |
+| `GET /api/auth/sessions` | 200, 401 |
+| `DELETE /api/auth/sessions/:id` | 200, 401, 404 |
+| `GET /api/avatars/:id` | 200, 401, 404 |
+| `POST /api/dialogs` | 200, 401, 403 |
+| `GET /api/dialogs` | 200, 401 |
+| `DELETE /api/dialogs/:id` | 401, 404, 405 |
+| `POST /api/dialogs/:id/messages` | 201, 401 |
+| `GET /api/dialogs/:id/messages` | 200, 401, 404 |
+| `DELETE /api/dialogs/:id/messages/:message` | 401, 404, 405 |
+| `POST /api/dialogs/:id/read` | 200, 401 |
+| `GET /api/dialogs/unread` | 200, 401 |
+| `GET /api/export` | 200, 401 |
+| `GET /api/film-details` | 200, 400, 401 |
+| `GET /api/friends` | 200, 401 |
+| `POST /api/friends/:id` | 200, 401, 403 |
+| `PATCH /api/friends/:id` | 200, 401 |
+| `DELETE /api/friends/:id` | 200, 401 |
+| `POST /api/friends/:id/invite` | 201, 401 |
+| `GET /api/notifications` | 200, 400, 401 |
+| `POST /api/notifications/:id/read` | 200, 401, 403, 404 |
+| `POST /api/notifications/read-all` | 200, 401 |
+| `GET /api/notifications/releases` | 200, 401 |
+| `PATCH /api/notifications/settings` | 200, 400, 401, 409 |
+| `GET /api/notifications/settings` | 200, 401 |
+| `POST /api/notifications/system` | 200, 401, 403 |
+| `GET /api/notifications/unread` | 200, 401 |
+| `GET /api/people` | 200, 401 |
+| `PATCH /api/profile` | 200, 400, 401, 413 |
+| `GET /api/profile/avatar` | 200, 401 |
+| `PUT /api/profile/avatar` | 200, 400, 401, 503 |
+| `DELETE /api/profile/avatar` | 200, 401 |
+| `PATCH /api/profile/badge` | 200, 400, 401, 403 |
+| `GET /api/profile/friend-preview` | 200, 401 |
+| `PATCH /api/profile/privacy` | 200, 401 |
+| `GET /api/profile/shared/:id` | 200, 401 |
+| `PATCH /api/profile/theme` | 200, 400, 401, 403 |
+| `GET /api/profile/theme-invitation` | 200, 401 |
+| `POST /api/profile/theme-invitation` | 200, 401, 403 |
+| `GET /api/profiles/:id` | 200, 401 |
+| `GET /api/profiles/:id/friends` | 200, 401, 404 |
+| `GET /api/push/capability` | 200 |
+| `GET /api/push/deliver/:id` | 200, 401, 404 |
+| `GET /api/push/settings` | 200, 401 |
+| `PATCH /api/push/settings` | 200, 401 |
+| `POST /api/push/subscribe` | 200, 400, 401, 409 |
+| `POST /api/push/unsubscribe` | 200, 401, 403 |
+| `GET /api/section-visibility` | 200 |
+| `GET /api/shared/:id` | 200, 401, 404 |
+| `DELETE /api/watch-history/:id` | 200, 401, 404 |
+| `PATCH /api/watch-history/:id/cover` | 200, 401, 404, 409 |
+| `GET /api/watch-history/:id/cover-search` | 200, 401, 404 |
+| `PUT /api/watch-history/:id/rating` | 200, 400, 401, 404 |
