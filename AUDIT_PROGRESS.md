@@ -26,3 +26,19 @@
 ## 06 · Проверка сценариев стенда
 
 После 41047ff9 через GitHub REST восстановлена история 55 запусков QA, просмотрены шаги всех 30 неуспешных. Проверены семь Python-сценариев, дополнительные проверки PostgreSQL и неподхваченные скрипты. R1-18…23. Незавершённое — сравнение новой классификации с прежними 17 RC и окончательная проверка GitHub.
+
+## 07 · Закрытие инвентаризации
+
+Сверены 17 исторических карточек и 22 коммита. На контрольном чтении после dca856b8 в GitHub 47 веток с учётом отчётной и 10 в QA, от main только 9 новых Markdown-файлов. Вершины main, QA main и прежнего аудита совпали с исходными, Render по-прежнему указывает на main. Сводка и ограничения внесены в AUDIT_REPORT.md. Все 23 записи R1 открыты для последующих решений по отдельному заданию.
+
+| Этап | Контрольное сохранение |
+|---|---|
+| 1 | [2ee1a2c67ae61d1a8344b9c0f5b216321a341c11](https://github.com/dupengeroff-wq/remedium-cinema/commit/2ee1a2c67ae61d1a8344b9c0f5b216321a341c11) |
+| 2 | [85251adb5e039b2fcab7871f1f52c8f99a11c10f](https://github.com/dupengeroff-wq/remedium-cinema/commit/85251adb5e039b2fcab7871f1f52c8f99a11c10f) |
+| 3 | [47de2990d2b6effd2c2c93cb45183bf2d5b44ea5](https://github.com/dupengeroff-wq/remedium-cinema/commit/47de2990d2b6effd2c2c93cb45183bf2d5b44ea5) |
+| 4 | [d5c24f364d0def16940fdc194419fdcbab079b87](https://github.com/dupengeroff-wq/remedium-cinema/commit/d5c24f364d0def16940fdc194419fdcbab079b87) |
+| 5 | [41047ff9f08304013e9e227c7ac0457ae883faa5](https://github.com/dupengeroff-wq/remedium-cinema/commit/41047ff9f08304013e9e227c7ac0457ae883faa5) |
+| 6 | [dca856b85bfe29f20d02a1c32362f2120998eb1e](https://github.com/dupengeroff-wq/remedium-cinema/commit/dca856b85bfe29f20d02a1c32362f2120998eb1e) |
+| 7 | Финальная сверка — [история журнала](https://github.com/dupengeroff-wq/remedium-cinema/commits/audit/recheck-20261219-01/AUDIT_PROGRESS.md) |
+
+Точка остановки — документация задания №1. Итоговый SHA находится в истории этой ветки, поскольку содержимое коммита не может ссылаться на собственный ещё не вычисленный SHA. Продолжение только после нового сообщения владельца. Технические ограничения и незавершённые проверки перечислены в конце отчёта.
