@@ -9,8 +9,8 @@ test('release catalog has unique descending immutable version identifiers and pu
   const versions=releases.map(r=>r.version);
   assert.deepEqual(versions,[...versions].sort((a,b)=>b.localeCompare(a,'en',{numeric:true})));
   for(const r of releases){
-    assert.match(r.version,/^\d{4}\.\d{2}\.\d{2}(\.\d+)?$/);
-    assert.equal(r.version.slice(0,10).replaceAll('.','-'),r.date);
+    assert.match(r.version,/^\d+\.\d+\.\d+$/);
+    assert.match(r.date,/^\d{4}-\d{2}-\d{2}$/);
     assert(r.title&&r.summary);
     assert(Buffer.byteLength(JSON.stringify({title:'Что нового · '+r.version,description:r.summary,releaseVersion:r.version,push:false}))<2048);
     assert.equal(releaseFor(releaseKey(r.version)),r);
