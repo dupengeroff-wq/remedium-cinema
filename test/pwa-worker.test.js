@@ -74,6 +74,13 @@ test('worker verifies the current authenticated device before displaying or open
   assert.equal(h.shown[0][0],'REMEDIUM CINEMA');
   assert.equal(h.shown[0][1].body,'Новое сообщение');
   assert.deepEqual(h.badges,[4]);
+  h.respond(()=>Response.json({show:true,title:'✨ Что нового · 1.0.0',body:'Новый уровень уюта.',badge:5,path:'/?updates=1'}));
+  await h.dispatch('push',push);
+  assert.equal(h.shown[1][0],'✨ Что нового · 1.0.0');
+  assert.equal(h.shown[1][1].body,'Новый уровень уюта.');
+  await h.dispatch('notificationclick',click);
+  assert.equal(h.opened.at(-1),h.origin+'/?updates=1');
+  h.respond(()=>Response.json({path:'/messages/'+id}));
   await h.dispatch('notificationclick',click);
   assert.equal(h.opened.at(-1),h.origin+'/messages/'+id);
   for(const path of ['//fixture.invalid/','/\\fixture.invalid','/api/auth/me','https://fixture.invalid/','/?room=secret']){

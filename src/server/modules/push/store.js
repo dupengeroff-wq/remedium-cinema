@@ -56,7 +56,7 @@ export async function unsubscribe(user,session,endpoint) {
 
 export async function opening(id,user,session) {
   const {rows:[row]}=await query(`
-    SELECT n.metadata->>'href' AS href,n.kind,n.conversation_id,n.sender_id,n.category,p.binding,
+    SELECT n.metadata->>'href' AS href,n.source_key,n.kind,n.conversation_id,n.sender_id,n.category,p.binding,
       n.read_at IS NULL AND j.expires_at>statement_timestamp() AS "show",
       dm.id IS NOT NULL AS message_exists,
       f.status='pending' AS incoming

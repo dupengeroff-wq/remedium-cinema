@@ -12,7 +12,7 @@ test('release catalog has unique descending immutable version identifiers and pu
     assert.match(r.version,/^\d+\.\d+\.\d+$/);
     assert.match(r.date,/^\d{4}-\d{2}-\d{2}$/);
     assert(r.title&&r.summary);
-    assert(Buffer.byteLength(JSON.stringify({title:'Что нового · '+r.version,description:r.summary,releaseVersion:r.version,push:false}))<2048);
+    assert(Buffer.byteLength(JSON.stringify({title:'Что нового · '+r.version,description:r.summary,releaseVersion:r.version,push:true}))<2048);
     assert.equal(releaseFor(releaseKey(r.version)),r);
     for(const entry of [...r.features,...r.improvements]){
       assert(entry.title&&entry.description);
@@ -26,6 +26,10 @@ test('release notifications reach all four accounts, respect read state and pref
   const f=await notificationFixture();
   t.after(f.close);
   const users=await Promise.all([f.owner,f.alice,f.bob,f.eve].map(f.session));
+  // A subscribed device receives exactly one release delivery; another opted out.
+  for(const user of users.slice(0,2))await f.db.query(`INSERT INTO push_subscriptions(user_id,session_id,endpoint,p256dh,auth_key)
+    SELECT user_id,id,$2,$3,$4 FROM auth_sessions WHERE user_id=$1`,[user.id,'https://fcm.googleapis.com/fcm/send/qa-release-'+user.id,'A'.repeat(87),'B'.repeat(22)]);
+  await f.db.query("INSERT INTO push_preferences(user_id,settings) VALUES($1,'{\"updates\":false}')",[users[1].id]);
   const options={env:{REMEDIUM_TEST_RELEASE_NOTICES:'1'}};
   let app=await f.start(undefined,undefined,options);
   const base='/api/notifications';
@@ -59,7 +63,7 @@ test('release notifications reach all four accounts, respect read state and pref
   assert.equal((await req('/unread',b)).unread,0);
   assert.equal((await req('',b)).items.length,releases.length);
   assert.equal(Number((await f.db.query("SELECT count(*) AS n FROM notifications WHERE source_key LIKE 'release:%'")).rows[0].n),4*releases.length);
-  assert.equal(Number((await f.db.query('SELECT count(*) AS n FROM push_deliveries')).rows[0].n),0);
+  assert.equal(Number((await f.db.query('SELECT count(*) AS n FROM push_deliveries')).rows[0].n),releases.length);
   await app.stop();
   app=await f.start(undefined,undefined,options);
   assert.equal((await req('/unread',a)).unread,releases.length-1);

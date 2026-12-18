@@ -500,9 +500,10 @@
     settingsView?.reset();
     if(id){
       wake(0);
-      if(location.pathname==='/'&&location.search==='?notifications=1'){
+      if(location.pathname==='/'&&['?notifications=1','?updates=1'].includes(location.search)){
+        const updates=location.search==='?updates=1';
         history.replaceState(null,'','/'+location.hash);
-        queueMicrotask(()=>{if(account===id&&!document.querySelector('dialog[open]'))open();});
+        queueMicrotask(()=>{if(account===id&&!document.querySelector('dialog[open]'))(updates?openUpdates:open)();});
       }
     }
   }

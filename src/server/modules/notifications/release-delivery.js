@@ -11,11 +11,19 @@ export async function syncReleaseNotifications(userId) {
   for(const release of [...releases].reverse()) {
     const key=releaseKey(release.version);
     const metadata={title:'Что нового · '+release.version,description:release.summary,
-      releaseVersion:release.version,push:false};
+      releaseVersion:release.version,push:true};
     await query(`SELECT record_notification($1::uuid,NULL,'system','updates',$2,
       statement_timestamp(),NULL,NULL,$3::jsonb)
       WHERE NOT EXISTS (SELECT 1 FROM notifications
         WHERE recipient_id=$1 AND kind='system' AND source_key=$2)`,
       [userId,key,JSON.stringify(metadata)]);
   }
+}
+
+// The production push queue also checks releases without requiring a page to be open.
+// Existing notification uniqueness and per-recipient locks make restarts safe.
+export async function syncPublishedReleaseNotifications() {
+  if(process.env.NODE_ENV==='test' && process.env.REMEDIUM_TEST_RELEASE_NOTICES!=='1')return;
+  const {rows}=await query('SELECT id FROM users ORDER BY id');
+  for(const {id} of rows)await syncReleaseNotifications(id);
 }
