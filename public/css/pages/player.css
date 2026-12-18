@@ -90,7 +90,6 @@ body.cinema-open .wrap,body.cinema-open .layout,body.cinema-open .stage{transfor
  html .cinema-page #cinemaChat.chat:not([hidden]) {height:clamp(410px,64svh,680px)!important;}
 }
 #cinemaChat .chathead h2{min-width:0;margin:0}
-#askPause{flex:0 0 44px;min-width:44px;min-height:44px;color:inherit}
 #cinemaChat [hidden],#pauseNotice[hidden]{display:none!important}
 #roomTyping,.room-chat-event{font-size:11px;color:inherit;opacity:.72;text-align:center;overflow-wrap:anywhere}
 #roomTyping{padding:5px 12px;text-align:left}
@@ -117,14 +116,15 @@ html .cinema-page #cinemaChat.chat:not([hidden]){height:480px!important;min-heig
 @media(max-width:899px) and (orientation:landscape){html .cinema-page #cinemaChat.chat:not([hidden]){height:clamp(300px,64svh,680px)!important}}
 html .cinema-page #cinemaChat .chathead{flex:0 0 64px;box-sizing:border-box;min-height:64px;max-height:64px}
 html .cinema-page #cinemaChat .chat-status{flex-wrap:nowrap;gap:4px}
-#cinemaChat #askPause:not([hidden]){display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:10px;background:transparent;font-size:20px;padding:0}
 #cinemaChat #replyPreview{position:absolute;bottom:calc(64px + 24px);left:0;right:0;z-index:3;background:#171317ed;box-sizing:border-box}
 #cinemaChat .chatinput{flex:0 0 64px;box-sizing:border-box;align-items:center}
 #cinemaChat .messages{scroll-behavior:auto!important;min-block-size:0;overflow-anchor:none}
 #pauseNotice{z-index:100;box-sizing:border-box;font-size:clamp(19px,4vw,36px);background:#17090f99;border:1px solid #e65368;box-shadow:0 0 18px #e6536855;text-shadow:0 1px 5px #000;line-height:1.35}
 
-/* Compact pause request button. */
-html #cinemaChat .chat-status #askPause:not([hidden]){box-sizing:border-box;flex:0 0 34px;width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;border:1px solid rgba(255,255,255,.19)!important;border-radius:9px;background:rgba(255,255,255,.055)!important;color:#f5f5f5!important;box-shadow:none!important;text-shadow:none!important;font-size:16px;padding:0}
+/* Pause request uses the existing close-button frame and theme materials. */
+#cinemaChat #askPause[hidden]{display:none!important}
+#cinemaChat #askPause svg{display:block;flex:none;pointer-events:none}
+#cinemaChat #askPause:disabled{opacity:.35;cursor:not-allowed}
 
 /* Freeze document position only while the mobile cinema composer is focused. */
 html.cinema-chat-locked {overflow:hidden!important;overscroll-behavior:none;scroll-behavior:auto!important}
