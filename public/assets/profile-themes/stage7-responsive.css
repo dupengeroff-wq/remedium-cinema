@@ -115,8 +115,10 @@ html :is(input.field,textarea.field,select.field,.auth-input input){font-size:16
 }
 @media(max-width:350px){
  html:is(:not([data-site-theme]),[data-site-theme="zero-two"],[data-site-theme="hello-kitty-pink"],[data-site-theme="coraline"]) .profile-view .profile-shared .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- html .direct-head{flex-wrap:wrap;gap:6px}
- html .direct-head .grow{flex:1 1 120px}
+ /* Keep the actions beside the avatar even when the name is long. */
+ html .direct-head{flex-wrap:nowrap;gap:6px}
+ html .direct-head .grow{flex:1 1 0;min-width:0}
+ html .direct-head .grow > :is(a,.muted){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  html .profile-actions .btn,html .movie-invite-friend .btn{white-space:normal}
  html .auth-tabs{flex-wrap:wrap}
 }
