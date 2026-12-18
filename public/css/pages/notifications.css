@@ -152,3 +152,5 @@ a.rc-notifications-item:hover{background:color-mix(in srgb,var(--notice-line) 9%
 .rc-release-demo-icon{display:grid;place-items:center;justify-self:center;width:44px;height:44px;border:1px solid var(--notice-edge);border-radius:9px;color:var(--notice-line)}
 .rc-release-demo-icon svg{width:26px;height:26px}
 .rc-release-footer{text-align:center;font-style:italic;padding-top:6px}
+
+@media(prefers-reduced-motion:no-preference){.rc-release-typing{animation:rc-release-pulse 1.6s ease-in-out infinite}@keyframes rc-release-pulse{50%{opacity:.55}}}
