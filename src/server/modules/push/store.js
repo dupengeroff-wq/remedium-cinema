@@ -8,7 +8,7 @@ export const pushCategories=Object.freeze({
 const activeSession='s.revoked_at IS NULL AND s.push_detached_at IS NULL AND s.expires_at>statement_timestamp()';
 const categoryEnabled="(pref.settings->n.category) IS DISTINCT FROM 'false'::jsonb";
 const activeDevice=`p.disabled_at IS NULL AND (p.expiration_at IS NULL OR p.expiration_at>statement_timestamp())`;
-const defaults=settings=>Object.fromEntries(Object.keys(pushCategories).map(key=>[key,settings?.[key]!==false]));
+const defaults=settings=>({...Object.fromEntries(Object.keys(pushCategories).map(key=>[key,settings?.[key]!==false])),messagePreview:settings?.messagePreview===true});
 
 export async function prefs(user,session) {
   const {rows:[row]}=await query(`SELECT
@@ -59,13 +59,17 @@ export async function opening(id,user,session) {
     SELECT n.metadata->>'href' AS href,n.source_key,n.kind,n.conversation_id,n.sender_id,n.category,p.binding,
       n.read_at IS NULL AND j.expires_at>statement_timestamp() AS "show",
       dm.id IS NOT NULL AS message_exists,
+      (pref.settings->'messagePreview')='true'::jsonb AS message_preview,
+      CASE WHEN n.kind='message' AND n.read_at IS NULL AND j.expires_at>statement_timestamp() AND (pref.settings->'messagePreview')='true'::jsonb THEN sender.nickname END AS sender_name,
+      CASE WHEN n.kind='message' AND n.read_at IS NULL AND j.expires_at>statement_timestamp() AND (pref.settings->'messagePreview')='true'::jsonb THEN dm.body END AS message_body,
       f.status='pending' AS incoming
     FROM push_deliveries j JOIN push_subscriptions p ON p.id=j.subscription_id AND p.binding=j.binding
     JOIN notifications n ON n.id=j.notification_id AND n.recipient_id=p.user_id
     JOIN auth_sessions s ON s.id=p.session_id AND s.user_id=p.user_id
     LEFT JOIN push_preferences pref ON pref.user_id=p.user_id
     LEFT JOIN conversation_members m ON m.conversation_id=n.conversation_id AND m.user_id=p.user_id
-    LEFT JOIN direct_messages dm ON dm.id=n.message_id AND dm.conversation_id=m.conversation_id AND dm.deleted_at IS NULL
+    LEFT JOIN direct_messages dm ON dm.id=n.message_id AND dm.conversation_id=m.conversation_id AND dm.sender_id=n.sender_id AND dm.deleted_at IS NULL
+    LEFT JOIN users sender ON sender.id=n.sender_id
     LEFT JOIN friendships f ON n.kind='friend_request'
       AND f.user_a_id=least(n.recipient_id,n.sender_id) AND f.user_b_id=greatest(n.recipient_id,n.sender_id)
       AND notification_friendship_key(f.requester_id,f.created_at)=n.source_key

@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.1.0',date:'2026-12-18',title:'Сообщения ближе',
+    summary:'Имя отправителя и текст сообщения в push по твоему выбору, обновление обработчика уведомлений.',
+    features:[{title:'Предпросмотр сообщений',description:'В настройках push можно разрешить имя отправителя и текст сообщения на экране блокировки.'}],
+    improvements:[],fixes:['Автоматическая активация нового обработчика push после загрузки публичных ресурсов.']
+  },
+  {
     version: '1.0.0', date: '2026-12-18', title: 'Новый уровень уюта',
     summary: 'Новые возможности, улучшения интерфейса и исправления ошибок за 12–18 декабря.',
     features: [

@@ -83,6 +83,7 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   assert.equal((await req(push+'/capability')).available,true);
   await req(push+'/settings',null,{status:401});
   assert.equal((await req(push+'/settings',a)).publicKey,keys.publicKey);
+  assert.equal((await req(push+'/settings',a)).settings.messagePreview,false);
   await subscribe(a,one);
   await subscribe(a2,two);
   await subscribe(a,one);
@@ -155,6 +156,16 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   for(let i=0;i<2;i++)await req('/api/dialogs/'+dialog+'/messages',fresh,{method:'POST',status:201,body:message});
   await req('/api/friends/'+b.id+'/invite',fresh,{method:'POST',status:201,body:{clientId:randomUUID()}});
   await f.db.query("INSERT INTO user_achievements(user_id,achievement_id) VALUES($1,'first-frame')",[b.id]);
+  const {rows:[messageJob]}=await f.db.query(`SELECT p.id FROM push_deliveries p JOIN notifications n ON n.id=p.notification_id WHERE n.kind='message' AND n.recipient_id=$1`,[b.id]);
+  const hidden=await req(push+'/deliver/'+messageJob.id,b);
+  assert.equal(hidden.title,'💬 Новое сообщение');
+  await mutation('/settings',b,{settings:{messagePreview:true}},200,'PATCH');
+  const preview=await req(push+'/deliver/'+messageJob.id,b);
+  assert.equal(preview.title,'💬 Алиса');
+  assert.equal(preview.body,message.body);
+  await req(push+'/deliver/'+messageJob.id,fresh,{status:404});
+  await mutation('/settings',b,{settings:{messagePreview:false}},200,'PATCH');
+  assert.equal((await req(push+'/deliver/'+messageJob.id,b)).title,'💬 Новое сообщение');
   const {rows}=await f.db.query(`SELECT n.kind,count(*)::int AS total FROM push_deliveries p
     JOIN notifications n ON n.id=p.notification_id WHERE n.kind<>'system' GROUP BY n.kind`);
   assert.deepEqual(Object.fromEntries(rows.map(row=>[row.kind,row.total])),
