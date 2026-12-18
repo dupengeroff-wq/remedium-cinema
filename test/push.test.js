@@ -158,19 +158,19 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   await f.db.query("INSERT INTO user_achievements(user_id,achievement_id) VALUES($1,'first-frame')",[b.id]);
   const {rows:[messageJob]}=await f.db.query(`SELECT p.id FROM push_deliveries p JOIN notifications n ON n.id=p.notification_id WHERE n.kind='message' AND n.recipient_id=$1`,[b.id]);
   const hidden=await req(push+'/deliver/'+messageJob.id,b);
-  assert.equal(hidden.title,'💬 Новое сообщение');
+  assert.equal(hidden.title,'Новое сообщение');
   await mutation('/settings',b,{settings:{messagePreview:true}},200,'PATCH');
   const preview=await req(push+'/deliver/'+messageJob.id,b);
-  assert.equal(preview.title,'💬 Алиса');
+  assert.equal(preview.title,'Алиса');
   assert.equal(preview.body,message.body);
   assert.equal(preview.compact,false);
   await mutation('/settings',b,{settings:{compactPush:true}},200,'PATCH');
-  assert.equal((await req(push+'/deliver/'+messageJob.id,b)).compact,true);
+  assert.equal((await req(push+'/deliver/'+messageJob.id,b)).compact,false);
   await mutation('/settings',b,{settings:{compactPush:false}},200,'PATCH');
   assert.equal((await req(push+'/deliver/'+messageJob.id,b)).compact,false);
   await req(push+'/deliver/'+messageJob.id,fresh,{status:404});
   await mutation('/settings',b,{settings:{messagePreview:false}},200,'PATCH');
-  assert.equal((await req(push+'/deliver/'+messageJob.id,b)).title,'💬 Новое сообщение');
+  assert.equal((await req(push+'/deliver/'+messageJob.id,b)).title,'Новое сообщение');
   const {rows}=await f.db.query(`SELECT n.kind,count(*)::int AS total FROM push_deliveries p
     JOIN notifications n ON n.id=p.notification_id WHERE n.kind<>'system' GROUP BY n.kind`);
   assert.deepEqual(Object.fromEntries(rows.map(row=>[row.kind,row.total])),
@@ -180,7 +180,7 @@ test('native notification source, session-bound Web Push, retries, expiry and de
 
 test('seven push variants use public copy and the release has a fixed updates route',()=>{
   const kinds=['message','friend_request','friend_accepted','invite','achievement','system','system'];
-  const icons=['💬','👤','🤝','🍿','🏆','✨','✨'];
+  const icons=['Новое сообщение','👤','🤝','🍿','🏆','✨','✨'];
   const copies=kinds.map((kind,i)=>pushCopy({kind,source_key:i===6?'release:1.0.0':'other',nickname:'PRIVATE',metadata:{title:'PRIVATE'},body:'PRIVATE'}));
   assert.equal(new Set(copies.map(c=>c.title)).size,7);
   copies.forEach((c,i)=>{assert(c.title.startsWith(icons[i]));assert(c.body);assert(!JSON.stringify(c).includes('PRIVATE'));});

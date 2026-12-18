@@ -73,7 +73,7 @@ test('worker verifies the current authenticated device before displaying or open
   assert(h.requests.every(r=>r.options.cache==='no-store'&&r.options.redirect==='error'));
   h.respond(()=>Response.json({show:true,title:'Новое сообщение',badge:4,path:'/messages/'+id}));
   await h.dispatch('push',push);
-  assert.equal(h.shown[0][0],'REMEDIUM CINEMA');
+  assert.equal(h.shown[0][0],'RC');
   assert.equal(h.shown[0][1].body,'Новое сообщение');
   assert.deepEqual(h.badges,[4]);
   h.respond(()=>Response.json({show:true,title:'✨ Что нового · 1.0.0',body:'Новый уровень уюта.',badge:5,path:'/?updates=1'}));
@@ -82,13 +82,13 @@ test('worker verifies the current authenticated device before displaying or open
   assert.equal(h.shown[1][1].body,'Новый уровень уюта.');
   await h.dispatch('notificationclick',click);
   assert.equal(h.opened.at(-1),h.origin+'/?updates=1');
-  h.respond(()=>Response.json({show:true,title:'💬 Ева',body:'Привет!',compact:true,path:'/messages/'+id}));
+  h.respond(()=>Response.json({show:true,title:'Ева',body:'Привет!',compact:true,path:'/messages/'+id}));
   await h.dispatch('push',push);
-  assert.equal(h.shown.at(-1)[0],'');
-  assert.equal(h.shown.at(-1)[1].body,'💬 Ева\nПривет!');
-  h.respond(()=>Response.json({show:true,title:'💬 Ева',body:'Привет!',compact:false,path:'/messages/'+id}));
+  assert.equal(h.shown.at(-1)[0],'Ева');
+  assert.equal(h.shown.at(-1)[1].body,'Привет!');
+  h.respond(()=>Response.json({show:true,title:'Ева',body:'Привет!',compact:false,path:'/messages/'+id}));
   await h.dispatch('push',push);
-  assert.equal(h.shown.at(-1)[0],'💬 Ева');
+  assert.equal(h.shown.at(-1)[0],'Ева');
   assert.equal(h.shown.at(-1)[1].body,'Привет!');
   h.respond(()=>Response.json({path:'/messages/'+id}));
   await h.dispatch('notificationclick',click);

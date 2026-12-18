@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "REMEDIUM CINEMA",
-  "short_name": "REMEDIUM",
+  "name": "RC",
+  "short_name": "RC",
   "description": "Свой кинозал для совместного просмотра.",
   "lang": "ru",
   "start_url": "/",

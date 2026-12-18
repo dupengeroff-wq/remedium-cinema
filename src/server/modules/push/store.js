@@ -8,7 +8,7 @@ export const pushCategories=Object.freeze({
 const activeSession='s.revoked_at IS NULL AND s.push_detached_at IS NULL AND s.expires_at>statement_timestamp()';
 const categoryEnabled="(pref.settings->n.category) IS DISTINCT FROM 'false'::jsonb";
 const activeDevice=`p.disabled_at IS NULL AND (p.expiration_at IS NULL OR p.expiration_at>statement_timestamp())`;
-const defaults=settings=>({...Object.fromEntries(Object.keys(pushCategories).map(key=>[key,settings?.[key]!==false])),messagePreview:settings?.messagePreview===true,eventPreview:settings?.eventPreview===true,compactPush:settings?.compactPush===true});
+const defaults=settings=>({...Object.fromEntries(Object.keys(pushCategories).map(key=>[key,settings?.[key]!==false])),messagePreview:settings?.messagePreview===true,eventPreview:settings?.eventPreview===true,compactPush:false});
 
 export async function prefs(user,session) {
   const {rows:[row]}=await query(`SELECT
@@ -61,7 +61,6 @@ export async function opening(id,user,session) {
       dm.id IS NOT NULL AS message_exists,
       (pref.settings->'messagePreview')='true'::jsonb AS message_preview,
       (pref.settings->'eventPreview')='true'::jsonb AS event_preview,
-      (pref.settings->'compactPush')='true'::jsonb AS compact_push,
       CASE WHEN n.read_at IS NULL AND j.expires_at>statement_timestamp() AND ((n.kind='message' AND (pref.settings->'messagePreview')='true'::jsonb) OR (n.kind IN ('friend_request','friend_accepted','invite') AND (pref.settings->'eventPreview')='true'::jsonb)) THEN sender.nickname END AS sender_name,
       CASE WHEN n.kind='message' AND n.read_at IS NULL AND j.expires_at>statement_timestamp() AND (pref.settings->'messagePreview')='true'::jsonb THEN dm.body END AS message_body,
       f.status='pending' AS incoming
