@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto';
 
 const source=await readFile(new URL('../public/remedium-sw.js',import.meta.url),'utf8');
 
-function harness(){
+function harness(windows=[]){
   const handlers=new Map(),storage=new Map(),requests=[],opened=[],shown=[],badges=[];
   let skipped=0;
   const caches={
@@ -21,7 +21,7 @@ function harness(){
   const origin='https://cinema.fixture.invalid';
   let responseFor=(url)=>new Response(url,{headers:{'Content-Type':url.endsWith('.png')?'image/png':'text/html'}});
   const self={location:{origin},skipWaiting:async()=>{skipped++;},addEventListener:(event,fn)=>handlers.set(event,fn),
-    clients:{claim:async()=>{},matchAll:async()=>[],openWindow:async url=>opened.push(url)},
+    clients:{claim:async()=>{},matchAll:async()=>windows,openWindow:async url=>opened.push(url)},
     registration:{showNotification:async(...value)=>shown.push(value)},
     navigator:{setAppBadge:async n=>badges.push(n),clearAppBadge:async()=>badges.push(0)}};
   runInNewContext(source,{self,caches,URL,Response,AbortSignal,fetch:async(url,options)=>{
@@ -98,4 +98,21 @@ test('worker verifies the current authenticated device before displaying or open
     await h.dispatch('notificationclick',click);
     assert.equal(h.opened.at(-1),h.origin+'/');
   }
+});
+
+test('notification clicks reuse the exact open destination or open one window when absent',async()=>{
+  const windows=[],h=harness(windows);
+  const id=randomUUID(),path='/friends?tab=requests';
+  let focused=0,closed=0;
+  const click={notification:{data:{id},close(){closed++;}}};
+  windows.push({url:h.origin+'/friends',focus:async()=>assert.fail('wrong tab')});
+  windows.push({url:h.origin+path,focus:async()=>{focused++;}});
+  h.respond(()=>Response.json({show:true,path}));
+  await h.dispatch('notificationclick',click);
+  assert.equal(focused,1);
+  assert.equal(h.opened.length,0);
+  windows.length=0;
+  await h.dispatch('notificationclick',click);
+  assert.deepEqual(h.opened,[h.origin+path]);
+  assert.equal(closed,2);
 });
