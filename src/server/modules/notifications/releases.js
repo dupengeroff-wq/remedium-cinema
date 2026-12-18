@@ -2,7 +2,7 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
-    version: '2026.12.18', date: '2026-12-18', title: 'Новый уровень уюта',
+    version: '1.0.0', date: '2026-12-18', title: 'Новый уровень уюта',
     summary: 'Новые возможности, улучшения интерфейса и исправления ошибок за 12–18 декабря.',
     features: [
       {title:'Новогодняя ночь',description:'Праздничное оформление и снежные эффекты.',demo:'winter'},
