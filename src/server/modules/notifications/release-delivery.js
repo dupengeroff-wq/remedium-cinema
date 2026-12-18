@@ -8,7 +8,7 @@ export async function syncReleaseNotifications(userId) {
   // Existing isolated test fixtures have an intentionally empty notification inbox.
   // The release integration suite explicitly enables the production delivery path.
   if(process.env.NODE_ENV==='test' && process.env.REMEDIUM_TEST_RELEASE_NOTICES!=='1')return;
-  for(const release of releases) {
+  for(const release of [...releases].reverse()) {
     const key=releaseKey(release.version);
     const metadata={title:'Что нового · '+release.version,description:release.summary,
       releaseVersion:release.version,push:false};
