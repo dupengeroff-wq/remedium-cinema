@@ -382,10 +382,13 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
   }
 }
 
-/* On full-width phone profiles, round the independent Zero Two wallpaper itself.
-   Modal wallpaper stays unchanged. */
+/* Clip the independent artwork, not the profile's glow. On full-width
+   Zero Two profiles both corners follow the shell's safe-area gutters. */
 @media(max-width:580px){
+  html[data-site-theme="zero-two"] body.social-page.profile-page #socialMain > .profile-view::after{
+    content:none;
+  }
   html[data-site-theme="zero-two"]:not(:has(dialog[open])) body.social-page.profile-page > .stage5-wallpaper{
-    clip-path:inset(0 0 0 0 round 0 0 16px 16px);
+    clip-path:inset(0 max(1px,var(--rc-safe-right,0px)) 0 max(1px,var(--rc-safe-left,0px)) round 0 0 16px 16px);
   }
 }
