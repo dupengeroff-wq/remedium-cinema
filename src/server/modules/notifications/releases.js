@@ -2,6 +2,14 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.3.6',date:'2026-12-19',title:'Управление с клавиатуры и касания',
+    summary:'Исправили работу элементов управления при касании и вводе с клавиатуры.',
+    features:[],improvements:[],
+    fixes:[
+      'В формах доступа можно коснуться значка или отступа внутри строки, чтобы начать ввод.'
+    ]
+  },
+  {
     version:'1.3.5',date:'2026-12-19',title:'Значки чата и коллекции',
     summary:'В чате кинозала стрелка ответа теперь видна даже на устройствах без нужного символа в шрифте. Значок ссылки в коллекции помещается целиком.',
     features:[],improvements:[],

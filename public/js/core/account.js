@@ -199,6 +199,11 @@
     input.setAttribute('aria-label',label);
     if(['login','code'].includes(name)){input.autocapitalize='off';input.spellcheck=false}
     row.append(icon(symbol),input);
+    row.addEventListener('click',event=>{
+      // The password toggle replaces its SVG during the click.
+      if(event.composedPath().some(node=>node===input||node.tagName==='BUTTON'))return;
+      input.focus();
+    });
     if(input.type==='password'){
       const toggle=button('',()=>{
         const visible=input.type==='password';
