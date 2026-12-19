@@ -151,6 +151,7 @@ try:
             p=ctx.new_page()
             view(p,'/profile?edit=1')
             installed(p)
+            p.locator('#socialDialog .account-settings-item').filter(has_text='Уведомления').click()
             box=p.locator('.rc-push-settings')
             box.locator('summary').click()
             enable=box.get_by_role('button',name='Включить уведомления на устройстве')
@@ -172,6 +173,12 @@ try:
                 box.get_by_role('button',name='Отключить на этом устройстве').click()
                 expect(box.get_by_text('Уведомления отключены на этом устройстве.')).to_be_visible()
                 assert api(ctx,origin,'/api/push/settings')['enabled'] is False
+                enable.click()
+                expect(box.get_by_text('Уведомления включены.')).to_be_visible()
+                latest=api(ctx,origin,'/api/push/settings')
+                assert latest['enabled'] is True and latest['settings']['updates'] is False
+                box.get_by_role('button',name='Отключить на этом устройстве').click()
+                expect(box.get_by_text('Уведомления отключены на этом устройстве.')).to_be_visible()
             else:
                 expect(box.get_by_text('Разрешение не предоставлено.')).to_be_visible()
                 assert api(ctx,origin,'/api/push/settings')['enabled'] is False
@@ -179,7 +186,7 @@ try:
         print(engine,'standalone, explicit permission, deny, subscribe, unsubscribe and categories OK',flush=True)
 
         modes=[]
-        for theme in ['none','zero-two','nefertiti','hello-kitty-pink','sakura-night','coraline']:
+        for theme in ['none','zero-two','nefertiti','hello-kitty-pink','sakura-night','coraline','new-year-night']:
             session=browser.new_context(**settings)
             cookie(session,origin,env['alice'])
             api(session,origin,'/api/profile/theme','PATCH',{'theme':theme})
@@ -208,7 +215,7 @@ try:
                 candidate.close();old.close()
             session.close()
         (output/'geometry.json').write_text(json.dumps(modes,indent=2))
-        print(engine,'36 theme and viewport geometry comparisons passed',flush=True)
+        print(engine,len(modes),'theme and viewport geometry comparisons passed',flush=True)
         browser.close()
 finally:
     child.stdin.close()
