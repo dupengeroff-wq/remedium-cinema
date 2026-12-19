@@ -42,10 +42,15 @@ try{
   const baseline=await pool.connect();
   try{
     await baseline.query('BEGIN');
-    for(const name of migrationFiles.slice(1,-1)){
+    const boundary=migrationFiles.indexOf('019_achievement_notifications.sql');
+    assert.ok(boundary>0);
+    for(const name of migrationFiles.slice(1,boundary)){
       await baseline.query(await fixtureMigration(name,owner));
       await baseline.query('INSERT INTO schema_migrations(name) VALUES($1)',[name]);
     }
+    const columns=await baseline.query(`SELECT column_name FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='user_achievements' AND column_name='notified_at'`);
+    assert.equal(columns.rowCount,0,'expected the pre-019 schema');
     await baseline.query("INSERT INTO user_achievements(user_id,achievement_id,earned_at) VALUES($1,'first-frame','2026-01-01T00:00:00Z')",[owner]);
     await baseline.query('COMMIT');
   }catch(error){await baseline.query('ROLLBACK');throw error;}
