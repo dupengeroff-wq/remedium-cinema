@@ -47,9 +47,21 @@ try:
         ready()
         assert p.url.endswith('/admin')
         shot('01-overview')
-        names=['Пользователи','Кинозалы','Уведомления','База данных','Резервные копии','Безопасность','Обновления','Ошибки','Журнал действий']
-        keys=['users','rooms','announcements','database','backups','security','updates','errors','audit']
+        names=['Пользователи','Кинозалы','Уведомления','База данных','Резервные копии','Безопасность','Обновления','Ошибки','Журнал действий','Запросы на восстановление']
+        keys=['users','rooms','announcements','database','backups','security','updates','errors','audit','recovery-requests']
         widths()
+        click('Видимость разделов')
+        dialog=p.locator('.visibility-dialog[open]')
+        switches=dialog.get_by_role('switch')
+        expect(switches).to_have_count(3)
+        for toggle in switches.all():
+            for value in ('false','true'):
+                toggle.click()
+                expect(toggle).to_have_attribute('aria-checked',value)
+                expect(toggle).to_have_attribute('aria-disabled','false')
+        dialog.get_by_role('button',name='Закрыть').click()
+        expect(dialog).to_have_count(0)
+        assert len(names)==len(keys)
         for i,(name,key) in enumerate(zip(names,keys),2):
             click(name);ready();widths()
             shot('%02d-'%i+key)
