@@ -39,3 +39,19 @@ node qa/control-recovery.mjs /path/to/previous-checkout
 ```
 
 The Python checks under `qa/` require Playwright and their matching browser binaries. The update suite also uses Pillow. Run only on isolated fixtures. Do not point these commands at a tunnel, a production service or an existing database. Audit documents in this branch record the exact revisions and results. No deployment is part of these checks.
+
+### Local browser test environment
+
+From the repository root with CPython 3.12 and browser system libraries available, use an isolated virtual environment.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r qa/requirements.txt
+python -m pip check
+python -m playwright install chromium webkit
+REMEDIUM_QA_ENGINE=chromium python qa/update-browser.py
+REMEDIUM_QA_ENGINE=webkit python qa/update-browser.py
+```
+
+The update suite supplies its own fixtures. For `qa/social.py`, first start a separate local test server with synthetic data and set `APP_ORIGIN` to its loopback origin. Browser binaries and OS libraries are separate from the Python pins.

@@ -1,5 +1,6 @@
 # Local installations and test output
 node_modules/
+/.venv/
 __pycache__/
 *.pyc
 /qa/browser-run/

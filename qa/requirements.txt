@@ -1,0 +1,7 @@
+# Verified browser harness on Python 3.12. Pillow requires Python >= 3.11.
+playwright==1.62.0
+Pillow==13.0.0
+# Playwright runtime dependencies on CPython 3.12
+greenlet==3.5.5
+pyee==13.0.1
+typing-extensions==4.16.0
