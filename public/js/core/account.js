@@ -277,11 +277,12 @@
     }
     screen.addEventListener('click',e=>{if(!menu.contains(e.target)&&!dots.contains(e.target))setMenu(false)});
     screen.addEventListener('cancel',e=>{if(e.target===screen){e.preventDefault();setMenu(false);dots.focus()}});
-    async function select(id){
+    async function select(id,keyboard=false){
       if(busy||mode===id)return;
       loginValue=card.querySelector('[name=login]')?.value??loginValue;
       if(issued && !await question('confirm','Коды сохранены? При выходе с этого экрана их больше нельзя будет посмотреть.'))return;
       issued=null;mode=id;draw();
+      if(keyboard)card.querySelector('.auth-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
     }
     function finish(user){ screen.close();screen.remove();onLogin(user) }
     function draw(){
@@ -297,7 +298,7 @@
       if(mode==='register')card.append(el('p','Присоединяйтесь к своему кинозалу во Вселенной'));
       const tabs=el('div',null,'auth-tabs');
       for(const [id,label] of Object.entries(screens)){
-        const tab=button(label,()=>select(id));tab.setAttribute('aria-pressed',String(mode===id));tabs.append(tab);
+        const tab=button(label,event=>select(id,event.detail===0));tab.setAttribute('aria-pressed',String(mode===id));tabs.append(tab);
       }
       const form=el('form',null,'auth-form');form.method='post';
       const login=authInput(form,'Введите логин','login','at',{autocomplete:'username',maxLength:80,value:loginValue});
