@@ -1454,9 +1454,9 @@
       ['security','lock','Безопасность аккаунта','Пароль, резервные коды и сеансы'],
       ['privacy','people','Приватность','Видимость профиля и статистики']
     ];
-    function openSection(key){
+    function openSection(key,keyboard){
       const [,,title,description]=labels.find(item=>item[0]===key);
-      const back=button('Настройки аккаунта',showHome);
+      const back=button('Настройки аккаунта',event=>showHome(event.detail===0?key:null));
       back.classList.add('account-settings-back');
       back.prepend(icon('back'));
       const heading=el('div',null,'account-settings-heading');
@@ -1464,11 +1464,14 @@
       root.replaceChildren(back,heading,screens[key]());
       root.dataset.section=key;
       modal.scrollTop=0;
+      if(keyboard)back.focus({preventScroll:true});
     }
-    function showHome(){
+    function showHome(returnKey){
+      let previous;
       const menu=el('div',null,'account-settings-menu');
       for(const [key,iconName,title,description] of labels){
-        const item=button('',()=>openSection(key));
+        const item=button('',event=>openSection(key,event.detail===0));
+        if(key===returnKey)previous=item;
         item.classList.add('account-settings-item');
         item.append(icon(iconName));
         const copy=el('span',null,'account-settings-item-copy');
@@ -1479,6 +1482,7 @@
       root.replaceChildren(menu);
       delete root.dataset.section;
       modal.scrollTop=0;
+      previous?.focus({preventScroll:true});
     }
     showHome();
     showModal('Настройки аккаунта',root,{suspendProfileTools:true});
