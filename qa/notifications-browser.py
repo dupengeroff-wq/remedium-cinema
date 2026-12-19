@@ -20,7 +20,7 @@ fixture = subprocess.Popen(
 )
 bell = '.rc-notifications-toggle'
 panel = '#rcNotifications'
-themes = ['none', 'zero-two', 'nefertiti', 'hello-kitty-pink', 'sakura-night', 'coraline']
+themes = ['none', 'zero-two', 'nefertiti', 'hello-kitty-pink', 'sakura-night', 'coraline', 'new-year-night']
 measurements = []
 sizes = [(320, 650), (375, 812), (390, 844), (430, 932), (844, 390), (1366, 880)]
 
@@ -268,6 +268,7 @@ try:
         a.reload(wait_until='domcontentloaded')
         expect(a.locator('.rc-notifications-badge')).to_have_text('2')
         a.goto(origin + '/profile?edit=1', wait_until='domcontentloaded')
+        a.locator('#socialDialog .account-settings-item').filter(has_text='Уведомления').click()
         details = a.locator('#socialDialog .rc-notifications-settings')
         details.locator('summary').click()
         expect(details.get_by_role('checkbox', name='Личные сообщения')).to_be_enabled()
@@ -286,7 +287,7 @@ try:
         empty_context.close()
         browser.close()
     (output / 'geometry.json').write_text(json.dumps(measurements, ensure_ascii=False, indent=2))
-    print(f'{engine}: {len(measurements)} geometry comparisons, six themes, panel, live sync, offline and settings passed')
+    print(f'{engine}: {len(measurements)} geometry comparisons, {len(themes)} themes, panel, live sync, offline and settings passed')
 finally:
     fixture.stdin.close()
     try:
