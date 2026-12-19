@@ -52,3 +52,7 @@
 ### 2.02 · Воспроизводимость
 
 На снимке 91637af npm test 85/85, test:structure и test:stage3 завершаются с Could not find. Подтверждены отдельные падения browser (WebKit), notifications и pwa (Chromium), watchlist (WebKit), update (Chromium). После восстановления модулей test:structure 2/2 и test:stage3 3/3. Браузерные проверки продолжаются.
+
+### 2.03 · Полнота проверки JS
+
+npm run check проверил 131 файл, включая два вновь созданных. Приватный QA main прочитан отдельно, 63 файла для анализа сверены по Git blob SHA.
