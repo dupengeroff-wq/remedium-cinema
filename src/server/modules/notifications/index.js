@@ -3,7 +3,7 @@ import {releases,releaseFor} from './releases.js';
 import {syncReleaseNotifications} from './release-delivery.js';
 import {requireUser} from '../auth/index.js';
 import {inviteStatus} from '../messages/index.js';
-import {ensure,limiter,text,uuid} from '../../http/helpers.js';
+import {ensure,limiter} from '../../http/helpers.js';
 import {query} from '../../db/pool.js';
 import catalog from '../achievements/catalog.json' with {type:'json'};
 import {categories,notificationCount,notificationPage,markNotification,markNotifications,

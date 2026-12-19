@@ -3,7 +3,6 @@ import json
 import os
 import subprocess
 import sys
-import uuid
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright

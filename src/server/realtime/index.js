@@ -1,5 +1,4 @@
 import {validatedZone,startAwards} from '../modules/achievements/index.js';
-import {movieKey} from '../modules/watch/media.js';
 import {touchReturnActivity} from '../modules/auth/return-welcome.js';
 import {query} from '../db/pool.js';
 import {parseMedia} from '../modules/playback/media.js';
@@ -8,7 +7,7 @@ import {HttpError,sameOrigin,uuid} from '../http/helpers.js';
 import {ownRoom,getRoomRecord,admitGuest,newInvite,saveRoom} from '../modules/rooms/index.js';
 import {openChat,changeChat,maintainChatLeases} from '../modules/room-chat/index.js';
 import {createWatchTracker} from '../modules/watch/tracker.js';
-import {catalogPoster,posterUrl,sourcePoster} from '../modules/watch/media.js';
+import {catalogPoster,movieKey,posterUrl,sourcePoster} from '../modules/watch/media.js';
 import {maxRooms,maxConnections,spinDuration,winnerIndex,reactions,uid,clean,isRecord,isRoom,isToken,channel} from '../config/room.js';
 import {createRoomState,currentTime,snapshotRoom} from './room-state.js';
 import {createRoomPersistence} from './room-persistence.js';

@@ -1443,7 +1443,7 @@
       ['privacy','people','Приватность','Видимость профиля и статистики']
     ];
     function openSection(key){
-      const [id,iconName,title,description]=labels.find(item=>item[0]===key);
+      const [,,title,description]=labels.find(item=>item[0]===key);
       const back=button('Настройки аккаунта',showHome);
       back.classList.add('account-settings-back');
       back.prepend(icon('back'));

@@ -1138,7 +1138,7 @@ document.addEventListener('focusin',event=>{
 window.addEventListener('resize',()=>hideReactions());
 window.visualViewport?.addEventListener('resize',()=>hideReactions());
 document.addEventListener('scroll',()=>hideReactions(),{capture:true,passive:true});
-let replyTarget=null,typingSent=0,typingStop,noticeTimer,pausePending=false,roomPeople=0;
+let replyTarget=null,typingSent=0,typingStop,noticeTimer,pausePending=false;
 const typingPeers=new Map(),eventIds=new Set(),roomEvents=[];
 function selectReply(msg){
   replyTarget=msg||null;
@@ -1333,7 +1333,6 @@ function applyRoomState(state, joinedNow = false) {
   if (!inRoom || state?.room !== room) return;
   if(chatId!==state.chatId)resetChat(state.chatId);
   const users = state.users || [];
-  roomPeople=users.length;
   const me = users.find(user => user.id === selfPublicId);
   isHost = !!me?.isHost;
   $('online').textContent = users.length + ' онлайн';
@@ -1366,7 +1365,7 @@ socket.on('sync', snapshot => {
   if (!isHost) {applySync(snapshot);updatePauseButton();}
 });
 socket.on('connect',()=>{reconnect.connected();enterRoom();});
-socket.on('disconnect',reason=>{
+socket.on('disconnect',()=>{
   inRoom=false;stopTyping();clearTyping();clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
   hideReactions();
   clearPlaybackAttempt();
