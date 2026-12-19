@@ -20,9 +20,11 @@ try{
   }
   console.log('Previous application reads expanded schema');
 }finally{await previous.close();}
-const a=await nativePostgresFixture(),b=await nativePostgresFixture();
+const a=await nativePostgresFixture();
+let b;
 const pool=new pg.Pool({connectionString:a.database});
 try{
+  b=await nativePostgresFixture();
   const owner=randomUUID();
   await pool.query(await readFile('migrations/001_accounts.sql','utf8'));
   await pool.query("INSERT INTO users(id,login,nickname,password_hash,friend_code) VALUES($1,'qa','QA','$argon2id$fixture','fixture')",[owner]);
@@ -32,7 +34,28 @@ try{
   await fixtureMigrate(()=>pool,owner);
   const dump=execFileSync('pg_dump',['-Fc','--dbname',a.database]);
   execFileSync('pg_restore',['--exit-on-error','--single-transaction','--no-owner','--no-privileges','--dbname',b.database],{input:dump});
-  await b.db.exec(await readFile('scripts/verify-restore.sql','utf8'));
+  const verify=await readFile('scripts/verify-restore.sql','utf8');
+  await b.db.exec(verify);
+  const target=new pg.Client({connectionString:b.database});
+  await target.connect();
+  try{
+    for(const [change,expected] of [
+      ['ALTER TABLE admin_recovery_settings RENAME TO qa_hold',/Missing restored table: admin_recovery_settings/],
+      ["DELETE FROM schema_migrations WHERE name='019_achievement_notifications.sql'",/Missing restored migration: 019/],
+      ["INSERT INTO schema_migrations(name) VALUES('999_unknown.sql')",/Unknown restored migration/],
+      ["DELETE FROM schema_migrations WHERE name > '012_film_ratings.sql'",null]
+    ]){
+      await target.query('BEGIN');
+      try{
+        await target.query(change);
+        if(expected)await assert.rejects(target.query(verify),expected);
+        else await target.query(verify);
+      }finally{await target.query('ROLLBACK');}
+    }
+  }finally{await target.end();}
   assert.equal((await b.db.query('SELECT user_id FROM control_owner')).rows[0].user_id,owner);
   console.log('Repeated migration and isolated pg_dump, pg_restore, verify-restore.sql passed');
-}finally{await pool.end();await a.close();await b.close();}
+}finally{
+  try{await pool.end();}
+  finally{try{await a.close();}finally{await b?.close();}}
+}
