@@ -58,6 +58,16 @@ test('self-profile tools detach for profile settings dialogs and restore on clos
   assert.match(socialCss,/\.social-dialog\[open\]\{z-index:1000\}/,
     'open settings dialog must have an explicit top-layer stacking priority');
 
+  // Compare full query strings. Prefix checks alone accept stale cache keys.
+  const refs = [...html.matchAll(/(?:href|src)="(\/[^"]+\?v=[^"]+)"/g)].map(match=>match[1]);
+  for(const path of ['/social.js','/social.css','/assets/profile-themes/site.css',
+    '/assets/profile-themes/zero-two.css','/assets/profile-themes/profile-tools.css']){
+    const ref=refs.find(url=>url.startsWith(path+'?v='));
+    assert.ok(ref, 'missing profile resource '+path);
+    assert.ok(workflow.includes('"$BASE_URL'+ref+'"'), 'stale smoke request for '+path);
+    assert.ok(workflow.includes((path.endsWith('.js')?'src':'href')+'="'+ref+'"'),
+      'missing exact smoke assertion for '+path);
+  }
   assert.ok(workflow.includes('settings-layout-2'));
   assert.ok(workflow.includes('dialog-top-layer-2'));
   assert.ok(workflow.includes('edit.append(icon(\'settings\'))'));
