@@ -138,3 +138,36 @@ Chromium прошёл весь update-browser.py вплоть до меню др
 ### 2.22 · Статический анализ и распределение дефектов
 
 Сопоставлены 23 записи R1 и 17 RC с текущими файлами. Точки входа и карта задания №1 сверены с активными обработчиками. Проверены 227 исходных и конфигурационных файлов основного дерева с учётом двух SVG, на выходе 232, отдельно 63 в QA. Наборы анализаторов запускались из временного каталога вне Git. Установка в чистой копии завершена с доверенным CA и тем же lock, npm ls --all успешен. Проверяются дополнительные версии Node.
+
+### 2.23 · Контрольные запуски на трёх версиях Node
+
+Зафиксированный набор кода — ad79bcec. В неизменённой копии после чистой установки получено 94/94 на Node 22.24.0, 24.24.0 и 26.15.1. Обе команды test:structure и test:stage3 отдельно проверены в архиве без node_modules, по 3/3. npm start прошёл, нативная интеграция 3/3. Контрольные browser, update, watchlist, control и social прошли на обоих движках, notifications и pwa прошли в Chromium. Дополнительный WebKit для последних двух выполняется. GitHub на срезе 919e58c6 показывает 22 последовательных коммита, совпадающий Git tree и 32 пути. Ни одного удаления.
+
+### Журнал коммитов кода и диагностики
+
+| № | GitHub | Запись |
+|---:|---|---|
+| 1 | [0ab9b75bb](https://github.com/dupengeroff-wq/remedium-cinema/commit/0ab9b75bbc7833733d19d1eefffa185e3e9da125) | R1-03 |
+| 2 | [97c2f10c8](https://github.com/dupengeroff-wq/remedium-cinema/commit/97c2f10c89d16c747a63334457198a181e81cb80) | R1-01 |
+| 3 | [4a53d05ef](https://github.com/dupengeroff-wq/remedium-cinema/commit/4a53d05efe012e10a61fcce96e373097771c683c) | R1-02 |
+| 4 | [2ee5a488d](https://github.com/dupengeroff-wq/remedium-cinema/commit/2ee5a488d81e2bedc00bbddb5773a655825cb54d) | R1-06 |
+| 5 | [23242abdb](https://github.com/dupengeroff-wq/remedium-cinema/commit/23242abdb3fc9d6a3ec95873fac5fa3f9f54a97b) | R1-07 |
+| 6 | [ca66e44f8](https://github.com/dupengeroff-wq/remedium-cinema/commit/ca66e44f8f4c77973f85a2d0ea88f920879e9ca4) | R1-20 |
+| 7 | [c3b349269](https://github.com/dupengeroff-wq/remedium-cinema/commit/c3b349269babf028e597a4dbc525a4c6368b8004) | R1-19 |
+| 8 | [8c82540de](https://github.com/dupengeroff-wq/remedium-cinema/commit/8c82540de662b44bd543fcfc38fa6cf9ece1fc7b) | R1-08 |
+| 9 | [ad20b789b](https://github.com/dupengeroff-wq/remedium-cinema/commit/ad20b789b09844ebc764f77f0c7a45ced03582d0) | R1-18 |
+| 10 | [507ab6534](https://github.com/dupengeroff-wq/remedium-cinema/commit/507ab65348c067494f7b3f35902075afb91df0d9) | R1-22 |
+| 11 | [334684a6f](https://github.com/dupengeroff-wq/remedium-cinema/commit/334684a6f265b0ad9e3d5f3105255d965f94ee3f) | R1-13 |
+| 12 | [c3ab51811](https://github.com/dupengeroff-wq/remedium-cinema/commit/c3ab518112f883daa2052d8f58990fb583d0c2fe) | R1-21 |
+| 13 | [7c6a5dd37](https://github.com/dupengeroff-wq/remedium-cinema/commit/7c6a5dd373deab9f789cb06e50f5b915cf9426ac) | R1-12 |
+| 14 | [5e4446632](https://github.com/dupengeroff-wq/remedium-cinema/commit/5e4446632c07a4eb471c6b4af72746048f504913) | R2-01 |
+| 15 | [c4c02b5d7](https://github.com/dupengeroff-wq/remedium-cinema/commit/c4c02b5d7416dcb7514d99fe1c9112d0bb691061) | R2-02 |
+| 16 | [0504282e0](https://github.com/dupengeroff-wq/remedium-cinema/commit/0504282e098fcb113d80535f280890e1bcf2ac1d) | R2-03 |
+| 17 | [c34b7b703](https://github.com/dupengeroff-wq/remedium-cinema/commit/c34b7b7038096464fb07c420bdcb506842dcb63a) | R2-04 |
+| 18 | [61f61e04a](https://github.com/dupengeroff-wq/remedium-cinema/commit/61f61e04a0cecd950ae81a6d4634f130fa234ac3) | R2-06 |
+| 19 | [ff5916bc6](https://github.com/dupengeroff-wq/remedium-cinema/commit/ff5916bc66ab31b164541d950337e52e23f6d5ce) | R2-05 |
+| 20 | [7e0adec3d](https://github.com/dupengeroff-wq/remedium-cinema/commit/7e0adec3d6f1b7610822faf133adee5a6c066994) | R2-07 |
+| 21 | [ad79bcecf](https://github.com/dupengeroff-wq/remedium-cinema/commit/ad79bcecfe70ec1c49f71148d7df4c1521cc1232) | Кандидат 1.3.3 |
+| 22 | [919e58c60](https://github.com/dupengeroff-wq/remedium-cinema/commit/919e58c608c4f0f08e8c60ef73e1bece443bb330) | Сводка и статический анализ |
+
+Для коммитов закрытия отчёта после этой таблицы см. [сравнение ветки с началом задания №2](https://github.com/dupengeroff-wq/remedium-cinema/compare/91637af8a2b51f62b3d1ef38a76a9032f893979f...audit/recheck-20261219-01).

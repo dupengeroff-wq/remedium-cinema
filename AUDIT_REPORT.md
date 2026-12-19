@@ -296,3 +296,65 @@ pg_dump → pg_restore → verify-restore.sql успешно на синтети
 Обход AST показал 208 catch, из них 49 с пустым телом, 73 вызова метода catch, 64 setTimeout и 6 setInterval во всём дереве с историческими копиями. Подписки и снятия нельзя сравнивать простым вычитанием. Проверены привязка обработчиков к жизни окна, AbortSignal, очистка при disconnect и завершении процесса. Выборочно прослежены очередь room-queue, повтор записи в room-persistence, завершение фоновой обработки достижений, закрытие пула и освобождение клиента в finally. Автотесты контролируют восстановление очереди, сбой session touch, повторное подключение и перезапуск. Длительное измерение роста памяти и всех сетевых отказов не выполнялось.
 
 Полная привязка 23 исходных записей R1, 17 старых RC и 7 новых R2 приведена в [реестре](AUDIT_BUGS.md#status-02).
+
+## Контрольные результаты №2
+
+Код для повторного запуска — [ad79bcec](https://github.com/dupengeroff-wq/remedium-cinema/commit/ad79bcecfe70ec1c49f71148d7df4c1521cc1232). Последующие коммиты относятся к документам. Менялась только рабочая ветка аудита. Отдельная сборка в package.json отсутствует.
+
+| Проверка | До | После |
+|---|---|---|
+| npm run check | 119 из 129 | 134 из 134 с пятью новыми файлами |
+| npm run test:structure | файл отсутствует | 3/3 без node_modules |
+| npm run test:stage3 | файл отсутствует | 3/3 без node_modules |
+| npm test, Node 24.24.0 | 85/85 за 52,59 с | повтор 94/94 за 53,73 с, чистая копия 94/94 за 56,59 с |
+| npm test, Node 22.24.0 | отдельно не запускался | 94/94 за 53,42 с |
+| npm test, Node 26.15.1 | отдельно не запускался | 94/94 за 52,83 с |
+| Нативный PostgreSQL 17.12 | 3/3 на этапе №1 | 3/3 после повтора и 3/3 после изменения until |
+| Миграция 019 | начальный срез уже включал 019 | доказано отсутствие notified_at до перехода, сценарий пройден |
+| Восстановление | ложное принятие неполной схемы | штатный случай и три отрицательных контроля пройдены |
+| Тесты сообщений об ошибках и очистки | 0/3 на неизменённых проверяемых функциях | 3/3, входят в 94 |
+
+Время относится к шагу node --test. Нативный прогон, отдельные команды и повторы на разных версиях Node не суммируются. В успешных полных прогонах 0 пропусков, 0 отмен, 0 todo. Локально использовался один lock и набор зависимостей, установленный с Node 24. Отдельное воспроизведение установки на каждой версии и точной среды Render не проводилось. Дополнительная проверка не устраняет R1-04.
+
+В чистой копии запуск установки без сети сначала показал неполный кеш. С общесистемным набором сертификатов произошёл SELF_SIGNED_CERT_IN_CHAIN. С доверенным набором сертификатов среды через --cafile выполнен npm ci --include=dev --no-fund --no-audit. Установлено 153 пакета. npm ls --all успешен. Проверка TLS не отключалась, lock совпадает побайтно. Предупреждения npm о настройке прокси и сценарии установки argon2 сохранены, рабочий путь проверен тестами. Запрос к внешнему реестру уязвимостей в эту проверку не входит.
+
+При параллельной работе тяжёлых наборов зафиксированы 93/94, таймаут first-frame на нативной БД и аварийное завершение вкладки при снимке. Подробности и повторные проверки — [QA-OBS-02](AUDIT_BUGS.md#status-02). Точная причина не установлена. Пройденную матрицу нельзя использовать как подтверждение стабильности одновременно запущенных нагрузочных сценариев.
+
+Локальный npm start на синтетической схеме дал 200 на /health, /ready, /, /friends, /messages, /profile, /achievements, /remedium-sw.js, /manifest.webmanifest и /offline-v1.html. Без авторизации /admin ответил 401. Сохранились 404 на скрипте фиксации чата и двух старых адресах тем. Запущенный сервер и временный кластер остановлены.
+
+### Итоговый состав изменений
+
+Сравнение с 91637af8 даёт 32 пути, в том числе 6 новых и 26 изменённых. В 6 новых входят .gitignore и 5 файлов тестов. Нет удалений, изменений package.json, package-lock.json, миграций, CI, HTML, CSS, SVG и изображений. Полный список по Git приведён ниже.
+
+- [.gitignore](.gitignore)
+- [AUDIT_BUGS.md](AUDIT_BUGS.md)
+- [AUDIT_PLAN.md](AUDIT_PLAN.md)
+- [AUDIT_PROGRESS.md](AUDIT_PROGRESS.md)
+- [AUDIT_REPORT.md](AUDIT_REPORT.md)
+- [README.md](README.md)
+- [public/js/cinema/app.js](public/js/cinema/app.js)
+- [public/js/core/account.js](public/js/core/account.js)
+- [public/js/social/social.js](public/js/social/social.js)
+- [qa/browser.py](qa/browser.py)
+- [qa/control-browser.py](qa/control-browser.py)
+- [qa/control-recovery.mjs](qa/control-recovery.mjs)
+- [qa/notifications-browser.py](qa/notifications-browser.py)
+- [qa/pwa-browser.py](qa/pwa-browser.py)
+- [qa/update-browser.py](qa/update-browser.py)
+- [qa/verify-release.sh](qa/verify-release.sh)
+- [qa/watchlist-browser.py](qa/watchlist-browser.py)
+- [scripts/backup-scheduled.sh](scripts/backup-scheduled.sh)
+- [scripts/check.mjs](scripts/check.mjs)
+- [scripts/test-achievements-postgres.mjs](scripts/test-achievements-postgres.mjs)
+- [scripts/verify-restore.sql](scripts/verify-restore.sql)
+- [src/server/modules/avatars/index.js](src/server/modules/avatars/index.js)
+- [src/server/modules/notifications/index.js](src/server/modules/notifications/index.js)
+- [src/server/modules/notifications/releases.js](src/server/modules/notifications/releases.js)
+- [src/server/realtime/index.js](src/server/realtime/index.js)
+- [test/architecture.test.js](test/architecture.test.js)
+- [test/avatar-settings.test.js](test/avatar-settings.test.js)
+- [test/cinema.test.js](test/cinema.test.js)
+- [test/client-api.test.js](test/client-api.test.js)
+- [test/fixture-cleanup.test.js](test/fixture-cleanup.test.js)
+- [test/notification-fixture.js](test/notification-fixture.js)
+- [test/stage3.test.js](test/stage3.test.js)
