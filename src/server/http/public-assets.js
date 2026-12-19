@@ -112,4 +112,17 @@ app.get('/posters/:filename', (req, res) => {
   });
 });
 
+// Only missing document navigations get the site error screen.
+app.get('*', (req, res, next) => {
+  const dest=req.get('Sec-Fetch-Dest');
+  const ext=path.extname(req.path).toLowerCase();
+  if (req.xhr || (dest && dest!=='document') ||
+      /^\/(?:api|admin|assets|posters|socket\.io)(?:\/|$)/i.test(req.path) ||
+      (ext && ext!=='.html') ||
+      !/(?:^|,)\s*text\/html\s*(?:[,;]|$)/i.test(req.get('Accept') || '') ||
+      !req.accepts('html')) return next();
+  res.status(404).set('Cache-Control','no-store');
+  res.sendFile(path.join(publicDir,'not-found.html'));
+});
+
 }
