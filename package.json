@@ -32,5 +32,8 @@
     "socket.io-adapter": "2.5.9",
     "ws": "8.23.1",
     "cross-spawn": "7.1.1"
+  },
+  "allowScripts": {
+    "argon2@0.45.2": true
   }
 }
