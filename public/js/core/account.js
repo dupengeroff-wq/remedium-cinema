@@ -71,20 +71,22 @@
     const timer=controller?setTimeout(()=>controller.abort(),16000):null;
     try {
       const response=await fetch(url,{...options,body,headers,credentials:'same-origin',cache:'no-store',signal:options.signal||controller?.signal});
+      const data=checkedResponse(response.ok,response.status,await response.json().catch(()=>null));
       if(response.ok&&!['/api/auth/recovery-request','/api/auth/recovery-status'].includes(url)&&/^\/api\/auth\/(login|logout|register|password|recover|sessions\/)/.test(url)&&'BroadcastChannel' in window){
         const channel=new BroadcastChannel('rc-session-change');
         channel.postMessage('changed');
         channel.close();
       }
-      return checkedResponse(response.ok,response.status,await response.json().catch(()=>({})));
+      return data;
     }finally{if(timer!==null)clearTimeout(timer);}
   }
   function checkedResponse(ok,status,data){
     if(!ok){
-      const error=new Error(data.error||'Сервер не ответил. Попробуй снова.');
+      const error=new Error(data?.error||'Сервер не ответил. Попробуй снова.');
       error.status=status;
       throw error;
     }
+    if(data===null||typeof data!=='object')throw new Error('Не удалось прочитать ответ сервера. Попробуй ещё раз.');
     return data;
   }
   async function initialAccount(){
