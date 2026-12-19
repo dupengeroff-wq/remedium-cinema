@@ -102,8 +102,8 @@ styles=[]
 for name in csspaths:
  p=root/'public'/name
  if not p.exists(): continue
- def asset(m):
-  val=m.group(1).strip('"\''); f=root/'public'/val.lstrip('/') if val.startswith('/') else p.parent/val
+ def asset(m, directory=p.parent):
+  val=m.group(1).strip('"\''); f=root/'public'/val.lstrip('/') if val.startswith('/') else directory/val
   if f.is_file() and f.stat().st_size<20_000_000: return 'url("'+data_uri(f)+'")'
   return m.group(0)
  styles.append(re.sub(r'url\(([^)]+)\)',asset,p.read_text()))
@@ -159,7 +159,7 @@ with sync_playwright() as pw:
   state['theme']=theme
   for path,width,height,selector in [('/friends',320,740,'.friend-row'),('/messages',390,844,'.dialog-row'),('/messages/'+dialogid,844,390,'.direct-bubble'),('/achievements',320,740,'.ac-grid article')]:
    page=go(path,width,height);page.locator(selector).first.wait_for(timeout=10000);no_overflow(page)
-   assert page.evaluate("document.documentElement.dataset.siteTheme||'none'")==theme
+   assert page.evaluate("document.documentElement.hasAttribute('data-winter-theme')?'new-year-night':document.documentElement.dataset.siteTheme||'none'")==theme
    if path=='/achievements': assert page.locator('.ac-grid article').count()==20
    page.close()
   state['notice']=True;state['ack']=False;page=go('/friends',320,740);page.locator('.achievement-notice[open]').wait_for(timeout=10000);no_overflow(page)
