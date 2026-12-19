@@ -2,6 +2,14 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.3.5',date:'2026-12-19',title:'Значки кинозала',
+    summary:'В чате кинозала стрелка ответа теперь видна даже на устройствах без нужного символа в шрифте.',
+    features:[],improvements:[],
+    fixes:[
+      'В предпросмотре ответа и в цитате сообщения вместо пустого квадрата появляется стрелка.'
+    ]
+  },
+  {
     version:'1.3.4',date:'2026-12-19',title:'Подсказки и возврат на главную',
     summary:'Подсказки при регистрации и восстановлении доступа стало легче читать. С неработающей ссылки можно вернуться на главную.',
     features:[],improvements:[],
