@@ -1195,6 +1195,14 @@ function showPauseNotice(text){
   const n=$('pauseNotice');n.textContent=text;n.hidden=false;noticeWasPlaying=getPlaying();clearTimeout(noticeTimer);noticeTimer=setTimeout(hidePauseNotice,30000);
   try{if(noticeAudio?.state==='running'){const o=noticeAudio.createOscillator(),g=noticeAudio.createGain(),t=noticeAudio.currentTime;o.frequency.setValueAtTime(740,t);o.frequency.setValueAtTime(880,t+.38);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+.32);g.gain.linearRampToValueAtTime(.22,t+.42);g.gain.exponentialRampToValueAtTime(.001,t+.85);o.connect(g);g.connect(noticeAudio.destination);o.start(t);o.stop(t+.86);}}catch{}
 }
+// WebKit can keep :focus-visible on the hand when a tap lands on the chat.
+const pauseControl=$('askPause');
+document.addEventListener('pointerdown',()=>{
+  if(document.activeElement===pauseControl)pauseControl.setAttribute('data-pointer-return','');
+},true);
+function resetPauseFocus(){pauseControl.removeAttribute('data-pointer-return');}
+pauseControl.addEventListener('keydown',resetPauseFocus);
+pauseControl.addEventListener('blur',resetPauseFocus);
 function updatePauseButton(){const b=$('askPause');b.hidden=!inRoom||isHost;b.disabled=pausePending||!socket.connected;}
 $('askPause').onclick=async()=>{if(pausePending||!inRoom||isHost)return;if(!mediaId)return toast('Сначала включите фильм');pausePending=true;updatePauseButton();try{const r=await request('pause-request',{chatId,mediaId});if(!r.ok)toast(r.error||'Запрос не отправлен');}finally{pausePending=false;updatePauseButton();}};
 socket.on('room-chat-event',v=>{

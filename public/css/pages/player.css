@@ -125,6 +125,7 @@ html .cinema-page #cinemaChat .chat-status{flex-wrap:nowrap;gap:4px}
 #cinemaChat #askPause[hidden]{display:none!important}
 html #cinemaChat .chat-status #askPause{box-shadow:none!important;text-shadow:none!important;border-width:1px!important;margin-inline-start:4px}
 #cinemaChat #askPause svg{display:block;flex:none;pointer-events:none}
+#cinemaChat #askPause[data-pointer-return]:focus-visible{outline:none}
 #cinemaChat #askPause:disabled{opacity:.35;cursor:not-allowed}
 
 /* Freeze document position only while the mobile cinema composer is focused. */
