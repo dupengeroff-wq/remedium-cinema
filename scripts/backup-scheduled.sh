@@ -7,7 +7,9 @@ source "$BACKUP_ENV_FILE"
 set +a
 
 # Use an isolated restore target and remove it at the end of the job.
-export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+[[ -n "$POSTGRES_PASSWORD" ]] || exit 1
+export POSTGRES_PASSWORD
 container="$(docker run --detach --rm --publish 127.0.0.1::5432 --env POSTGRES_PASSWORD \
   --env POSTGRES_DB=cinema_restore_check postgres:17)"
 trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
