@@ -1403,7 +1403,7 @@
         });
         view.append(form('Сохранить приватность',[...controls],()=>api('/api/profile/privacy',{
           method:'PATCH',body:Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.checked]))
-        })),action('Посмотреть мой профиль глазами друга',()=>api('/api/profile/friend-preview'),({friends})=>{
+        }),({privacy})=>{data.privacy=privacy}),action('Посмотреть мой профиль глазами друга',()=>api('/api/profile/friend-preview'),({friends})=>{
           if(!friends.length){location.href='/profile?view=friend';return}
           const list=el('div',null,'person-list friend-preview-list');
           for(const friend of friends) {
