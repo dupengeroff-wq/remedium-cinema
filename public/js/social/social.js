@@ -208,15 +208,27 @@
     const tools=main.querySelector('.profile-view .profile-tools');
     if(!tools?.isConnected) return;
     suspendedProfileTools={node:tools,parent:tools.parentNode,nextSibling:tools.nextSibling};
+    if(tools.contains(document.activeElement)){
+      suspendedProfileTools.trigger=document.activeElement;
+      suspendedProfileTools.owner=displayedProfile?.person.id;
+    }
     tools.remove();
   }
   function restoreProfileTools() {
     const saved=suspendedProfileTools;
     if(!saved) return;
     suspendedProfileTools=null;
-    if(saved.node.isConnected || !saved.parent.isConnected) return;
-    const before=saved.nextSibling?.parentNode===saved.parent?saved.nextSibling:null;
-    saved.parent.insertBefore(saved.node,before);
+    if(!saved.node.isConnected && saved.parent.isConnected){
+      const before=saved.nextSibling?.parentNode===saved.parent?saved.nextSibling:null;
+      saved.parent.insertBefore(saved.node,before);
+    }
+    if(!saved.trigger || document.querySelector('dialog[open]'))return;
+    if(document.activeElement!==document.body && !modal.contains(document.activeElement))return;
+    if(saved.owner!==displayedProfile?.person.id)return;
+    // Saving the profile may already have rendered a fresh toolbar.
+    const selector=saved.trigger.matches('.profile-theme-toggle')?'.profile-theme-toggle':'.profile-settings-action';
+    const trigger=saved.trigger.isConnected?saved.trigger:main.querySelector(selector);
+    trigger?.focus({preventScroll:true});
   }
   function showModal(title,content,{suspendProfileTools:hideProfileTools=false}={}) {
     cancelCoverSearch?.();
