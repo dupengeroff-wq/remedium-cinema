@@ -58,7 +58,7 @@ async function freePort(){
 async function until(check,timeout=14000){
   const start=Date.now();
   while(Date.now()-start<timeout){
-    try{if(await check())return}catch{}
+    if(await check())return;
     await delay(100);
   }
   throw new Error('Timed out');
@@ -106,7 +106,15 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
     },stdio:['ignore','pipe','pipe']});
     proc.stdout.on('data',d=>logs+=d);
     proc.stderr.on('data',d=>logs+=d);
-    try{await until(async()=> (await fetch(origin+'/ready',{signal:AbortSignal.timeout(800)})).ok);}
+    try{
+      await until(async()=>{
+        try{return (await fetch(origin+'/ready',{signal:AbortSignal.timeout(800)})).ok;}
+        catch(error){
+          if(error.cause?.code==='ECONNREFUSED'||error.name==='TimeoutError')return false;
+          throw error;
+        }
+      });
+    }
     catch(e){throw new Error(logs,{cause:e})}
   }
   async function stop(){
