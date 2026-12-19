@@ -18,11 +18,18 @@ export async function notificationFixture({preMigration}={}) {
   if(native)({db,database,close:closeDB}=await nativePostgresFixture());
   else {
     db=await PGlite.create();
-    const bridge=new PGLiteSocketServer({db,port:0,host:'127.0.0.1',maxConnections:12});
-    await bridge.start();
-    const endpoint=new URL('postgresql://'+bridge.getServerConn().split('://').at(-1));
-    database='postgresql://postgres:postgres@'+endpoint.host+'/postgres';
-    closeDB=async()=>{try{await bridge.stop();}finally{await db.close();}};
+    let bridge;
+    closeDB=async()=>{try{await bridge?.stop();}finally{await db.close();}};
+    try{
+      bridge=new PGLiteSocketServer({db,port:0,host:'127.0.0.1',maxConnections:12});
+      await bridge.start();
+      const endpoint=new URL('postgresql://'+bridge.getServerConn().split('://').at(-1));
+      database='postgresql://postgres:postgres@'+endpoint.host+'/postgres';
+    }catch(error){
+      try{await closeDB();}
+      catch(cleanup){throw new AggregateError([error,cleanup],'Loopback fixture startup and cleanup failed');}
+      throw error;
+    }
   }
   const password=randomBytes(24).toString('hex');
   const owner=randomUUID(),alice=randomUUID(),bob=randomUUID(),eve=randomUUID();
@@ -63,7 +70,7 @@ export async function notificationFixture({preMigration}={}) {
     const args=preload?['--import',preload,'server.js']:['server.js'];
     const child=spawn(process.execPath,args,{cwd,env:{...process.env,NODE_ENV:'test',
       DATABASE_URL:database,REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:appOrigin||origin,
-      CINEMA_DATA_DIR:'',CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:'',SUPABASE_URL:'',SUPABASE_SECRET_KEY:'',
+      CINEMA_DATA_DIR:'',CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:'',SUPABASE_URL:'',SUPABASE_SECRET_KEY:'',SUPABASE_SERVICE_ROLE_KEY:'',
       UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       REMEDIUM_VAPID_PUBLIC:'',REMEDIUM_VAPID_PRIVATE:'',REMEDIUM_VAPID_SUBJECT:'',...env},stdio:['ignore','pipe','pipe']});
     let logs='';
