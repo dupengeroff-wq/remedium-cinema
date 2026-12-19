@@ -227,6 +227,8 @@ for (const panel of document.querySelectorAll('.cinema-tool')) {
   }
   panel.addEventListener('click', event => {
     if (event.target !== panel) return;
+    // The second click of a confirmation can land on the newly exposed backdrop.
+    if (panel.id === 'watchlist' && event.detail > 1) return;
     const {left, right, top, bottom} = panel.getBoundingClientRect();
     if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) panel.close();
   });
