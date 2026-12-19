@@ -1509,7 +1509,7 @@ function watchNormalize(items,preserveIds=true){
   id:preserveIds&&typeof item.id==='string'&&item.id?item.id:watchId(),
   name:item.name.trim().slice(0,120),status:Object.hasOwn(watchStatus,item.status)?item.status:'none',
   category:item.category==='moderation'?'moderation':'main',
-  source:typeof item.source==='string'?item.source.slice(0,4000):'',poster:customPoster(item.poster)||''
+  source:watchHttps(item.source)?item.source.trim():'',poster:customPoster(item.poster)||''
  }));
 }
 function watchLoad(initialize=false){
