@@ -2,6 +2,14 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.3.4',date:'2026-12-19',title:'Подсказки при входе',
+    summary:'Подсказки при регистрации и восстановлении доступа стало легче читать.',
+    features:[],improvements:[],
+    fixes:[
+      'Блики на воде больше не мешают читать подсказки при регистрации и восстановлении доступа.'
+    ]
+  },
+  {
     version:'1.3.3',date:'2026-12-19',title:'Импорт фильмов и сообщения об ошибках',
     summary:'При импорте коллекции проверяются ссылки на фильмы. Стало понятнее, когда не удаётся загрузить аватар или получить ответ сервера.',
     features:[],improvements:[],
