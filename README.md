@@ -55,3 +55,5 @@ REMEDIUM_QA_ENGINE=webkit python qa/update-browser.py
 ```
 
 The update suite supplies its own fixtures. For `qa/social.py`, first start a separate local test server with synthetic data and set `APP_ORIGIN` to its loopback origin. Browser binaries and OS libraries are separate from the Python pins.
+
+For a compatible custom Chromium executable set `RC_CHROMIUM_BINARY` to its absolute path. Existing `CHROMIUM_PATH` (social.py) and `CHROMIUM` (update-browser.py) take precedence in those scripts. WebKit uses its own Playwright binary.

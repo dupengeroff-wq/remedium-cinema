@@ -112,7 +112,7 @@ with sync_playwright() as pw:
  engine=os.getenv('REMEDIUM_QA_ENGINE','chromium')
  if engine not in ('chromium','webkit'): raise ValueError('REMEDIUM_QA_ENGINE must be chromium or webkit')
  if engine=='chromium':
-  executable=os.getenv('CHROMIUM') or ('/usr/bin/chromium' if Path('/usr/bin/chromium').is_file() else None)
+  executable=os.getenv('CHROMIUM') or os.getenv('RC_CHROMIUM_BINARY') or ('/usr/bin/chromium' if Path('/usr/bin/chromium').is_file() else None)
   browser=pw.chromium.launch(**({'executable_path':executable} if executable else {}),args=['--no-sandbox'])
  else: browser=pw.webkit.launch()
  print('Browser engine:',engine,flush=True)

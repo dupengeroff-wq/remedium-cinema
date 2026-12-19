@@ -149,7 +149,7 @@ def check(browser, engine):
 
 with sync_playwright() as pw:
     for name in os.getenv('SOCIAL_BROWSERS', 'webkit chromium').split():
-        executable = os.getenv('CHROMIUM_PATH') if name == 'chromium' else None
+        executable = (os.getenv('CHROMIUM_PATH') or os.getenv('RC_CHROMIUM_BINARY')) if name == 'chromium' else None
         browser = getattr(pw, name).launch(executable_path=executable)
         check(browser, name)
         browser.close()
