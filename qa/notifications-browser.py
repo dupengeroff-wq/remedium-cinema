@@ -195,7 +195,9 @@ try:
                         after_layout(p)
                     watch = ['#watchlist', '.watch-actions', '#playerShell', '#cinemaChat']
                     same_geometry(rectangle(before, watch), rectangle(after, watch), (route, size, 'watchlist'))
-                measurements.append({'route': route.split('/')[1] or 'cinema', 'viewport': size,
+                # Keep the dialog distinct from its list without exporting the fixture ID.
+                route_label = 'messages/:id' if route.startswith('/messages/') else (route.split('/')[1] or 'cinema')
+                measurements.append({'route': route_label, 'viewport': size,
                                      'baseline': prior, 'candidate': current})
                 bx.close()
                 cx.close()
@@ -286,6 +288,7 @@ try:
         screenshot(empty_page, '05-empty')
         empty_context.close()
         browser.close()
+    assert len({(m['route'], tuple(m['viewport'])) for m in measurements}) == len(measurements), 'Duplicate route and viewport'
     (output / 'geometry.json').write_text(json.dumps(measurements, ensure_ascii=False, indent=2))
     print(f'{engine}: {len(measurements)} geometry comparisons, {len(themes)} themes, panel, live sync, offline and settings passed')
 finally:
