@@ -304,6 +304,7 @@ function enterRoom() {
     wishMessages=response.inbox||[];
     renderWishInbox();
     applyRoomState(response.state,true);
+    if(personalDialog.open)updateSymbolSave();
     if(location.hash) openLinkedPanel();
   });
 }
@@ -1126,8 +1127,7 @@ function selectSymbol(value){
   for(const node of personalDialog.querySelectorAll('[data-symbol]')){
     node.setAttribute('aria-pressed',String(node.dataset.symbol===value));
   }
-  $('symbolSave').disabled=value===symbolInitial;
-  $('symbolStatus').textContent='';
+  updateSymbolSave();
 }
 function showSymbolGroup(group){
   for(const node of $('symbolGroups').children)node.setAttribute('aria-pressed',String(node.dataset.group===group));
@@ -1149,6 +1149,7 @@ function showSymbolGroup(group){
 $('symbolClear').onclick=()=>selectSymbol('');
 function openBadgePicker(msg,trigger){
   if(!isMine(msg)||personalDialog.open)return;
+  if(savingSymbol)return toast('Сохраняем символ…');
   hideReactions();
   $('symbolName').textContent=msg.name;
   symbolInitial=badgeFor(msg);
@@ -1171,7 +1172,10 @@ function openBadgePicker(msg,trigger){
 }
 let symbolRevision=0;
 function refreshBadges(author,value,revision){
-  if(author===selfPublicId)symbolRevision=revision;
+  if(author===selfPublicId){
+    symbolRevision=revision;
+    if(personalDialog.open&&!savingSymbol)updateSymbolSave();
+  }
   for(const message of messages){
     if(message.author===author)message.badge=value;
   }
@@ -1183,16 +1187,36 @@ socket.on('badge-update',update=>{
   if(inRoom&&update.room===room)refreshBadges(update.author,update.badge,update.revision);
 });
 let savingSymbol=false,editingRevision=0;
+function updateSymbolSave(){
+  const stale=editingRevision!==symbolRevision;
+  $('symbolSave').disabled=savingSymbol||stale||symbolDraft===symbolInitial||!inRoom||!socket.connected;
+  $('symbolStatus').textContent=savingSymbol?'Сохраняем…':
+    !inRoom||!socket.connected?'Нет связи. Дождись подключения.':
+    stale?'Символ изменён в другом окне. Открой коллекцию заново.':'';
+}
 $('symbolSave').onclick=async()=>{
-  if(savingSymbol||symbolDraft===symbolInitial)return;
+  if(savingSymbol||!personalDialog.open||$('symbolSave').disabled)return;
+  const owner=selfPublicId;
   savingSymbol=true;
-  $('symbolSave').disabled=true;
-  $('symbolStatus').textContent='Сохраняем…';
-  const result=await request('set-badge',{symbol:symbolDraft,revision:editingRevision});
-  savingSymbol=false;
-  $('symbolStatus').textContent=result.ok?'':result.error||'Не удалось сохранить символ.';
-  if(result.ok)dismissCinemaPanel(personalDialog);
-  else $('symbolSave').disabled=false;
+  const body=personalDialog.querySelector('.cinema-tool-body');
+  body.inert=true;
+  $('symbolClear').disabled=true;
+  updateSymbolSave();
+  let result;
+  try{
+    result=await request('set-badge',{symbol:symbolDraft,revision:editingRevision});
+  }finally{
+    savingSymbol=false;
+    body.inert=false;
+    $('symbolClear').disabled=false;
+    updateSymbolSave();
+  }
+  if(owner!==selfPublicId)return;
+  if(result.ok){
+    if(personalDialog.open)dismissCinemaPanel(personalDialog);
+  }else if(personalDialog.open){
+    $('symbolStatus').textContent=result.error||'Не удалось сохранить символ.';
+  }else toast(result.error||'Не удалось сохранить символ.');
 };
 function nameElement(msg){
   const mine=isMine(msg);
@@ -1510,7 +1534,9 @@ socket.on('sync', snapshot => {
 });
 socket.on('connect',()=>{reconnect.connected();enterRoom();});
 socket.on('disconnect',()=>{
-  inRoom=false;stopTyping();clearTyping();clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
+  inRoom=false;
+  if(personalDialog.open)updateSymbolSave();
+  stopTyping();clearTyping();clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
   hideReactions();
   clearPlaybackAttempt();
   joinFlight=0;clearEntryNotice();
