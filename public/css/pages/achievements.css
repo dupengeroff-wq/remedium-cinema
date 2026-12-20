@@ -80,3 +80,8 @@ html:is([data-site-theme="coraline"],[data-site-theme="sakura-night"],[data-site
   background:color-mix(in srgb,var(--theme-base,var(--rc-bg,#060911)) 72%,transparent);
   filter:blur(3px);
 }
+/* The percentage falls directly on the bright centre of the tunnel. */
+html[data-site-theme="coraline"] .ac-page .ac-summary span:last-child::before {
+  inset:-3px -4px;
+  filter:blur(2px);
+}
