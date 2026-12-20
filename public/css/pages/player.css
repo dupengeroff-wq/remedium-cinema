@@ -198,3 +198,66 @@ html.cinema-chat-locked #cinemaChat .messages {min-height:0;overflow-y:auto;over
   transform:translate(-50%,-50%);
 }
 #cinemaChat button.name-stack:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}
+
+#personalSymbol{
+  --tool-width:422px;
+  --symbol-tint:var(--rc-accent,var(--theme-line,var(--accent)));
+  --symbol-line:color-mix(in srgb,var(--symbol-tint) 24%,transparent);
+  --symbol-ink:color-mix(in srgb,var(--symbol-tint) 30%,white);
+  color:var(--symbol-ink);
+}
+#personalSymbol .cinema-tool-head{padding-block:5px}
+#personalSymbol .cinema-tool-body{padding:10px 14px 14px;scroll-padding-block:10px}
+#symbolHint{font-size:13px;text-align:center;margin:0 0 9px;color:var(--symbol-ink)}
+#personalSymbol .symbol-preview{
+  display:grid;place-items:center;gap:3px;padding:8px 12px;border:1px solid var(--symbol-line);
+  border-radius:14px;background:linear-gradient(130deg,var(--symbol-line),#0003 80%);
+}
+#symbolPreview{height:36px;font-size:28px;line-height:36px}
+#symbolName{font-size:15px;overflow-wrap:anywhere;max-width:100%}
+#symbolLabel{font-size:12px;color:var(--symbol-ink)}
+#symbolGroups{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px auto}
+#symbolGrid{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-content:start;
+  min-height:294px;
+}
+#personalSymbol button:not(.rc-modal-close){
+  cursor:pointer;appearance:none;min-height:44px;min-width:44px;margin:0;padding:0 9px;
+  color:inherit;background:#ffffff09;border:1px solid var(--symbol-line);border-radius:11px;
+  font:inherit;font-weight:600;font-size:13px;touch-action:manipulation;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#personalSymbol #symbolGrid button{
+  padding:0;height:44px;font:24px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+#personalSymbol #symbolGroups button{font-size:12px;padding:0 7px}
+#personalSymbol button:not(.rc-modal-close)[aria-pressed=true],
+#personalSymbol #symbolSave:not(:disabled){
+  background:color-mix(in srgb,var(--symbol-tint) 29%,#000a);
+  border-color:var(--symbol-ink);color:white;
+}
+#personalSymbol button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+#personalSymbol button:disabled{opacity:.55;cursor:default}
+#personalSymbol .symbol-actions{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;padding:10px 14px 14px;
+  border-top:1px solid var(--symbol-line);
+}
+#symbolStatus{grid-column:1/-1;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+#symbolStatus:empty{display:none}
+@media (max-width:353px){
+  #symbolGrid{grid-template-columns:repeat(5,minmax(0,1fr));min-height:394px}
+  #personalSymbol .cinema-tool-head h2{font-size:15px}
+}
+@media (max-height:520px){
+  #personalSymbol .cinema-tool-head{padding-block:0}
+  #personalSymbol .symbol-actions{padding-block:5px}
+  #personalSymbol .symbol-preview{display:flex;justify-content:center;gap:10px}
+}
+@media (hover:hover){
+  #personalSymbol button:not(:disabled):hover{border-color:var(--symbol-ink)}
+}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-glass-quality=light]) #personalSymbol button:not(.rc-modal-close){
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+  }
+}

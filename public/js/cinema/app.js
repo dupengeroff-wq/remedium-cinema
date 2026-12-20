@@ -223,14 +223,14 @@ cinemaMenu.addEventListener('click', event => {
 
 for (const panel of document.querySelectorAll('.cinema-tool')) {
   for (const button of panel.querySelectorAll('[data-close-panel]')) {
-    button.onclick = () => panel.close();
+    button.onclick = () => dismissCinemaPanel(panel);
   }
   panel.addEventListener('click', event => {
     if (event.target !== panel) return;
     // The second click of a confirmation can land on the newly exposed backdrop.
     if (panel.id === 'watchlist' && event.detail > 1) return;
     const {left, right, top, bottom} = panel.getBoundingClientRect();
-    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) panel.close();
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) dismissCinemaPanel(panel);
   });
   panel.addEventListener('close', () => {
     if (panel.open) return;
@@ -1094,8 +1094,29 @@ $('sound').onclick=()=>{
 $('soundPrompt').onclick=resumeLocalPlayback;
 function isMine(msg){return !!selfPublicId&&msg.author===selfPublicId}
 function badgeFor(msg){return msg.badge??(msg.isHost?'👑':'🎀')}
+// Keep the dialog in the top layer through the exit on WebKit without overlay.
+function dismissCinemaPanel(panel){
+  if(panel!==personalDialog||!panel.open||CSS.supports('overlay:auto')||
+     !panel.animate||matchMedia('(prefers-reduced-motion: reduce)').matches||
+     CinemaAppearance.quality()==='light')return panel.close();
+  if(panel.inert)return;
+  const style=getComputedStyle(panel);
+  const exit=panel.animate([{opacity:style.opacity,transform:style.transform},
+    {opacity:0,transform:'translateY(6px)'}],
+    {duration:180,easing:'cubic-bezier(.22,.8,.2,1)'});
+  panel.inert=true;
+  const finish=()=>{
+    panel.inert=false;
+    panel.close();
+  };
+  exit.finished.then(finish,finish);
+}
 let symbolGroups=[],symbolDraft='',symbolInitial='';
 const personalDialog=$('personalSymbol');
+personalDialog.addEventListener('cancel',event=>{
+  event.preventDefault();
+  dismissCinemaPanel(personalDialog);
+});
 function selectSymbol(value){
   symbolDraft=value;
   $('symbolPreview').textContent=value;
@@ -1115,6 +1136,7 @@ function showSymbolGroup(group){
     if(group&&name!==group)continue;
     for(const [value,title] of items){
       const option=RC.button(value,()=>selectSymbol(value));
+      option.className='symbol-option';
       option.dataset.symbol=value;
       option.setAttribute('aria-label',title);
       option.title=title;
@@ -1133,6 +1155,7 @@ function openBadgePicker(msg,trigger){
   groups.replaceChildren();
   for(const name of ['',...symbolGroups.map(([label])=>label)]){
     const button=RC.button(name||'Все',()=>showSymbolGroup(name));
+    button.className='symbol-category';
     button.dataset.group=name;
     groups.append(button);
   }
