@@ -179,3 +179,8 @@ body:has(.social-dialog[open]){overflow:hidden;}
 #socialDialogContent{overscroll-behavior:contain;}
 
 
+
+/* The menu badge needs a darker fill than the corresponding border. */
+html:is([data-site-theme="nefertiti"],[data-site-theme="sakura-night"]) #cinemaMenuUnread {
+  background:color-mix(in srgb,var(--theme-line) 55%,var(--theme-base));
+}
