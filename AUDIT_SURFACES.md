@@ -21,3 +21,65 @@
 34 состояния вне серии рамки профиля × 2 движка. В их числе вход, регистрация, восстановление, служебные страницы, уведомления, настройки, темы, редактирование и приватность, друзья и заявки, приглашение, диалоги и переписка, достижения с переворотом, админка, видимость разделов, зал, источник, меню, коллекция, редактор, вложенная ссылка, действия, отмена удаления, голосование, рулетка, комната и реакции.
 
 Список 124 → фильтр с одной карточкой → 0. Переполнение локализовано в прокручиваемом теле, в Chromium вертикальный запас 17 078 px. Непрерывная часть названия из 112 букв и 216 букв в сообщении зала переносятся. Избыток scrollWidth и scrollHeight на .watch-item и .bubble равен 0 в обоих движках. Карточка фильма 344×199,91, r16. Постер с r10 обрезается отдельно от действий. У пузыря своего сообщения углы 14/5/14/14. Это характеристика стороны отправителя. В просмотренных состояниях документ не расширился.
+
+## 7.05 · Фоновые ресурсы и история
+
+48 адресов, 47 файлов с учётом общего источника cinema-moon. Из них 45 файлов применяются в стилях или загрузчиках, 2 исторических. Проверены HTTP и Image.decode в Chromium и WebKit, по 46/48 на входе. Это проверка доступности, часть слоёв условна или перекрыта каскадом. Встроенные SVG и canvas не считаются отдельными HTTP-ресурсами. Аватар Coraline из social.js — содержимое img.
+
+* R1-10 / R4-03. Пять исходников доступны с 5358d19. На мобильном профиле --cap-left/right/fill и --ice-left/right определены в finish-materials.css и используются в /profile-themes.css. На этом участке браузеры запрашивают /snow-medium-left.webp, /snow-medium-right.webp, /snow-mid.webp, /frost-left.webp, /frost-right.webp, получая 404. В каталоге new-year-v1 все пять декодируются.
+* R1-15. Маршруты public-assets.js зарегистрированы, обращения к старым именам не наблюдались в обычном интерфейсе. Две копии каждого оригинала в b3498fc и 83fb521 совпадают. Для kitty blob 0b4e1f12aafd8f5d04f7aeffa7e4b9d2196c269e, для clouds 768a4a46d5e823387c69794d67fe60c571605e6d. В истории удаления из корня fedcfcc/c318a7d и из assets 5a73488/f3d7d81. Планируется вернуть точные байты только в ожидаемое обработчиком место.
+
+### Файлы и применение
+
+P = /assets/profile-themes/, W = P + new-year-v1/, A = /assets/auth/. Для SVG указан viewBox. Размеры двух архивных изображений взяты из оригинальных blob. Источник указывает на первое объявление. Фон под графикой — цвет или градиент темы, у накладок остаётся нижний слой, отдельную копию рисунка они не запрашивают. Масштабирование cover обрезает края по контейнеру, contain оставляет весь рисунок. Выборки фактических слоёв и повторов приведены в архиве замеров.
+
+|Путь|Размер|Байт|Источник|Экран и способ наложения|
+|---|---|---:|---|---|
+|A/clouds.webp|1536×360|3980|auth.css:15|Вход · нижний слой, 100% 100%, подгонка текстуры|
+|A/moon.webp|858×858|122016|auth.css:14|Вход · центр, contain|
+|A/water.webp|1536×143|20828|auth.css:17|Вход · нижний слой, 100% 100%, подгонка текстуры|
+|P/cinema-moon.webp|2048×2048|1023342|finish-materials.css:126|Default · чат, профиль, уведомления, центр cover или слой луны|
+|P/coraline-background-mobile.webp|720×1280|62056|coraline.css:51|Коралина · страницы, центр cover|
+|P/coraline-background.webp|941×1672|105802|coraline.css:20|Коралина · страницы, центр cover|
+|P/coraline-button.svg|64×64|746|coraline.css:118|Коралина · аватар, центр contain|
+|P/coraline-cinema.webp|648×216|11346|coraline.css:197|Коралина · зал, центр cover|
+|P/coraline-preview.webp|768×381|52888|coraline.css:136|Коралина · образец 24% cover|
+|P/coraline-thread.svg|280×60|372|coraline.css:122|Коралина · аватар, центр contain|
+|P/hello-kitty-avatar.webp|768×768|56190|hello-kitty.css:64|Hello Kitty · образец оформления центр cover|
+|P/hello-kitty-movie-night.webp|941×1672|133132|hello-kitty.css:12|Hello Kitty · страницы, центр cover|
+|P/nefertiti-frame.webp|512×512|34888|profile-themes.css:220|Нефертити · аватар, центр contain|
+|P/nefertiti-night.webp|1024×1536|157806|site.css:4|Нефертити · профиль и страницы, cover центр|
+|W/chat-night.webp|1448×1086|76990|season-v1.css:95|Зима · базовый слой chat, cover или низ 100% auto в чате, может перекрываться finish|
+|W/corner.webp|1254×1254|242370|season-v1.css:6|Зима · угол, декоративный слой season|
+|W/field-frost-left.webp|126×102|16390|finish-materials.css:101|Зима · поля 31 auto, низ|
+|W/field-frost-right.webp|133×105|12692|finish-materials.css:102|Зима · поля 31 auto, низ|
+|W/fir-highlight.webp|302×176|51596|finish-materials.css:10|Зима · панели, справа до 240 auto|
+|W/friends-landscape.webp|941×404|28694|finish-materials.css:8|Зима · друзья, низ, до 850 auto|
+|W/frost-left.webp|145×107|23778|finish-materials.css:15|Зима · углы панелей и профиля до 52 auto, низ|
+|W/frost-right.webp|110×120|22918|finish-materials.css:16|Зима · углы панелей и профиля до 52 auto, низ|
+|W/messages-landscape.webp|851×652|52418|finish-materials.css:42|Зима · профиль, переписка, низ, до 850 auto|
+|W/messages-night.webp|851×1848|66748|season-v1.css:21|Зима · базовый слой messages, cover или низ 100% auto в чате, может перекрываться finish|
+|W/night-photo.webp|941×1672|38038|season-v1.css:4|Зима · базовый слой night, cover или низ 100% auto в чате, может перекрываться finish|
+|W/sky-field.webp|851×340|5600|finish-materials.css:9|Зима · верх страниц, центр 620 auto|
+|W/snow-grain-cold.webp|80×20|2024|snow-edge.js:205|Зима · кромка панелей, зерно canvas|
+|W/snow-grain.webp|86×21|2344|snow-edge.js:205|Зима · кромка панелей, зерно canvas|
+|W/snow-large-left.webp|173×61|8316|finish-materials.css:81|Зима · верх панелей, по размеру шапки, auto|
+|W/snow-large-right.webp|171×47|9522|finish-materials.css:82|Зима · верх панелей, по размеру шапки, auto|
+|W/snow-medium-left.webp|104×43|4712|finish-materials.css:11|Зима · верх панелей, по размеру шапки, auto|
+|W/snow-medium-right.webp|113×44|5230|finish-materials.css:12|Зима · верх панелей, по размеру шапки, auto|
+|W/snow-mid.webp|140×11|2164|finish-materials.css:13|Зима · верх панелей, 62×4 repeat-x|
+|W/snow-small.webp|86×32|3554|finish-materials.css:14|Зима · верх панелей, по размеру шапки, auto|
+|W/snowcap.webp|2172×724|116700|season-v1.css:5|Зима · верх панелей, 100% 30px|
+|W/welcome-garland.webp|621×90|38292|finish-materials.css:154|Зима · вход, гирлянда 46% bottom до 490 auto|
+|W/welcome-landscape.webp|851×677|58514|finish-materials.css:45|Зима · вход, низ, до 850 auto|
+|W/welcome-night.webp|851×1848|74610|season-v1.css:143|Зима · базовый слой welcome, cover или низ 100% auto в чате, может перекрываться finish|
+|P/sakura-frame.webp|512×512|19722|profile-themes.css:226|Сакура · аватар, центр contain|
+|P/sakura-night.webp|1024×1536|260446|site.css:10|Сакура · профиль и страницы, cover 70% 50%|
+|P/theme-invitation-default-v4.webp|330×319|20476|achievement-notice.css:78|Уведомление / приглашение · фон по контейнеру Default|
+|P/theme-invitation-zero-v4.webp|330×319|29178|achievement-notice.js:134|Уведомление / приглашение · фон по контейнеру Zero Two|
+|P/zero-two-invitation.webp|228×220|5436|achievement-notice.css:57|Уведомление / приглашение · фон по контейнеру Zero Two|
+|P/zero-two-notice.webp|380×174|4070|achievement-notice.css:30|Уведомление / приглашение · фон по контейнеру Zero Two|
+|P/zero-two-original.jpeg|864×1536|420604|achievement-notice.css:57|Zero Two · профиль и страницы, отдельные слои с auto, маска и вуаль|
+|/cinema-moon.webp|2048×2048|1023342|achievement-notice.css:56|Default · чат, профиль, уведомления, центр cover или слой луны|
+|/profile-theme-clouds.webp|1100×248|46124|public-assets.js:78|Старый путь, в текущей вёрстке отсутствует|
+|/profile-theme-kitty.webp|260×199|16148|public-assets.js:78|Старый путь, в текущей вёрстке отсутствует|
