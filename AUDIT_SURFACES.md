@@ -101,3 +101,179 @@ P = /assets/profile-themes/, W = P + new-year-v1/, A = /assets/auth/. Для SVG
 3. R1-15. Два оригинала извлечены без перекодирования, доступность после исправления 48/48 в каждом движке. Две старые выдачи не включены в видимый дизайн.
 
 Уточнение к 7.04. 19 социальных и служебных состояний, 12 состояний зала и его окон и 4 кадра комнаты дают 35, а не 34. При первом подсчёте ключ friends пересёкся с дополнительным снимком зимнего списка. Для реестра ключи разделены по сериям.
+
+## 7.09 · Визуальный каталог и парные снимки
+
+Материалы в библиотеке владельца. Каталог на 61 странице содержит 30 позиций рамок и вырезов, 22 карточек и сообщений, 40 панелей и контейнеров, 11 фоновых слоёв. Включены варианты одного семейства в разных состояниях. Для приложений снимки не модифицировались, в PDF использованы масштабирование, кадрирование и подписи.
+
+- [Remedium-07-Catalog.pdf](https://chatgpt.com/library?file_id=libfile_fde3_f-9e615dab4d988191ab3743b7d3aa1c2a_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-07-Changes.pdf](https://chatgpt.com/library?file_id=libfile_fde3_f-b0ad27857a808191a0a246dd0a38c53f_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-07-Corners.png](https://chatgpt.com/library?file_id=libfile_fde3_f-828d7ad88edc81918f2e9d804fa95b89_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-07-Winter.png](https://chatgpt.com/library?file_id=libfile_fde3_f-ca290ec69ca4819189d0c5c1b92f5b14_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-07-Evidence.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-3b73227529088191bc57cef7cce6f107_79ba985544a8819195895463e63f7cbd&account_id=personal)
+
+Сравнения при 390×844, масштаб 100%, DPR 1, одна и та же синтетическая роль и данные, прокрутка 0. В PDF страницы 1–4 показывают две правки на Chromium и WebKit, страница 5 — верх и низ зимнего профиля, 6 — ответы по двум историческим адресам. Пара R7-01 снята на Zero Two, где зимние переменные не применяются. Пара R4-03 использует тот же контур на обоих кадрах. На 14 финальных кадрах профиля RGB слева и справа за дугой (x=2 и 387, y=высота минус 2) совпали, например Zero Two (7,1,5), зимняя тема (3,9,20). Различия отдельных кадров анимации и сглаживания за пределами участка не считаются эффектом правки.
+
+### Указатель каталога
+
+Номер совпадает с каталогом PDF. Это роли оформления с отдельными строками для существенных вариантов состояния. Соседние классы, дочерние элементы и повторяемые темы не умножаются. В таблице первый видимый представитель в Chromium и WebKit. Линия, радиус и отступ указаны для Chromium, CSS-порядок сторон. Для одноимённых классов важен экран. Прозрачный базовый цвет не исключает градиент или картинку поверх. Источник — основной файл компонента, не вся цепочка каскада. Все слои, тени и детали обеих серий в архиве.
+
+#### Рамки и вырезы
+
+|№|Назначение|Экран · тема|Узел · источник|Cr / WK|Линия · R · padding|Материал|
+|---|---|---|---|---|---|---|
+|1|Внешняя рамка профиля|Профиль · Default|`.profile-view` · profile-themes.css|388×670 / 388×669.98|1 · 38 38 16 16 · 0 15 48|прозр. + градиент|
+|2|Обод портрета|Профиль · Default|`.profile-avatar-frame` · profile-themes.css|100×100 / 100×100|0 · 50% · 0|прозр.|
+|3|Круглый вырез аватара|Профиль · Default|`.social-avatar` · profile-themes.css|100×100 / 100×100|1 · 50% · 0|rgba(255,255,255,0.094)|
+|4|Кнопка меню|Профиль · Default|`#cinemaMenuToggle` · navigation.js|44×44 / 44×44|1 · 11 · 0|прозр. + градиент|
+|5|Колокол в шапке|Профиль · Default|`.cinema-menu-toggle` · social.css|44×44 / 44×44|1 · 11 · 0|прозр. + градиент|
+|6|Закрытие настроек|Настройки · Default|`.btn` · social.css|32×32 / 32×32|1 · 9 · 0|прозр. + градиент|
+|7|Просьба о паузе|Комната · Default|`#askPause` · social.css|32×32 / 32×32|1 · 9 · 0|прозр. + градиент|
+|8|Закрытие источника|Источник · Default|`#movieSourceClose` · index.html|32×32 / 32×32|1 · 9 · 0|прозр.|
+|9|Закрытие уведомлений|Уведомления · Default|`.rc-notifications-close` · notifications.css|32×32 / 32×32|1 · 9 · 0|прозр.|
+|10|Закрытие коллекции|Коллекция · Default|`.cinema-tool-close` · watchlist.css|32×32 / 32×32|1 · 9 · 0|прозр. + градиент|
+|11|Закрытие админпанели|Видимость · Default|`.rc-modal-close` · control.css|32×32 / 32×32|1 · 9 · 0|rgba(255,255,255,0.035)|
+|12|Корпус проигрывателя|Кинозал · Default|`#playerShell` · player.css|362×204.5 / 362×204.5|1 · 16 · 0|прозр. + градиент|
+|13|Обрезка экрана|Кинозал · Default|`#screen` · player.css|360×202.5 / 360×202.5|0 · 0 · 0|прозр. + градиент|
+|14|Вложенное видео|Комната · Default|`#video` · player.css|360×202.5 / 360×202.5|0 · 0 · 0|rgb(0,0,0)|
+|15|Выбор фильма|Кинозал · Default|`#movieSourceToggle` · index.html|46×46 / 46×46|1 · 11 · 0|прозр. + градиент|
+|16|Приглашение друга|Комната · Default|`#shareMovie` · index.html|44×44 / 44×44|1 · 11 · 0|прозр. + градиент|
+|17|Отправка сообщения|Чат · Default|`#send` · social.css|44×44 / 44×44|1 · 11 · 0|rgba(255,255,255,0.055)|
+|18|Поле доступа|Регистрация · Default|`.auth-input` · auth.css|320×48 / 320×48|1 · 11 · 0 12|прозр. + градиент|
+|19|Поле профиля|Профиль · Default|`.field` · social.css|324×44 / 324×44|1 · 11 · 10|прозр. + градиент|
+|20|Переключатель приватности|Приватность · Default|`input` · social.css|38×23 / 38×23|1 · 20 · 0|rgba(255,255,255,0.19)|
+|21|Строка поиска|Друзья · Default|`.directory-search` · directory.css|362×46 / 362×46|0 · 16 · 0 15|смешанный цвет + градиент|
+|22|Действие справочника|Друзья · Default|`.directory-action` · directory.css|44×44 / 44×44|0 · 50% · 0|смешанный цвет|
+|23|Полоса прогресса|Достижения · Default|`progress` · achievements.css|364.41×4 / 364.41×4|0 · 2 · 0|rgba(255,255,255,0.16)|
+|24|Фильтр уведомлений|Уведомления · Default|`.rc-notifications-filter` · notifications.css|36.34×44 / 36.63×44|0 · 9 · 0 8|смешанный цвет|
+|25|Список категорий|Коллекция · Default|`#watchCategory` · index.html|151.38×44 / 151.38×44|1 · 12 · 7 24 7 10|прозр. + градиент|
+|26|Рамка постера|Коллекция · Default|`.watch-poster` · watchlist.css|74.09×111.14 / 74.09×111.14|1 · 10 · 0|прозр. + градиент|
+|27|Действие с фильмом|Коллекция · Default|`.watch-control` · watchlist.css|198.91×40 / 198.91×40|1 · 12 · 5|прозр. + градиент|
+|28|Сохранение фильма|Редактор · Default|`#watchCommit` · index.html|157×44 / 157×44|1 · 12 · 7 6|прозр. + градиент|
+|29|Подтверждение удаления|Удаление · Default|`#watchDeleteConfirm` · watchlist.css|164×44 / 164×44|1 · 11 · 12 4|прозр. + градиент|
+|30|Переключатель видимости|Видимость · Default|`i` · control.css|42×24 / 42×24|0 · 20 · 3|rgb(211,217,231)|
+
+#### Карточки и сообщения
+
+|№|Назначение|Экран · тема|Узел · источник|Cr / WK|Линия · R · padding|Материал|
+|---|---|---|---|---|---|---|
+|31|Личная статистика|Профиль · Default|`.stat` · profile-themes.css|174×60 / 174×60|1 · 12 · 8 10|прозр. + градиент|
+|32|Оценки фильмов|Профиль · Default|`.rating-summary` · stage8-ratings.css|356×77.38 / 356×77.38|1 · 12 · 12|прозр.|
+|33|Профиль на широком экране|Профиль · Zero Two|`.social-panel` · social.css|720×162 / 720×162|1 · 16 · 12|прозр. + градиент|
+|34|Выбор оформления|Темы · Default|`.profile-theme-card` · profile-themes.css|93.59×173.78 / 93.59×173.73|1 · 12 · 6|rgba(220,220,220,0.09)|
+|35|Миниатюра темы|Темы · Default|`.profile-theme-sample` · profile-themes.css|79.59×79.59 / 79.59×79.59|1 · 10 · 0|прозр. + градиент|
+|36|Карточка друга|Друзья · Default|`.friend-row` · directory.css|338.63×80 / 338.63×80|0 · 0 · 13 0|прозр.|
+|37|Входящая заявка|Заявки · Default|`.friend-row` · directory.css|338.63×88.58 / 338.63×88.58|0 · 0 · 13 0|прозр.|
+|38|Список переписок|Сообщения · Default|`.directory-list` · directory.css|362×80 / 362×80|0 · 22 · 0 11.7|смешанный цвет + градиент|
+|39|Личное сообщение|Переписка · Default|`.direct-bubble` · social.css|287.23×82.31 / 287.23×82.31|0 · 17 17 17 5 · 8 11|прозр. + градиент|
+|40|Строка уведомления|Уведомления · Default|`.rc-notifications-row` · notifications.css|358×68.06 / 358×68.06|0 · 12 · 0|смешанный цвет|
+|41|Иллюстрация события|Уведомления · Default|`.rc-notifications-art` · notifications.css|36×44 / 36×44|0 · 8 · 0|смешанный цвет|
+|42|Полученное достижение|Достижения · Default|`.ac-earned` · achievements.css|114.97×324.97 / 114.97×324.94|0 · 0 · 0|прозр.|
+|43|Лицевая сторона награды|Достижения · Default|`.ac-flip` · achievements.css|114.97×172.45 / 114.97×172.45|0 · 7% · 0|прозр.|
+|44|Оборот награды|Награда · Default|`.ac-flip` · achievements.css|114.97×172.45 / 114.97×172.45|0 · 7% · 0|прозр.|
+|45|Показатель администратора|Админка · Default|`.metric` · control.css|174×131.03 / 174×130.66|1 · 20 · 16|rgba(17,19,25,0.79) + градиент|
+|46|Сводка управления|Админка · Default|`article` · control.css|358×170.03 / 358×170.03|1 · 20 · 18|rgba(17,19,25,0.79) + градиент|
+|47|Сводка коллекции|Коллекция · Default|`.watch-stat` · watchlist.css|118.17×31 / 118.17×31|1 · 999 · 7 4|прозр. + градиент|
+|48|Фильм с постером|Коллекция · Default|`.watch-item` · watchlist.css|344×131.14 / 344×131.14|1 · 16 · 9|прозр. + градиент|
+|49|Длинное название|Фильтр · Default|`.watch-item` · watchlist.css|344×199.91 / 344×199.91|1 · 16 · 9|прозр. + градиент|
+|50|Реплика в кинозале|Чат · Default|`.bubble` · social.css|271.19×172.75 / 271.19×172.75|1 · 14 5 14 14 · 11 13|rgba(199,199,199,0.145)|
+|51|Системная строка|Комната · Default|`.room-chat-event` · player.css|247.78×26.84 / 242.67×26.84|1 · 999 · 5 10|смешанный цвет|
+|52|Всплывающее сообщение|Пауза · Default|`#toast` · index.html|192.16×43 / 187.52×40|1 · 13 · 12 17|rgb(35,35,35)|
+
+#### Панели и контейнеры
+
+|№|Назначение|Экран · тема|Узел · источник|Cr / WK|Линия · R · padding|Материал|
+|---|---|---|---|---|---|---|
+|53|Форма редактирования|Профиль · Default|`.settings-form` · social.css|324×225.28 / 324×225.28|0 · 0 · 0|прозр.|
+|54|Вход|Вход · Default|`.auth-panel` · auth.css|362×367.13 / 362×367.13|1 · 20 · 20|прозр. + градиент|
+|55|Регистрация|Регистрация · Default|`.auth-form` · auth.css|320×311.03 / 320×311.03|0 · 0 · 0|прозр.|
+|56|Восстановление|Восстановление · Default|`.auth-panel` · auth.css|362×541.13 / 362×541.13|1 · 20 · 20|прозр. + градиент|
+|57|Нет подключения|Без сети · Default|`main` · offline-v1.html|350×287.58 / 350×287.56|0 · 0 · 0|прозр.|
+|58|Страница 404|Ошибка 404 · Default|`main` · not-found.html|350×287.58 / 350×287.56|0 · 0 · 0|прозр.|
+|59|Настройки аккаунта|Настройки · Default|`#socialDialog` · social.css|366×361.19 / 366×361.19|1 · 20 · 20|прозр. + градиент|
+|60|Загрузка аватара|Профиль · Default|`.avatar-tools` · social.css|324×44 / 324×44|0 · 0 · 0|прозр.|
+|61|Параметры приватности|Приватность · Default|`.settings-form` · social.css|324×604 / 324×604|0 · 0 · 0|прозр.|
+|62|Окно выбора темы|Темы · Default|`#socialDialog` · profile-themes.css|366×407.27 / 366×407.22|1 · 20 · 15.6|прозр. + градиент|
+|63|Уведомления|Уведомления · Default|`#rcNotifications` · notifications.css|374×325.19 / 374×325.19|1 · 20 · 0|смешанный цвет + градиент|
+|64|Справочник друзей|Друзья · Default|`.directory` · directory.css|362×295.5 / 362×295.5|0 · 0 · 0|прозр.|
+|65|Переключение списков|Заявки · Default|`.friend-tabs` · directory.css|362×46 / 362×46|0 · 0 · 0|прозр. + градиент|
+|66|Приглашение|Приглашение · Default|`#friend-list` · social.js|362×80 / 362×80|0 · 22 · 0 11.7|смешанный цвет + градиент|
+|67|Личная беседа|Переписка · Default|`.direct-room` · social.css|362×700 / 362×700|0 · 0 · 12|прозр.|
+|68|Лента переписки|Переписка · Default|`.direct-stream` · social.css|338×566 / 338×566|0 · 0 · 10 2|прозр.|
+|69|Ввод сообщения|Переписка · Default|`.direct-compose` · social.css|338×44 / 338×44|0 · 0 · 0|прозр.|
+|70|Сетка достижений|Достижения · Default|`.ac-grid` · achievements.css|364.41×974.91 / 364.41×956.78|0 · 0 · 0|прозр.|
+|71|Управление разделами|Видимость · Default|`.visibility-dialog` · control.css|352×305.16 / 352×305.16|1 · 20 · 18|rgb(22,24,31)|
+|72|Выдвижная навигация|Меню · Default|`#cinemaMenu` · navigation.js|288×844 / 288×844|0 1 0 0 · 0 · 14|прозр. + градиент|
+|73|Профиль в меню|Меню · Default|`.cinema-menu-head` · navigation.js|259×41.58 / 259×41.58|0 0 1 0 · 0 · 0 0 9|прозр.|
+|74|Пункт меню|Меню · Default|`.cinema-nav-row` · navigation.js|259×44 / 259×44|0 · 8 · 7 9|прозр.|
+|75|Заголовок зала|Кинозал · Default|`.hero` · index.html|362×156.47 / 362×155|0 · 0 · 16 0 12|прозр.|
+|76|Область просмотра|Кинозал · Default|`.stage` · player.css|362×967.66 / 362×962.66|0 · 0 · 0|прозр.|
+|77|Источник фильма|Источник · Default|`#movieSourcePanel` · index.html|280×166 / 280×166|1 · 16 · 12|смешанный цвет + градиент|
+|78|Контейнер чата|Комната · Default|`#cinemaChat` · social.css|362×540.16 / 362×540.16|1 · 16 · 0|прозр. + градиент|
+|79|Шапка чата|Комната · Default|`.chathead` · social.css|360×64 / 360×64|0 0 1 0 · 0 · 10 12|rgba(8,8,8,0.17)|
+|80|Прокрутка сообщений|Чат · Default|`#messages` · player.css|360×381.16 / 360×384.16|0 · 0 · 12|прозр.|
+|81|Строка ввода в зале|Чат · Default|`#chatForm` · index.html|360×69 / 360×66|1 0 0 0 · 0 · 8 12|rgba(8,8,8,0.17)|
+|82|Панель реакций|Реакции · Default|`.room-reactions` · index.html|272×52 / 272×52|1 · 15 · 3|rgba(18,18,20,0.96)|
+|83|Коллекция|Коллекция · Default|`#watchlist` · watchlist.css|370×760.03 / 370×760.03|1 · 22 · 0|смешанный цвет|
+|84|Заголовок окна|Коллекция · Default|`.cinema-tool-head` · social.css|368×69 / 368×69|0 0 1 0 · 0 · 12|прозр.|
+|85|Прокрутка коллекции|Коллекция · Default|`.cinema-tool-body` · watchlist.css|368×689.03 / 368×689.03|0 · 0 · 12|прозр.|
+|86|Добавление фильма|Редактор · Default|`#watchEditor` · watchlist.css|344×324 / 344×313|1 · 14 · 10|смешанный цвет|
+|87|Вложенный редактор ссылки|Ссылка · Default|`#watchLinkDialog` · index.html|366×321 / 366×303|1 · 20 · 0|прозр. + градиент|
+|88|Меню фильма|Действия · Default|`#watchActionMenu` · index.html|228×148 / 228×148|1 · 14 · 5|смешанный цвет|
+|89|Удаление фильма|Удаление · Default|`#watchDeleteDialog` · index.html|366×291 / 366×273|1 · 20 · 0|прозр. + градиент|
+|90|Пустая выборка|Нет фильмов · Default|`.cinema-tool-body` · watchlist.css|368×301.17 / 368×301.17|0 · 0 · 12|прозр.|
+|91|Голосование|Голосование · Default|`#pollPanel` · index.html|366×284.69 / 366×281.69|1 · 20 · 0|прозр. + градиент|
+|92|Барабан рулетки|Рулетка · Default|`#rouletteStage` · index.html|340×177 / 340×177|1 · 14 · 10 0|прозр. + градиент|
+
+#### Фоновые слои
+
+|№|Назначение|Экран · тема|Узел · источник|Cr / WK|Линия · R · padding|Материал|
+|---|---|---|---|---|---|---|
+|93|Сцена входа|Вход · Default|`.auth-universe` · auth.css|390×844 / 390×844|0 · 0 · 0|rgb(1,1,1)|
+|94|Луна при входе|Вход · Default|`.auth-moon` · auth.css|237.89×237.89 / 237.89×237.89|0 · 0 · 0|прозр. + рисунок|
+|95|Планета проигрывателя|Кинозал · Default|`.planet` · index.html|105×105 / 105×105|0 · 50% · 0|прозр.|
+|96|Слои Zero Two|Профиль · Zero Two|`.stage5-wallpaper` · zero-two.css|390×844 / 390×843.98|0 · 0 · 0|rgb(7,1,5)|
+|97|Портрет Zero Two|Профиль · Zero Two|`.zt-character` · zero-two.css|222.3×300 / 222.3×300|0 · 0 · 0|прозр. + рисунок|
+|98|Пейзаж Нефертити|Профиль · Нефертити|`.social-page` · profile-themes.css|390×875.98 / 390×875.63|0 · 0 · 0|rgb(16,11,6) + градиент|
+|99|Пейзаж Сакуры|Профиль · Сакура|`.social-page` · profile-themes.css|390×875.98 / 390×875.63|0 · 0 · 0|rgb(19,11,19) + градиент|
+|100|Композиция Hello Kitty|Профиль · Hello Kitty|`.stage5-wallpaper` · hello-kitty.css|390×844 / 390×844|0 · 0 · 0|rgb(32,11,21) + градиент + рисунок|
+|101|Пейзаж Коралины|Профиль · Коралина|`.stage5-wallpaper` · coraline.css|390×844 / 390×844|0 · 0 · 0|rgb(9,20,33) + градиент + рисунок|
+|102|Зимний пейзаж|Профиль · Новогодняя ночь|`.social-page` · finish-materials.css|390×844 / 390×843.98|0 · 0 · 0|rgb(5,10,18) + градиент + рисунок|
+|103|Луна на странице|Профиль · Default|`.social-page` · profile-themes.css|390×844 / 390×843.98|0 · 0 · 0|rgb(2,2,3)|
+
+### Источники стилей
+
+Число верхнеуровневых правил tinycss2 и вхождения конструкций в тексте. Включены альтернативные правила media и переменные, счётчики не равны числу видимых объектов.
+
+|Файл|Правила|data|border / radius|shadow|backdrop|before / after|
+|---|---:|---:|---:|---:|---:|---:|
+|public/assets/auth/auth.css|86|0|18|4|4|8|
+|public/assets/profile-badges/badges.css|27|0|2|0|0|0|
+|public/assets/profile-themes/achievement-notice.css|69|0|18|6|6|1|
+|public/assets/profile-themes/appearance-gate.css|18|0|3|2|0|8|
+|public/assets/profile-themes/approved-layout.css|125|0|27|3|0|0|
+|public/assets/profile-themes/approved-tokens.css|2|0|2|0|0|0|
+|public/assets/profile-themes/controls-standard.css|21|0|3|4|0|0|
+|public/assets/profile-themes/coraline.css|62|0|8|12|14|9|
+|public/assets/profile-themes/default.css|29|0|4|8|16|0|
+|public/assets/profile-themes/directory.css|116|0|30|18|12|3|
+|public/assets/profile-themes/hello-kitty.css|72|0|11|12|4|7|
+|public/assets/profile-themes/history-alignment-v2.css|4|0|2|1|0|0|
+|public/assets/profile-themes/new-year-v1/finish-materials.css|47|0|2|13|12|11|
+|public/assets/profile-themes/new-year-v1/season-v1.css|56|0|4|19|1|14|
+|public/assets/profile-themes/new-year-v1/snow-edge.css|6|0|0|4|0|3|
+|public/assets/profile-themes/profile-tools.css|6|0|1|1|0|0|
+|public/assets/profile-themes/return-welcome.css|14|0|2|0|0|0|
+|public/assets/profile-themes/site.css|78|0|9|6|0|1|
+|public/assets/profile-themes/stage6-motion.css|34|0|0|1|0|29|
+|public/assets/profile-themes/stage7-responsive.css|68|0|0|1|0|0|
+|public/assets/profile-themes/stage8-ratings.css|28|0|2|1|0|0|
+|public/assets/profile-themes/zero-two.css|110|0|16|24|26|9|
+|public/css/pages/achievements.css|42|0|6|1|0|0|
+|public/css/pages/notifications.css|95|0|25|3|4|3|
+|public/css/pages/player.css|110|0|19|6|10|0|
+|public/css/pages/pwa.css|9|0|1|0|0|0|
+|public/css/pages/social.css|424|1|71|24|20|31|
+|public/css/pages/watchlist.css|81|1|23|8|11|1|
+|public/css/themes/profile-themes.css|96|0|17|16|4|18|
+|src/server/modules/control/ui/control.css|71|0|15|3|2|3|
