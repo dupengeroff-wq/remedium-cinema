@@ -786,3 +786,38 @@ Chromium и WebKit прошли по 42 разных направления и 7
 - [faff904d](https://github.com/dupengeroff-wq/remedium-cinema/commit/faff904d4e3708a37e491267f352ad2d261415c4) docs(audit 8.11): Исправления читаемости
 - [0a8ffed5](https://github.com/dupengeroff-wq/remedium-cinema/commit/0a8ffed5fb6490f94cb45aabfb78bb69119e35cd) docs(audit 8.12): Матрица и материалы
 - [358149ee](https://github.com/dupengeroff-wq/remedium-cinema/commit/358149ee1989bef79a701323c5fc2212d71c35db) docs(audit 8.13): Регрессии и итоговые замеры
+
+## Задание №9 · Движение и переходы · 20.12.2026
+
+Завершено в объёме изолированного стенда с ограничениями. База ffd1e3803466a73825a32899c91a141df6db6817 (1.3.8). Только audit/recheck-20261219-01. Версия 1.3.9 подготовлена в «Что нового», не опубликована. Состав проверок, время кадров и ссылки владельца в [AUDIT_MOTION.md](AUDIT_MOTION.md), исходный индекс [AUDIT_MOTION.tsv](AUDIT_MOTION.tsv). 56 технических типов на базе, 24 группы компонентов и 98 сценариев на движок в основной ведомости. Четыре подтверждённых дефекта исправлены в отдельных коммитах.
+
+- Переписка сохраняет позицию при фоновом обновлении. В случае 72 сообщений осталось 322 px вместо возврата на 5961 px.
+- Готовый профиль не затемняется при включении эффектов. На двух движках было 28 повторов, стало 0 в контрольных сериях.
+- В WebKit ручное закрытие настроек и палитры получило резервный выход. Сохранены фокус и уменьшенное движение.
+- В Zero Two при входе в кинозал портрет уходит за 180 мс в поддерживающих браузерах. Пока тема неизвестна, сохранены нейтральное ожидание и обработка ошибки. Серверное ожидание до HTML недоступно клиентскому коду.
+
+npm test 95/95, check 137 файлов, structure и stage3 по 3/3, health и ready по 200. Обе браузерные серии 42/42, контроль №6–8 и новые проверки прошли. На стенде ограничена оценка пропущенных кадров. Физический iPhone, нативная PWA и реальный холодный запуск Render не проверены. Новых ошибок pageerror не зафиксировано. Сохраняется R1-09. Основная ветка, ветка прошлого аудита, рабочие службы, отдельные проекты и оформление не менялись за пределами описанных переходов.
+
+### Коммиты по 9.15
+
+- [f76cc3d3](https://github.com/dupengeroff-wq/remedium-cinema/commit/f76cc3d337753f345b6d54b4bd47be5496552ec6) 9.01 · Исходное состояние
+- [0e5829bb](https://github.com/dupengeroff-wq/remedium-cinema/commit/0e5829bb29f51f0d3f9f5805f61f23a26728e91c) 9.02 · Профили движения
+- [4f3044c6](https://github.com/dupengeroff-wq/remedium-cinema/commit/4f3044c68c93f30b4d1a604316cb877d9e787030) 9.03 · Меню, окна и навигация
+- [f047a469](https://github.com/dupengeroff-wq/remedium-cinema/commit/f047a4696d901f105a531aaeab5f8a8c41cec528) 9.04 · Лента кинозала
+- [65575c7b](https://github.com/dupengeroff-wq/remedium-cinema/commit/65575c7b979e5fe3919d10107bf0d99ae3e172cf) 9.05 · Набор и системные события
+- [116d6cea](https://github.com/dupengeroff-wq/remedium-cinema/commit/116d6cea34d5bd0df34bb69a9ad4b585c67655d8) 9.06 · Личная переписка и положение чтения
+- [a524be5f](https://github.com/dupengeroff-wq/remedium-cinema/commit/a524be5fa534dd14d8b622b7d1bc19fbf212cec6) 9.07 · Управление и карточки
+- [772d5231](https://github.com/dupengeroff-wq/remedium-cinema/commit/772d52313f94afedd5c07a1b52b3e196bf17dcd5) 9.08 · Плеер и фактическая заставка
+- [7a33a4f2](https://github.com/dupengeroff-wq/remedium-cinema/commit/7a33a4f2e164e44a6397ee55899be195f7d29776) 9.09 · Переходы и декор
+- [d2672833](https://github.com/dupengeroff-wq/remedium-cinema/commit/d2672833941d3d54576dec769869eb984010df33) 9.10 · Частота кадров и ресурсы
+- [53cd8acd](https://github.com/dupengeroff-wq/remedium-cinema/commit/53cd8acdc4cc34233f87db4dbdad8e25390d745d) 9.11 · Возврат и прерывания
+- [d34d6aaf](https://github.com/dupengeroff-wq/remedium-cinema/commit/d34d6aaf883f1f6afa481e3578151ed751d053c2) 9.12 · Уменьшенное движение и WebKit
+- [c9152d59](https://github.com/dupengeroff-wq/remedium-cinema/commit/c9152d5949c8566d572d844e6384db12e3a8052d) 9.13.1 · Сохранение позиции в личном диалоге
+- [7118e2ee](https://github.com/dupengeroff-wq/remedium-cinema/commit/7118e2ee53c97a239ca76626e12ec3664eb79900) 9.13.2 · Повторное затемнение готового профиля
+- [169ff3f4](https://github.com/dupengeroff-wq/remedium-cinema/commit/169ff3f4c7ea267a53b1c78c3d040c5cd3db2489) 9.13.3 · Закрытие настроек и палитры в WebKit
+- [8cfa2655](https://github.com/dupengeroff-wq/remedium-cinema/commit/8cfa26550a92b88d8e918c090519e80efb04a9cc) 9.13.4 · Выход из заставки Zero Two
+- [28a2789c](https://github.com/dupengeroff-wq/remedium-cinema/commit/28a2789c7b591fd12816b26aac00ddb6f74fceb5) 9.13 · Четыре исправления и браузерные регрессии
+- [931b76ab](https://github.com/dupengeroff-wq/remedium-cinema/commit/931b76abbc5ded10737a17b61fd9044b684f04f5) 9.14 · Каталог и записи
+- [d95c9a66](https://github.com/dupengeroff-wq/remedium-cinema/commit/d95c9a66e33999c04f1f83037f5ac725327a079c) 9.15 · Контроль после исправлений
+
+Итоговый коммит 9.16 содержит данное резюме. Его SHA указан в ответе владельцу.
