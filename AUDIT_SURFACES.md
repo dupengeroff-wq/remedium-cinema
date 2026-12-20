@@ -277,3 +277,7 @@ P = /assets/profile-themes/, W = P + new-year-v1/, A = /assets/auth/. Для SVG
 |public/css/pages/watchlist.css|81|1|23|8|11|1|
 |public/css/themes/profile-themes.css|96|0|17|16|4|18|
 |src/server/modules/control/ui/control.css|71|0|15|3|2|3|
+
+## 7.10 · Итоговая проверка поверхностей
+
+[Сводка, история и ограничения](AUDIT_REPORT.md#surfaces-07). 95/95 основных тестов, по 3/3 structure и stage3, 135 файлов синтаксиса. В обоих браузерах пройдены проверки controls с дополнениями и локальные health/ready. После открытия меню последняя карточка достигнута при 390 и 1280. В 200 исходных и контрольных замерах документа не зафиксировано горизонтального переполнения. Для воспроизведения на изолированной локальной БД с синтетической фикстурой используйте REMEDIUM_QA_ENGINE=chromium python qa/controls-browser.py и затем тот же запуск с webkit. Дополнительные снимки и протоколы не входят в npm test.
