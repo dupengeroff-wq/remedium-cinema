@@ -154,3 +154,12 @@ R1-16, строка «Есть код создателя?» в регистра�
 - [Remedium-08-chromium.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-ceeef8049d74819189ff7bbe5015c194_79ba985544a8819195895463e63f7cbd&account_id=personal)
 - [Remedium-08-webkit.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-da72143830ec819193a52fe8b510b4a8_79ba985544a8819195895463e63f7cbd&account_id=personal)
 - [Remedium-08-Coraline.png](https://chatgpt.com/library?file_id=libfile_fde3_f-08dab98b08e48191af0c45d9cdb93507_79ba985544a8819195895463e63f7cbd&account_id=personal)
+
+## 9.14 · Анимации и переходы
+
+[Ведомость и методика](AUDIT_MOTION.md). Реальные парные записи на локальном стенде. Слева до, справа после. MP4 замедлен втрое без интерполяции. Привязка по действию приблизительная, длительность измеряется по трассам. Страницы 2–5 PDF показывают R9-01–04, 6–15 содержат серии, 16–17 — измерения и охват, 18–30 — каталог, 31 — крупные планы набора и счётчика. Доступ владельца через его учётную запись.
+
+- [Remedium-09-Compare.mp4](https://chatgpt.com/library?file_id=libfile_fde3_f-cc1557cd899c8191a4d5faa55875aaf5_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-09-Preview.png](https://chatgpt.com/library?file_id=libfile_fde3_f-45e400e43298819184490f5be28a9dd7_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-09-Motion.pdf](https://chatgpt.com/library?file_id=libfile_fde3_f-c0c2c9e2772c8191933906b7a2b1232e_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-09-Evidence.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-34f56340ca108191a315e4799ca5c2d9_79ba985544a8819195895463e63f7cbd&account_id=personal)
