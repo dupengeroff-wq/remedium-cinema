@@ -1511,6 +1511,12 @@ const watchId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math
 const WATCH_SEED_FLAG='remediumCinemaBuiltInList20261109';
 let watchItems=[],watchRaw=null,watchLoadError='',watchPriorCategory='main',watchMenuAnchor=null,watchFrame=0,watchBusy=false;
 const watchPanel=$('watchlist'),watchMenu=$('watchActionMenu'),watchEditor=$('watchEditor');
+// A second press on the backdrop can select the first word of the title.
+watchPanel.addEventListener('mousedown',event=>{
+ if(event.target!==watchPanel||event.detail<2||event.button!==0)return;
+ const {left,right,top,bottom}=watchPanel.getBoundingClientRect();
+ if(event.clientX<left||event.clientX>=right||event.clientY<top||event.clientY>=bottom)event.preventDefault();
+});
 const watchIcons={
   film:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18M3 9h4M3 15h4M17 9h4M17 15h4"/>',
   check:'<path d="m5 12 4 4 10-10"/>',

@@ -94,6 +94,11 @@ def collection(page):
     expect(page.locator('#watchDeleteDialog')).not_to_be_visible()
     expect(page.locator('#watchlist')).to_be_visible()
     expect(page.locator('.watch-more')).to_have_count(0)
+    assert not page.evaluate('window.getSelection().toString()')
+    # The backdrop guard must not interfere with selecting text inside the dialog.
+    search = page.locator('#watchSearch')
+    search.dblclick(position={'x': 10, 'y': 18})
+    assert search.evaluate('field => field.selectionEnd > field.selectionStart')
     page.keyboard.press('Escape')
     expect(page.locator('#watchlist')).not_to_be_visible()
 
