@@ -1,0 +1,215 @@
+Механизм	Источник	Условие	Селектор / контекст	Свойства / вызов
+animation	public/assets/auth/auth.css:15		.auth-clouds	animation:auth-drift 45s ease-in-out infinite alternate
+animation	public/assets/auth/auth.css:17		.auth-water	animation:auth-ripple 11s ease-in-out infinite alternate
+animation	public/assets/auth/auth.css:19		.auth-stars	animation:auth-twinkle 8s ease-in-out infinite alternate
+animation	public/assets/auth/auth.css:25		.auth-stars.two	animation-duration:13s; animation-delay:-4s
+animation	public/assets/auth/auth.css:28		.auth-stars.three	animation-duration:17s; animation-delay:-10s
+keyframes	public/assets/auth/auth.css:30		auth-twinkle	0%{opacity:.3}42%{opacity:.68}72%{opacity:.45}100%{opacity:.85}
+keyframes	public/assets/auth/auth.css:31		auth-drift	to{transform:translateX(2.8%)}
+animation	public/assets/auth/auth.css:33	 @media (prefers-reduced-motion:no-preference)	.auth-water::before,.auth-water::after	animation:auth-reflection 6s ease-in-out infinite alternate
+animation	public/assets/auth/auth.css:38	 @media (prefers-reduced-motion:no-preference)	.auth-water::after	animation:auth-reflection 8s -4s ease-in-out infinite alternate-reverse
+keyframes	public/assets/auth/auth.css:43		auth-reflection	from{transform:translateX(-5px) scaleX(1.04)}to{transform:translateX(5px) scaleX(1.04)}
+keyframes	public/assets/auth/auth.css:44		auth-ripple	to{transform:scaleY(1.035) translateX(.45%);filter:brightness(.86)}
+transition	public/assets/auth/auth.css:48		.auth-universe .btn,.auth-about .btn,.auth-universe button	transition:background .2s,border-color .2s,filter .2s,transform .15s
+animation	public/assets/auth/auth.css:56		.auth-menu	animation:auth-enter .2s ease-out
+animation	public/assets/auth/auth.css:96		.auth-panel	animation:auth-enter .32s ease-out
+animation	public/assets/auth/auth.css:103		.auth-form,.auth-codes	animation:auth-enter .3s ease-out
+transition	public/assets/auth/auth.css:104		.auth-input	transition:border-color .18s
+keyframes	public/assets/auth/auth.css:116		auth-enter	from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}
+animation	public/assets/auth/auth.css:127	 @media (prefers-reduced-motion:reduce)	.auth-universe *	animation:none !important
+transition	public/assets/auth/auth.css:127	 @media (prefers-reduced-motion:reduce)	.auth-universe *	transition:none !important
+animation	public/assets/profile-themes/achievement-notice.css:61	 @media (prefers-reduced-motion:no-preference)	.achievement-notice[open]	animation:an-in .24s ease-out
+keyframes	public/assets/profile-themes/achievement-notice.css:61	 @media (prefers-reduced-motion:no-preference)	an-in	from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}
+animation	public/assets/profile-themes/achievement-notice.css:64		dialog.achievement-notice.an-invitation	animation:none
+setTimeout	public/assets/profile-themes/achievement-notice.js:14	JS/SVG	    s.leaseTimer=	setTimeout(()=>expireLease(s),Math.max(0,s.deadline-performance.now())); } const safe=()=>!hiddenPage&&!document.hidden&&
+setTimeout	public/assets/profile-themes/achievement-notice.js:23	JS/SVG	    clearTimeout(s.timer);s.timer=	setTimeout(()=>check(s),delay); } function wake(){if(session)schedule(session);} function awardsChanged(){if(session){s
+animation	public/assets/profile-themes/appearance-gate.css:11		.appearance-progress::before	animation:appearance-progress 1.7s ease-in-out infinite alternate
+keyframes	public/assets/profile-themes/appearance-gate.css:13		appearance-progress	from{transform:translateX(-40%)}to{transform:translateX(150%)}
+animation	public/assets/profile-themes/appearance-gate.css:14	 @media (prefers-reduced-motion:reduce)	.appearance-progress::before	animation:none
+animation	public/assets/profile-themes/appearance-gate.css:15		"html[data-glass-quality=""light""] .appearance-progress::before"	animation:none
+animation	public/assets/profile-themes/appearance-gate.css:17		"#entry[data-entry-phase=""connecting""]::before"	animation:rc-entry-loading 1.65s linear infinite
+keyframes	public/assets/profile-themes/appearance-gate.css:29		rc-entry-loading	from{background-position:-55% center}to{background-position:155% center}
+animation	public/assets/profile-themes/appearance-gate.css:30		"html[data-page-hidden] #entry[data-entry-phase=""connecting""]::before"	animation-play-state:paused
+animation	public/assets/profile-themes/appearance-gate.css:32	 @media (prefers-reduced-motion:reduce)	"#entry[data-entry-phase=""connecting""]::before"	animation:none
+setTimeout	public/assets/profile-themes/appearance.js:78	JS/SVG	    const timer=	setTimeout(()=>done(false,false),3500); img.onload=()=>{ if(decoding)return;decoding=true; if(typeof img.deco
+--rc-motion	public/assets/profile-themes/approved-tokens.css:2		"html:not([data-site-theme]), html[data-site-theme=""zero-two""], html[data-site-theme=""hello-kitty-pink""], html[data-site-theme=""coraline""]"	--rc-motion-fast:180ms; --rc-motion-standard:260ms
+animation	public/assets/profile-themes/coraline.css:239		"html[data-site-theme=""coraline""] #cinemaChat::before, html[data-site-theme=""coraline""] #cinemaChat::after"	animation:none !important
+transition	public/assets/profile-themes/directory.css:126	 @media (prefers-reduced-motion:no-preference)	.directory-action,.dialog-row,.friend-tab,.friend-tab::after	transition:transform .2s ease,background-color .2s ease,color .2s ease
+animation	public/assets/profile-themes/directory.css:128	 @media (prefers-reduced-motion:no-preference)	.directory-list,.friend-remove	animation:directory-in .2s ease-out
+keyframes	public/assets/profile-themes/directory.css:129	 @media (prefers-reduced-motion:no-preference)	directory-in	from{opacity:0;transform:translateY(3px)}
+animation	public/assets/profile-themes/directory.css:159		#socialMain .friend-menu .friend-menu-item	animation:none
+animation	public/assets/profile-themes/new-year-v1/season-v1.css:27		html[data-winter-theme] body::before	animation:winter-fall 25s linear infinite
+keyframes	public/assets/profile-themes/new-year-v1/season-v1.css:35		winter-fall	to{transform:translateY(195px)}
+animation	public/assets/profile-themes/new-year-v1/season-v1.css:36	 @media (prefers-reduced-motion:reduce)	html[data-winter-theme] body::before	animation:none
+animation	public/assets/profile-themes/new-year-v1/season-v1.css:37		"html[data-winter-theme][data-glass-quality=""light""] body::before, html[data-winter-theme][data-page-hidden] body::before"	animation-play-state:paused
+animation	public/assets/profile-themes/new-year-v1/season-v1.css:160		html[data-winter-theme] body.social-page .direct-room::before	animation:none
+animation	public/assets/profile-themes/new-year-v1/season-v1.css:186		html[data-winter-theme] body.cinema-page #cinemaChat:not([hidden])::before	animation:none
+requestAnimationFrame	public/assets/profile-themes/new-year-v1/snow-edge.js:194	JS/SVG	  function enqueue(){if(!frame)frame=	requestAnimationFrame(update);} watched.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['open','
+requestAnimationFrame	public/assets/profile-themes/profile-frame.js:31	JS/SVG	  function schedule() { if (!pending) pending = 	requestAnimationFrame(update); } const observer = new ResizeObserver(schedule); observer.observe(body); observer.observ
+animation	public/assets/profile-themes/return-welcome.css:2		dialog.return-welcome[open]	animation:return-welcome-in .24s ease-out
+animation	public/assets/profile-themes/return-welcome.css:7		.return-welcome-heart	animation:return-welcome-heart 2.4s ease-in-out infinite
+keyframes	public/assets/profile-themes/return-welcome.css:10		return-welcome-in	from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}
+keyframes	public/assets/profile-themes/return-welcome.css:11		return-welcome-heart	0%,100%{transform:scale(1)}50%{transform:scale(1.09)}
+animation	public/assets/profile-themes/return-welcome.css:12	 @media (prefers-reduced-motion:reduce)	dialog.return-welcome[open],.return-welcome-heart	animation:none !important
+animation	public/assets/profile-themes/return-welcome.css:13		"html[data-glass-quality=""light""] :is(dialog.return-welcome[open],.return-welcome-heart)"	animation:none !important
+transition	public/assets/profile-themes/site.css:149		.account-settings-menu .account-settings-item	transition:background .18s,border-color .18s
+animation	public/assets/profile-themes/stage6-motion.css:9		html[data-appearance-revealed]:not([data-appearance-pending]) .appearance-gate	animation:rc-gate-out var(--rc-motion-fast,180ms) ease-out both
+animation	public/assets/profile-themes/stage6-motion.css:12		html[data-appearance-revealed]:not([data-appearance-pending]) .appearance-progress::before	animation:none
+keyframes	public/assets/profile-themes/stage6-motion.css:13		rc-gate-out	from{opacity:1}to{opacity:0;visibility:hidden}
+transition	public/assets/profile-themes/stage6-motion.css:20		.cinema-menu:not(.is-pinned)	transition:transform var(--rc-motion-standard,260ms) cubic-bezier(.22,.8,.2,1),visibility 0s var(--rc-motion-standard,260ms)
+transition	public/assets/profile-themes/stage6-motion.css:21		.cinema-menu.is-open	transition-delay:0s
+animation	public/assets/profile-themes/stage6-motion.css:22		.cinema-menu-scrim:not([hidden])	animation:rc-scrim-in var(--rc-motion-fast,180ms) ease-out both
+keyframes	public/assets/profile-themes/stage6-motion.css:23		rc-scrim-in	from{opacity:0}to{opacity:1}
+animation	public/assets/profile-themes/stage6-motion.css:27		:is(.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about)[open]	animation:rc-dialog-in var(--rc-motion-fast,180ms) cubic-bezier(.22,.8,.2,1) both
+keyframes	public/assets/profile-themes/stage6-motion.css:30		rc-dialog-in	from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}
+transition	public/assets/profile-themes/stage6-motion.css:32	 @supports (transition-behavior:allow-discrete)	:is(.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about)	transition-property:opacity,transform,display,overlay; transition-duration:var(--rc-motion-fast,180ms); transition-timing-function:cubic-bezier(.22,.8,.2,1); transition-behavior:allow-discrete
+animation	public/assets/profile-themes/stage6-motion.css:40	 @supports (transition-behavior:allow-discrete)	:is(.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about)[open]	animation:none
+transition	public/assets/profile-themes/stage6-motion.css:46	 @supports (transition-behavior:allow-discrete)	.cinema-menu-scrim	transition:opacity var(--rc-motion-fast,180ms) ease,display var(--rc-motion-fast,180ms) allow-discrete; transition-behavior:allow-discrete
+animation	public/assets/profile-themes/stage6-motion.css:47	 @supports (transition-behavior:allow-discrete)	.cinema-menu-scrim:not([hidden])	animation:none
+animation	public/assets/profile-themes/stage6-motion.css:50		"#entry:not(.hidden)[data-entry-phase=""connecting""] .modal"	animation:rc-dialog-in var(--rc-motion-standard,260ms) cubic-bezier(.22,.8,.2,1) both
+keyframes	public/assets/profile-themes/stage6-motion.css:54		auth-ripple	to{transform:scaleY(1.035) translateX(.45%)}
+keyframes	public/assets/profile-themes/stage6-motion.css:55		starIdle	to{opacity:.78}
+animation	public/assets/profile-themes/stage6-motion.css:56		.wish-visual.is-new::before	animation:starPulse 1s ease-in-out 4 alternate
+keyframes	public/assets/profile-themes/stage6-motion.css:57		starPulse	to{opacity:.55;transform:scale(.87)}
+animation	public/assets/profile-themes/stage6-motion.css:58		html:is([data-page-hidden],[data-appearance-pending]) :is(.planet,.star-point,.star-bridge,.auth-sky i,.wish-visual)	animation-play-state:paused
+animation	public/assets/profile-themes/stage6-motion.css:59		html[data-appearance-pending]:not([data-page-hidden]) .appearance-progress::before	animation-play-state:running
+animation	public/assets/profile-themes/stage6-motion.css:60		html[data-page-hidden] .auth-water::before,html[data-page-hidden] .auth-water::after,html[data-page-hidden] .star-bridge::after,html[data-page-hidden] #cinemaChat::before,html[data-page-hidden] .direct-room::before,html[data-page-hidden] .appearance-progress::before	animation-play-state:paused
+animation	public/assets/profile-themes/stage6-motion.css:61		html.cinema-menu-open :is(.planet,.star-point,.star-bridge),html.cinema-menu-open #cinemaChat::before,html.cinema-menu-open .direct-room::before	animation-play-state:paused
+animation	public/assets/profile-themes/stage6-motion.css:63	 @media (prefers-reduced-motion:reduce)	html :is(.appearance-gate,.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,#entry .modal,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field)	animation:none !important
+transition	public/assets/profile-themes/stage6-motion.css:63	 @media (prefers-reduced-motion:reduce)	html :is(.appearance-gate,.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,#entry .modal,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field)	transition:none !important
+scroll-behavior	public/assets/profile-themes/stage6-motion.css:63	 @media (prefers-reduced-motion:reduce)	html :is(.appearance-gate,.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,#entry .modal,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field)	scroll-behavior:auto !important
+animation	public/assets/profile-themes/stage6-motion.css:68		"html[data-glass-quality=""light""] :is(.appearance-gate,.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,#entry .modal,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field)"	animation:none !important
+transition	public/assets/profile-themes/stage6-motion.css:68		"html[data-glass-quality=""light""] :is(.appearance-gate,.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,#entry .modal,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field)"	transition:none !important
+animation	public/assets/profile-themes/stage6-motion.css:76	 @media (prefers-reduced-motion:reduce)	.appearance-progress::before,.star-bridge::after,.wish-visual::before,#cinemaChat::before,.direct-room::before,.auth-water::before,.auth-water::after	animation:none !important
+transition	public/assets/profile-themes/stage6-motion.css:76	 @media (prefers-reduced-motion:reduce)	.appearance-progress::before,.star-bridge::after,.wish-visual::before,#cinemaChat::before,.direct-room::before,.auth-water::before,.auth-water::after	transition:none !important
+animation	public/assets/profile-themes/stage6-motion.css:78		"html[data-glass-quality=""light""] .appearance-progress::before,html[data-glass-quality=""light""] .star-bridge::after,html[data-glass-quality=""light""] .wish-visual::before,html[data-glass-quality=""light""] #cinemaChat::before,html[data-glass-quality=""light""] .direct-room::before,html[data-glass-quality=""light""] .auth-water::before,html[data-glass-quality=""light""] .auth-water::after"	animation:none !important
+transition	public/assets/profile-themes/stage6-motion.css:78		"html[data-glass-quality=""light""] .appearance-progress::before,html[data-glass-quality=""light""] .star-bridge::after,html[data-glass-quality=""light""] .wish-visual::before,html[data-glass-quality=""light""] #cinemaChat::before,html[data-glass-quality=""light""] .direct-room::before,html[data-glass-quality=""light""] .auth-water::before,html[data-glass-quality=""light""] .auth-water::after"	transition:none !important
+requestAnimationFrame	public/assets/profile-themes/stage7-viewport.js:46	JS/SVG	      if(wasAtBottom&&stream)	requestAnimationFrame(()=>{if(stream.isConnected)stream.scrollTop=stream.scrollHeight;}); if(shrank&&!direct){
+scrollIntoView	public/assets/profile-themes/stage7-viewport.js:50	JS/SVG	          composer.	scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'}); } } } function schedule(){if(!queued)queued
+requestAnimationFrame	public/assets/profile-themes/stage7-viewport.js:54	JS/SVG	  function schedule(){if(!queued)queued=	"requestAnimationFrame(update);} document.addEventListener(""focusin"",schedule); document.addEventListener(""focusout"",sched"
+animation	public/assets/profile-themes/zero-two.css:120		"html[data-site-theme=""zero-two""] :is(#cinemaChat,.direct-room)::before"	animation:none
+animation	public/assets/profile-themes/zero-two.css:135		"html[data-site-theme=""zero-two""] .roulette-card-winner"	animation:none
+animation	public/assets/profile-themes/zero-two.css:151		"html[data-site-theme=""zero-two""] .auth-universe .auth-panel"	animation:none
+animation	public/assets/profile-themes/zero-two.css:174	 @media (prefers-reduced-motion:reduce)	"html[data-site-theme=""zero-two""] :is(.cinema-menu,.star-point,.star-bridge,.auth-universe *,#entry *)"	animation:none !important
+transition	public/assets/profile-themes/zero-two.css:174	 @media (prefers-reduced-motion:reduce)	"html[data-site-theme=""zero-two""] :is(.cinema-menu,.star-point,.star-bridge,.auth-universe *,#entry *)"	transition:none !important
+transition	public/css/pages/achievements.css:45		.ac-rotor	transition:transform 620ms cubic-bezier(.42,0,.58,1)
+transition	public/css/pages/achievements.css:60	 @media (prefers-reduced-motion:reduce)	.ac-rotor	transition:none
+animation	public/css/pages/notifications.css:145		#rcNotifications[open]	animation:rc-notifications-in .18s ease-out
+keyframes	public/css/pages/notifications.css:147		rc-notifications-in	from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)}
+animation	public/css/pages/notifications.css:152	 @media (prefers-reduced-motion:reduce)	#rcNotifications[open]	animation:none !important
+animation	public/css/pages/notifications.css:182	 @media (prefers-reduced-motion:no-preference)	.rc-release-typing	animation:rc-release-pulse 1.6s ease-in-out infinite
+keyframes	public/css/pages/notifications.css:182	 @media (prefers-reduced-motion:no-preference)	rc-release-pulse	50%{opacity:.55}
+transition	public/css/pages/player.css:4		#playerShell .controls	transition:opacity .22s,transform .22s
+transition	public/css/pages/player.css:5		#playerShell .controls .iconbtn	transition:background .18s,border-color .18s,transform .18s,opacity .18s
+transition	public/css/pages/player.css:26		#playerShell.is-fullscreen .screen-top	transition:opacity .22s
+transition	public/css/pages/player.css:27		#playerShell.is-fullscreen .screen-bottom	transition:opacity .22s
+transition	public/css/pages/player.css:50	 @media (prefers-reduced-motion:reduce)	#playerShell .controls,#playerShell .controls .iconbtn	transition:none
+animation	public/css/pages/player.css:100		#pauseNotice	animation:room-notice-in .2s ease-out
+keyframes	public/css/pages/player.css:101		room-notice-in	from{opacity:0}to{opacity:1}
+animation	public/css/pages/player.css:102	 @media (prefers-reduced-motion:reduce)	#pauseNotice	animation:none
+scroll-behavior	public/css/pages/player.css:121		#cinemaChat .messages	scroll-behavior:auto !important
+scroll-behavior	public/css/pages/player.css:132		html.cinema-chat-locked	scroll-behavior:auto !important
+animation	public/css/pages/player.css:159		#cinemaChat .room-typing-dots i	animation:rc-room-typing 1.2s ease-in-out infinite
+animation	public/css/pages/player.css:163		#cinemaChat .room-typing-dots i:nth-child(2)	animation-delay:.15s
+animation	public/css/pages/player.css:164		#cinemaChat .room-typing-dots i:nth-child(3)	animation-delay:.3s
+animation	public/css/pages/player.css:165		#cinemaChat #roomTyping[hidden] .room-typing-dots i	animation:none
+animation	public/css/pages/player.css:166		#cinemaChat .msg.room-chat-new	animation:rc-room-message-in .18s ease-out
+animation	public/css/pages/player.css:167		#cinemaChat .room-chat-event.room-chat-new	animation:rc-room-event-in .18s ease-out
+keyframes	public/css/pages/player.css:168		rc-room-message-in	from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}
+keyframes	public/css/pages/player.css:169		rc-room-event-in	from{opacity:0;transform:translateY(3px)}to{opacity:.76;transform:none}
+keyframes	public/css/pages/player.css:170		rc-room-typing	0%,60%,100%{opacity:.4;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}
+animation	public/css/pages/player.css:172	 @media (prefers-reduced-motion:reduce)	#cinemaChat .room-chat-new,#cinemaChat .room-typing-dots i	animation:none !important
+transition	public/css/pages/social.css:66		.cinema-menu	transition:transform .26s ease,visibility 0s .26s
+transition	public/css/pages/social.css:86		.cinema-menu.is-open	transition-delay:0s
+animation	public/css/pages/social.css:184		.cinema-page #cinemaChat::before,.direct-room::before	animation:cinema-moon-drift 42s ease-in-out infinite alternate
+keyframes	public/css/pages/social.css:199		cinema-moon-drift	from{transform:translate3d(0,0,0) rotate(-3deg)} to{transform:translate3d(-8px,-9px,0) rotate(3deg)}
+animation	public/css/pages/social.css:204	 @media (prefers-reduced-motion:reduce)	.cinema-page #cinemaChat::before,.direct-room::before	animation:none
+transition	public/css/pages/social.css:231	 @media (prefers-reduced-motion:reduce)	.cinema-menu	transition:none
+transition	public/css/pages/social.css:576		.profile-settings .privacy-row input	transition:background .15s ease
+transition	public/css/pages/social.css:582		.profile-settings .privacy-row input::before	transition:transform .15s ease,background .15s ease
+transition	public/css/pages/social.css:594	 @media (prefers-reduced-motion:reduce)	.profile-settings .privacy-row input,.profile-settings .privacy-row input::before	transition:none
+animation	public/css/pages/social.css:674	 @media (max-width:600px)	#socialDialog:has(.film-details)	animation:film-sheet-in .22s ease-out
+keyframes	public/css/pages/social.css:675		film-sheet-in	from{transform:translateY(24px);opacity:.4}to{transform:translateY(0);opacity:1}
+animation	public/css/pages/social.css:676	 @media (prefers-reduced-motion:reduce)	#socialDialog:has(.film-details)	animation:none
+transition	public/css/pages/watchlist.css:28		html body #watchlist#watchlist .watch-control	transition:background .15s,border-color .15s
+transition	public/css/pages/watchlist.css:103	 @media (prefers-reduced-motion:reduce)	#watchlist .watch-control	transition:none
+transition	public/index.html:50		.btn	transition:background .2s,transform .2s,border-color .2s
+animation	public/index.html:51		.planet	animation:levitate 5s ease-in-out infinite
+keyframes	public/index.html:51		levitate	50%{transform:translateY(-9px)}
+transition	public/index.html:53		.iconbtn	transition:background .2s
+animation	public/index.html:56	 @media (prefers-reduced-motion:reduce)	.planet	animation:none
+transition	public/index.html:111		.watchlist summary .arrow	transition:transform .2s
+scroll-behavior	public/index.html:229	 @media (prefers-reduced-motion:reduce)	*,*::before,*::after	scroll-behavior:auto !important
+animation	public/index.html:238		.star-point	animation:starIdle 3.8s ease-in-out infinite alternate
+animation	public/index.html:240		.star-point:nth-of-type(3)	animation-delay:1.2s
+transition	public/index.html:243		.twin-stars small	transition:color .8s
+animation	public/index.html:244		.twin-stars.connected .star-point:first-child	animation:orbitLeft 3.3s cubic-bezier(.25,.65,.2,1) both,starIdle 4s ease-in-out 3.3s infinite alternate
+animation	public/index.html:245		.twin-stars.connected .star-point:nth-of-type(3)	animation:orbitRight 3.3s cubic-bezier(.25,.65,.2,1) both,starIdle 4s ease-in-out 4.3s infinite alternate
+animation	public/index.html:246		.twin-stars.connected .star-bridge	animation:threadAppear 3.3s ease forwards
+animation	public/index.html:247		.twin-stars.connected .star-bridge:after	animation:heartAppear 3.3s ease forwards
+keyframes	public/index.html:249		orbitLeft	0%{opacity:.3;transform:translate(-25px,18px) scale(.65)}30%{opacity:1;transform:translate(12px,-14px) scale(1)}55%{transform:translate(25px,-21px) scale(1.06)}75%{transform:translate(7px,-5px) scale(1)}100%{transform:translateY(-3px) scale(1)}
+keyframes	public/index.html:250		orbitRight	0%{opacity:.3;transform:translate(25px,-18px) scale(.65)}30%{opacity:1;transform:translate(-12px,14px) scale(1)}55%{transform:translate(-25px,21px) scale(1.06)}75%{transform:translate(-7px,5px) scale(1)}100%{transform:translateY(3px) scale(1)}
+keyframes	public/index.html:251		threadAppear	0%,65%{opacity:0;transform:scaleX(.15)}100%{opacity:.8;transform:scaleX(1)}
+keyframes	public/index.html:252		heartAppear	0%,70%{opacity:0;transform:translate(-50%,-50%) scale(.5)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+keyframes	public/index.html:253		starIdle	to{filter:drop-shadow(0 0 12px #ffffffbb);opacity:.78}
+animation	public/index.html:262	 @media (prefers-reduced-motion:reduce)	.star-point,.twin-stars.connected .star-bridge,.twin-stars.connected .star-bridge:after	animation:none
+transition	public/index.html:272		.watch-item	transition:background .2s,border-color .2s
+will-change	public/index.html:311		.roulette-track	will-change:transform
+transition	public/index.html:315		.roulette-track.spinning	transition:transform 5s cubic-bezier(.12,.76,.16,1)
+transition	public/index.html:317	 @media (prefers-reduced-motion:reduce)	.roulette-track.spinning	transition-duration:.1s
+animation	public/index.html:325		.roulette-card-winner	animation:rouletteWinnerGlow 1.1s ease-in-out infinite alternate
+keyframes	public/index.html:327		rouletteWinnerGlow	to{box-shadow:0 0 21px #ff3434,0 0 43px #ff2424a0,inset 0 0 15px #ff343444}
+animation	public/index.html:328	 @media (prefers-reduced-motion:reduce)	.roulette-card-winner	animation:none
+animation	public/index.html:342		.roulette-card-winner	animation:none !important
+setTimeout	public/index.html:23	JS/SVG	 const deadline=	setTimeout(()=>ctrl?.abort(),16000); let first=fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',...(ctrl?{si
+setTimeout	public/index.html:30	JS/SVG	   slowTimer=	setTimeout(()=>{if(root.hasAttribute('data-appearance-pending'))root.dataset.bootSlow='';},5000); retryTimer=setTimeout(()
+setTimeout	public/index.html:31	JS/SVG	   retryTimer=	setTimeout(()=>{if(root.hasAttribute('data-appearance-pending'))root.dataset.bootRetry='';},20000); } function finish(){cle
+setTimeout	public/js/cinema/app.js:72	JS/SVG	  toast.timer = 	setTimeout(() => $('toast').style.display = 'none', 3200); } function playerStatus(text='') { $('playerStatus').textContent
+setTimeout	public/js/cinema/app.js:126	JS/SVG	    const timeout=	setTimeout(()=>fail(new Error('Player API timeout')),15000); function fail(error){clearTimeout(timeout);script.remove();p
+setTimeout	public/js/cinema/app.js:139	JS/SVG	  mediaTimer = 	setTimeout(() => { if (g !== generation || mediaReady) return; if (media?.type === 'vk' || media?.type === 'youtube')
+setTimeout	public/js/cinema/app.js:256	JS/SVG	  entryNoticeTimer=	setTimeout(()=>{ if(!viewer||inRoom||(flight&&joinFlight!==flight))return; if(flight)$('entryStatus').textContent='Ко
+requestAnimationFrame	public/js/cinema/app.js:600	JS/SVG	    sourcePositionFrame = 	requestAnimationFrame(positionMovieSource); } function closeMovieSource(restoreFocus = false) { if (movieSourcePanel.hidden
+requestAnimationFrame	public/js/cinema/app.js:642	JS/SVG	    inviteResizeFrame = 	requestAnimationFrame(() => { inviteResizeFrame = 0; syncMovieSourceButton(); scheduleMovieSourcePosition();
+setTimeout	public/js/cinema/app.js:697	JS/SVG	    attempt.timer = 	setTimeout(() => { finishMovieSourceAttempt(attempt, 'Не удалось подтвердить готовность видео. Проверь ссылку или откро
+setTimeout	public/js/cinema/app.js:941	JS/SVG	  playbackTimer = 	setTimeout(() => { if (pendingAction !== action) return; if (playing && !getPlaying()) { reportAutoplayBlocked(
+setTimeout	public/js/cinema/app.js:1175	JS/SVG	  clearTimeout(typingStop);typingStop=	setTimeout(stopTyping,1800); }); function renderTyping(){ const names=[...new Set([...typingPeers.values()].map(v=>v.name))
+setTimeout	public/js/cinema/app.js:1188	JS/SVG	  if(v.active)typingPeers.set(v.id,{name:v.name,timer:	setTimeout(()=>{typingPeers.delete(v.id);renderTyping()},3500)}); renderTyping(); }); let noticeAudio; function unlockNotic
+setTimeout	public/js/cinema/app.js:1197	JS/SVG	ng=getPlaying();clearTimeout(noticeTimer);noticeTimer=	setTimeout(hidePauseNotice,30000); try{if(noticeAudio?.state==='running'){const o=noticeAudio.createOscillator(),g=noticeAu
+setInterval	public/js/cinema/app.js:1447	JS/SVG	}	setInterval(reportWatch,2500); document.addEventListener('visibilitychange', () => { if(document.hidden) { reportWatch(fals
+setInterval	public/js/cinema/app.js:1454	JS/SVG	});	setInterval(() => { if (!inRoom || !media) return; updateTimeline(); if (isHost && mediaReady && getPlaying() && Date.n
+requestAnimationFrame	public/js/cinema/app.js:1489	JS/SVG	  frame=	requestAnimationFrame(tick); } function sync(){ if(frame){cancelAnimationFrame(frame);frame=0;} last=0;meteors=[];nextM
+requestAnimationFrame	public/js/cinema/app.js:1495	JS/SVG	  if(active==='full')frame=	requestAnimationFrame(tick); else if(active==='static')draw(0,true); } const watch=new MutationObserver(sync); watch.obs
+requestAnimationFrame	public/js/cinema/app.js:1772	JS/SVG	nput=()=>{cancelAnimationFrame(watchFrame);watchFrame=	requestAnimationFrame(watchRender)}; $('watchCategory').onchange=watchRender; $('watchImport').onclick=()=>{if(!watchBusy&&!w
+setTimeout	public/js/cinema/app.js:1800	JS/SVG	oad=name;document.body.append(a);a.click();a.remove();	setTimeout(()=>URL.revokeObjectURL(url),3000); }; document.addEventListener('pointerdown',e=>{if(watchMenuAnchor&&!watchMenu.
+scrollIntoView	public/js/cinema/app.js:1836	JS/SVG	  row.	scrollIntoView({block:'nearest'}); } $('wishForm').onsubmit=async event=>{ event.preventDefault(); const wish=$('wishTex
+animate	public/js/cinema/app.js:2059	JS/SVG	    spin.animation = track.	animate([{transform: 'translateX(0)'}, {transform: target}], { duration: spin.duration, easing: spinEase, fill: 'both'
+setTimeout	public/js/cinema/app.js:2087	JS/SVG	  spin.startTimer = 	setTimeout(() => { if (activeRoulette !== spin) return; animateRoulette(spin); spin.finishTimer = setTimeout(() =
+setTimeout	public/js/cinema/app.js:2090	JS/SVG	    spin.finishTimer = 	setTimeout(() => finishRoulette(spin), Math.max(0, spin.startedAt + spin.duration - serverNow())); }, Math.max(0, spin.star
+setTimeout	public/js/cinema/app.js:2165	JS/SVG	    spin.loadTimer = 	setTimeout(markReady, 700); Promise.allSettled(pending).then(markReady); } } function renderRoulette(data) { if (!da
+setTimeout	public/js/cinema/cinema-ui.js:52	JS/SVG	    if (active() && playing) hideTimer = 	setTimeout(() => { // Keep keyboard controls visible while a keyboard user is operating them. if (controls.contai
+scrollTo	public/js/cinema/cinema-ui.js:84	JS/SVG	    if (!on){window.	scrollTo(0, savedScroll);byId('full').focus({preventScroll:true});} } async function toggleFullscreen() { if (pending
+setTimeout	public/js/core/account.js:71	JS/SVG	    const timer=controller?	setTimeout(()=>controller.abort(),16000):null; try { const response=await fetch(url,{...options,body,headers,creden
+setTimeout	public/js/core/account.js:154	JS/SVG	      	setTimeout(()=>URL.revokeObjectURL(url),5000); }); download.prepend(icon('download')); target.replaceChildren(el(
+setTimeout	public/js/core/account.js:254	JS/SVG	      meteorTimer=	setTimeout(()=>{ const meteor=sky.lastElementChild; meteor.style.left=(18+Math.random()*55)+'%'; mete
+animate	public/js/core/account.js:258	JS/SVG	        meteor.	animate([{opacity:0,transform:'translate(0,0) rotate(-32deg)'},{opacity:.72,offset:.22},{opacity:0,transform:'translate(-140p
+setTimeout	public/js/core/navigation.js:300	JS/SVG	      if(ticket===visibilityRequest)retry=	setTimeout(syncVisibility,15000); } } const list=menu.querySelector('ul'); for(const entry of entries) { const
+scrollIntoView	public/js/core/notifications.js:290	JS/SVG	!==history[0])body.children[history.indexOf(target)]?.	scrollIntoView({block:'start'}); }catch(error){ if(!current(id,epoch)||ticket!==releaseTicket)return; if(erro
+animate	public/js/core/notifications.js:348	JS/SVG	    const animation=dialog.	animate([ {opacity:currentStyle.opacity,transform:currentStyle.transform==='none'?'translateY(0)':currentStyle.transfor
+setTimeout	public/js/core/notifications.js:404	JS/SVG	    timer=	setTimeout(refresh,delay); } function current(id,epoch,body) { return id===account && epoch===generation && (!body |
+setTimeout	public/js/core/notifications.js:455	JS/SVG	    timer=	setTimeout(()=>wake(0,false),delay); } async function loadMore() { if(!next||paging||inFlight)return; const id=a
+setTimeout	public/js/core/pwa.js:143	JS/SVG	e([navigator.serviceWorker.ready,new Promise(resolve=>	setTimeout(()=>resolve(null),5000))]); local=await device?.pushManager?.getSubscription(); return id===user&&part
+requestAnimationFrame	public/js/social/achievements.js:64	JS/SVG	      frame=	requestAnimationFrame(syncFaces); }else{ for(const face of rotor.children)face.style.removeProperty('visibility');
+setTimeout	public/js/social/social.js:194	JS/SVG	        noticeTimer=	setTimeout(()=>{notice.hidden=true},3200); }catch{ if(active())status.textContent='Не удалось подтвердить отпра
+setTimeout	public/js/social/social.js:616	JS/SVG	    if(title.input.value.trim().length>=2)searchTimer=	setTimeout(()=>{if(isOpen())searchForm.requestSubmit();},650); }); manualForm.onsubmit=event=>{ event.preventDe
+requestAnimationFrame	public/js/social/social.js:1548	JS/SVG	    toggle.addEventListener('click',()=>	requestAnimationFrame(position)); options.addEventListener('click',event=>{if(event.target.closest('a,button'))menu.open=
+setTimeout	public/js/social/social.js:1705	JS/SVG	      timer=	setTimeout(async()=>{ try{ const {people:found}=await api('/api/people?q='+encodeURIComponent(q));
+setTimeout	public/js/social/social.js:1821	JS/SVG	      searchTimer=	setTimeout(dialogs,220); }; directRefresh=dialogs; if(!id)return dialogs(); const right=el('section',null,'di
+setTimeout	public/js/social/social.js:1969	JS/SVG	      readTimer=	setTimeout(()=>markRead().catch(()=>{}),140); },{passive:true}); onVisibility=()=>{if(active()&&!document.hidden)refr
+setTimeout	public/social.html:23	JS/SVG	 const deadline=	setTimeout(()=>ctrl?.abort(),16000); let first=fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',...(ctrl?{si
+setTimeout	public/social.html:30	JS/SVG	   slowTimer=	setTimeout(()=>{if(root.hasAttribute('data-appearance-pending'))root.dataset.bootSlow='';},5000); retryTimer=setTimeout(()
+setTimeout	public/social.html:31	JS/SVG	   retryTimer=	setTimeout(()=>{if(root.hasAttribute('data-appearance-pending'))root.dataset.bootRetry='';},20000); } function finish(){cle
+scrollIntoView	src/server/modules/control/ui/control.js:83	JS/SVG	className='bad';message.textContent=e.message;message.	scrollIntoView({block:'nearest'}); } async function request(path,data){ let r; try{ r=await fetch('/api/admin/'+path,
+setTimeout	src/server/modules/control/ui/control.js:107	JS/SVG	    expiry=	setTimeout(()=>session(),Math.min(left,60000)); if(!view.childNodes.length)load(); }catch{if(!locked)lock('Не удалось п
+scrollTo	src/server/modules/control/ui/control.js:120	JS/SVG	diting=false;section=key;params=filters;load();window.	scrollTo(0,0); } $('#refresh').onclick=()=>go(section,params); function navigation(){ nav.replaceChildren();nav.className=s
+scrollTo	src/server/modules/control/ui/control.js:276	JS/SVG	  window.	scrollTo(0,0); } async function review(id){ const ticket=version,p=await request('preview',{id}); if(ticket!==version)ret
+scrollTo	src/server/modules/control/ui/control.js:301	JS/SVG	  window.	scrollTo(0,0); } function recoveryRequests(d){ const state=card('Приём запросов'); const contactMode=d.identityMode==='tr
