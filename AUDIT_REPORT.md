@@ -758,3 +758,31 @@ Chromium, WebKit | 18/18 отдельных файлов по HTTP и decode в 
 |R6-08|collection|Повторный щелчок не выделяет заголовок. В строке поиска выделение сохраняется|OK|OK|
 
 Для R6-06 и R6-08 один сценарий проверяет два независимых результата. Восемь исправлений покрыты в обоих движках. Это дополнительная браузерная проверка, не часть счётчика 95 основных тестов. [Полный архив и краткое сравнение](AUDIT_SURFACES.md#originals-07).
+
+## №8 · Семь тем · 20.12.2026
+
+Технически завершено с документированными ограничениями. Исходная 1.3.7, подготовлена 1.3.8, публикации не было. [Отчёт, матрица и материалы](AUDIT_THEMES.md). 364 основные проверки и ещё 38 проверок общей разметки и управления. Плюс 112 измерений профиля по восьми размерам. Четыре подтверждённые причины P3 закрыты в ветке. Изменены только подписи достижений на пяти темах, счётчик меню на двух, надпись и время в Hello Kitty. Без изменений изображений, размеров кнопок, геометрии, механизма сохранения или переключения.
+
+Chromium и WebKit прошли по 42 разных направления и 7 повторов, регрессии №6–7, восстановление после reload, холодную загрузку и тестовый service worker. 95/95 основных, по 3/3 в структуре и stage3. Два упавших в первом прогоне теста URL прошли после переноса правила в профильный CSS кнопок. R1-09 и наблюдения WebKit указаны в AUDIT_BUGS. Сценарии ограничены тестовыми учётными записями, localhost, программными движками и выбранными состояниями. Не проводились физический iPhone, публикация, реальное обновление установленной PWA, весь набор сочетаний разрешений с экранами, полная проверка доступности или анимаций.
+
+### Коммиты до итоговой записи
+
+- [a2d6b7b9](https://github.com/dupengeroff-wq/remedium-cinema/commit/a2d6b7b9254a61c70c64a9788fc8d623855eb7fc) docs(audit 8.01): Архитектура и границы
+- [73f93b9f](https://github.com/dupengeroff-wq/remedium-cinema/commit/73f93b9f126c0bb9dd7cb60ac5be1c7a0462f0ef) docs(audit 8.02): Default · none
+- [67c83c04](https://github.com/dupengeroff-wq/remedium-cinema/commit/67c83c046b23f0c4a825b6bb2526ee8474f138e0) docs(audit 8.03): Zero Two · zero-two
+- [e8fcdfbf](https://github.com/dupengeroff-wq/remedium-cinema/commit/e8fcdfbfdcfb0defd2e83f66dd3d2fbedb7ce5ed) docs(audit 8.04): Нефертити · nefertiti
+- [6e306ae3](https://github.com/dupengeroff-wq/remedium-cinema/commit/6e306ae3746f0473e2b5da0d57d96599d5327e31) docs(audit 8.05): Сакура · sakura-night
+- [5976ae4c](https://github.com/dupengeroff-wq/remedium-cinema/commit/5976ae4c6628d628d9430493dfd92addf697a953) docs(audit 8.06): Hello Kitty · hello-kitty-pink
+- [d125338c](https://github.com/dupengeroff-wq/remedium-cinema/commit/d125338c2b6e5b229d998bb39420e4d14ab093db) docs(audit 8.07): Коралина · coraline
+- [a40cf901](https://github.com/dupengeroff-wq/remedium-cinema/commit/a40cf90162fcbe592f5bf405b64965320fee5cf6) docs(audit 8.08): Новогодняя ночь · new-year-night
+- [7fbd9b1e](https://github.com/dupengeroff-wq/remedium-cinema/commit/7fbd9b1e0bbb3c96050adfa070860df3d50dc898) docs(audit 8.09): Переходы и сохранение
+- [87546dbe](https://github.com/dupengeroff-wq/remedium-cinema/commit/87546dbe914f06b3fb94db3e6af8ec46d2001aae) docs(audit 8.10): Загрузка, восстановление, PWA
+- [e11bd8c2](https://github.com/dupengeroff-wq/remedium-cinema/commit/e11bd8c2fd5634809da6a8ee592a2f3829a4ea6c) fix(8.11.1): improve achievement captions over bright artwork
+- [7da1c434](https://github.com/dupengeroff-wq/remedium-cinema/commit/7da1c434cd384bddd25ef76476c732c0c02ae753) fix(8.11.2): Счётчик меню
+- [98467329](https://github.com/dupengeroff-wq/remedium-cinema/commit/98467329a832c715a0b09d8d4ce79abb47b1fabe) fix(8.11.1a): shield the edge of the Coraline progress label
+- [7b3b7cd3](https://github.com/dupengeroff-wq/remedium-cinema/commit/7b3b7cd39cd2d00550b59118ecacfd988e61cd2f) fix(8.11.3): Надпись над заголовком Hello Kitty
+- [c8c3e79f](https://github.com/dupengeroff-wq/remedium-cinema/commit/c8c3e79fcc7a8b057ac8dcf27cceec737024d74c) fix(8.11.4): Время сообщения в Hello Kitty
+- [3353ca0e](https://github.com/dupengeroff-wq/remedium-cinema/commit/3353ca0efe56c4ba334e2f0ae6c4f7909ed931ba) fix(8.11.5): keep site.css smoke URLs and version the menu control stylesheet
+- [faff904d](https://github.com/dupengeroff-wq/remedium-cinema/commit/faff904d4e3708a37e491267f352ad2d261415c4) docs(audit 8.11): Исправления читаемости
+- [0a8ffed5](https://github.com/dupengeroff-wq/remedium-cinema/commit/0a8ffed5fb6490f94cb45aabfb78bb69119e35cd) docs(audit 8.12): Матрица и материалы
+- [358149ee](https://github.com/dupengeroff-wq/remedium-cinema/commit/358149ee1989bef79a701323c5fc2212d71c35db) docs(audit 8.13): Регрессии и итоговые замеры
