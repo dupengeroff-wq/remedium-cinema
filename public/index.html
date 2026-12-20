@@ -478,7 +478,14 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   </div>
   <div class="cinema-tool-body">
     <p id="symbolHint">Выбери символ своего настроения</p>
-    <div class="symbol-preview" aria-live="polite"><span id="symbolPreview"></span><strong id="symbolName"></strong></div>
+    <div class="symbol-preview" aria-live="polite"><span id="symbolPreview"></span><strong id="symbolName"></strong><small id="symbolLabel"></small></div>
+    <div id="symbolGroups" role="group" aria-label="Категории"></div>
+    <div id="symbolGrid" role="group" aria-label="Символы"></div>
+  </div>
+  <div class="symbol-actions">
+    <div id="symbolStatus" role="status"></div>
+    <button type="button" id="symbolClear" data-symbol="">Без символа</button>
+    <button type="button" id="symbolSave" disabled>Сохранить</button>
   </div>
 </dialog>
 <dialog id="wishInbox" class="cinema-tool" aria-labelledby="wishInboxTitle">

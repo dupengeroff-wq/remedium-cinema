@@ -1,3 +1,4 @@
+import {personalSymbols} from '../config/personal-symbols.js';
 import {validatedZone,startAwards} from '../modules/achievements/index.js';
 import {touchReturnActivity} from '../modules/auth/return-welcome.js';
 import {query} from '../db/pool.js';
@@ -184,7 +185,7 @@ io.on('connection', socket => {
         socket.join(channel(room.id));
         const firstPresence=![...room.users.values()].some(u=>u.accountId===auth.id);
         room.users.set(socket.id,{socket,name:auth.nickname,token,isHost,accountId:auth.id});
-        reply({ok:true,id:publicId(room,token),isHost,
+        reply({ok:true,id:publicId(room,token),isHost,personalSymbols,
           state:{...sharedState(room,true),poll:publicPoll(room.poll,token)},inbox:inbox(room,token),history:roomHistory(room)});
         broadcast(room);
         if(firstPresence)roomEvent(room,auth.nickname+' присоединился(ась) к кинозалу');

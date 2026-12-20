@@ -286,6 +286,7 @@ function enterRoom() {
     if(room!==id) resetRoomView();
     room=id;
     selfPublicId=response.id;
+    symbolGroups=response.personalSymbols||[];
     isHost=!!response.isHost;
     inRoom=true;
     syncVersion=-1;
@@ -1093,13 +1094,52 @@ $('sound').onclick=()=>{
 $('soundPrompt').onclick=resumeLocalPlayback;
 function isMine(msg){return !!selfPublicId&&msg.author===selfPublicId}
 function badgeFor(msg){return msg.badge??(msg.isHost?'👑':'🎀')}
+let symbolGroups=[],symbolDraft='',symbolInitial='';
 const personalDialog=$('personalSymbol');
+function selectSymbol(value){
+  symbolDraft=value;
+  $('symbolPreview').textContent=value;
+  const item=symbolGroups.flatMap(([,items])=>items).find(([symbol])=>symbol===value);
+  $('symbolLabel').textContent=value?(item?.[1]||'Ваш символ'):'Без символа';
+  for(const node of personalDialog.querySelectorAll('[data-symbol]')){
+    node.setAttribute('aria-pressed',String(node.dataset.symbol===value));
+  }
+  $('symbolSave').disabled=value===symbolInitial;
+  $('symbolStatus').textContent='';
+}
+function showSymbolGroup(group){
+  for(const node of $('symbolGroups').children)node.setAttribute('aria-pressed',String(node.dataset.group===group));
+  const grid=$('symbolGrid');
+  grid.replaceChildren();
+  for(const [name,items] of symbolGroups){
+    if(group&&name!==group)continue;
+    for(const [value,title] of items){
+      const option=RC.button(value,()=>selectSymbol(value));
+      option.dataset.symbol=value;
+      option.setAttribute('aria-label',title);
+      option.title=title;
+      option.setAttribute('aria-pressed',String(value===symbolDraft));
+      grid.append(option);
+    }
+  }
+}
+$('symbolClear').onclick=()=>selectSymbol('');
 function openBadgePicker(msg,trigger){
   if(!isMine(msg)||personalDialog.open)return;
   hideReactions();
   $('symbolName').textContent=msg.name;
-  $('symbolPreview').textContent=badgeFor(msg);
+  symbolInitial=badgeFor(msg);
+  const groups=$('symbolGroups');
+  groups.replaceChildren();
+  for(const name of ['',...symbolGroups.map(([label])=>label)]){
+    const button=RC.button(name||'Все',()=>showSymbolGroup(name));
+    button.dataset.group=name;
+    groups.append(button);
+  }
+  selectSymbol(symbolInitial);
+  showSymbolGroup('');
   personalDialog.showModal();
+  personalDialog.querySelector('.cinema-tool-body').scrollTop=0;
   personalDialog.addEventListener('close',()=>{
     if(!personalDialog.open&&trigger.isConnected)trigger.focus({preventScroll:true});
   },{once:true});
