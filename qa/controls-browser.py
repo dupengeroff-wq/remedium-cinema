@@ -1,4 +1,5 @@
 """Run with REMEDIUM_QA_ENGINE=chromium or webkit, using disposable local accounts only."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -191,6 +192,14 @@ def run(browser, data):
         print(test.__name__, 'OK')
     winter = page_for(browser, origin, '/profile', data['eve'])
     winter_materials(winter, origin)
+    for resource, digest in [
+        ('kitty', '2d41083174e4f8c1fd8a235269f95c4728950492a3628411d8f3922159599232'),
+        ('clouds', 'c5f5c5d5cbbed5f9d72a4f402e2cecf5f1926ca6f3fc58c4c51da563d3dd2b41')
+    ]:
+        response = winter.request.get(f'{origin}/profile-theme-{resource}.webp')
+        assert response.status == 200 and response.headers['content-type'].startswith('image/webp')
+        assert hashlib.sha256(response.body()).hexdigest() == digest
+    print('original backgrounds OK')
     winter.context.close()
     print('winter OK')
     host = page_for(browser, origin, '/', data['alice'])
