@@ -141,3 +141,4 @@ html[data-site-theme="hello-kitty-pink"] #socialMain :is(.directory,.dialogs-lay
 }
 
 html[data-site-theme="hello-kitty-pink"] #cinemaContent .hero .eyebrow {color:var(--kitty-light);text-shadow:0 1px 3px var(--theme-base)}
+html[data-site-theme="hello-kitty-pink"] #cinemaChat .msgtime {color:var(--rc-muted)}
