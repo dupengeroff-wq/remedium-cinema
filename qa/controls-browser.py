@@ -45,7 +45,28 @@ def access(page):
         expect(field).to_have_attribute('type', 'password')
 
 
+def profile_frame(page):
+    clipped = 'getComputedStyle(document.body).clipPath.startsWith("path(")'
+    page.wait_for_function(clipped)
+    shell = page.locator('.profile-view')
+    expect(shell).to_have_css('border-bottom-left-radius', '16px')
+    expect(shell).to_have_css('box-shadow', 'none')
+    for selector, panel in [('#cinemaMenuToggle', '#cinemaMenu.is-open'),
+                            ('.profile-settings-action', '#socialDialog[open]')]:
+        page.locator(selector).click()
+        expect(page.locator(panel)).to_be_visible()
+        expect(page.locator('body')).to_have_css('clip-path', 'none')
+        page.keyboard.press('Escape')
+        page.wait_for_function(clipped)
+    page.set_viewport_size({'width': 768, 'height': 1024})
+    expect(page.locator('body')).to_have_css('clip-path', 'none')
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.wait_for_function(clipped)
+    assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+
+
 def profile(page):
+    profile_frame(page)
     gear = page.locator('.profile-settings-action')
     for trigger in (gear, page.locator('.profile-theme-toggle')):
         for close in ('escape', 'cross'):

@@ -2,6 +2,14 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.3.7',date:'2026-12-20',title:'Оформление профиля',
+    summary:'Уточнили оформление фона и рамки профиля на телефонах.',
+    features:[],improvements:[],
+    fixes:[
+      'На узком экране фон профиля теперь обрезается по нижним закруглениям рамки.'
+    ]
+  },
+  {
     version:'1.3.6',date:'2026-12-19',title:'Управление с клавиатуры и касания',
     summary:'Исправили работу элементов управления при касании и вводе с клавиатуры.',
     features:[],improvements:[],

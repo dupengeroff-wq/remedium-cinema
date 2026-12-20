@@ -374,7 +374,7 @@ html body.social-page.profile-page .profile-view > .profile-card:first-child {ma
   html[data-site-theme="zero-two"] body.social-page.profile-page #socialMain > .profile-view{
     --profile-shell-edge:#b94a70;
   }
-  html body.social-page.profile-page:not(:has(dialog[open], #cinemaMenu:not([hidden]))){
+  html body.social-page.profile-page:not(:has(dialog[open], #cinemaMenu.is-open)){
     clip-path:var(--profile-page-art-clip,none);
   }
 }

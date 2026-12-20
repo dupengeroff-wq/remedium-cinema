@@ -14,6 +14,12 @@
     const b = body.getBoundingClientRect(), f = frame.getBoundingClientRect();
     const w = b.width, h = f.bottom - b.top;
     const l = Math.max(0, f.left - b.left), r = Math.min(w, f.right - b.left);
+    // Only the edge-to-edge shell (1px page gutters) bounds the artwork.
+    // On wider layouts the scenery continues beside the centered card.
+    if (l > 1 || w - r > 1) {
+      body.style.removeProperty('--profile-page-art-clip');
+      return;
+    }
     const radius = Math.min(parseFloat(getComputedStyle(frame).borderBottomLeftRadius) || 0, (r-l)/2, h/2);
     if (!(w > 0 && h > 0 && r > l)) return;
     const n = v => Math.round(v*1000)/1000;
