@@ -230,7 +230,42 @@
     const trigger=saved.trigger.isConnected?saved.trigger:main.querySelector(selector);
     trigger?.focus({preventScroll:true});
   }
+  // Engines without overlay transitions remove a closed dialog from the
+  // top layer immediately. Finish only manual, animated profile dismissals.
+  let profileExit=null;
+  function cancelProfileExit(){
+    if(!profileExit)return;
+    const animation=profileExit;
+    profileExit=null;
+    modal.inert=false;
+    animation.cancel();
+  }
+  function dismissProfile(event){
+    if(profileExit){event.preventDefault();return;}
+    if(!modal.open || !event.cancelable || CSS.supports('overlay:auto') ||
+       !detail.querySelector('.account-settings,.profile-theme-picker') ||
+       typeof modal.animate!=='function' || matchMedia('(prefers-reduced-motion: reduce)').matches ||
+       CinemaAppearance.quality()==='light')return;
+    const style=getComputedStyle(modal);
+    if(Number(style.opacity)===0)return;
+    const animation=modal.animate([
+      {opacity:style.opacity,transform:style.transform},
+      {opacity:0,transform:'translateY(6px)'}
+    ],{duration:180,easing:'cubic-bezier(.22,.8,.2,1)',fill:'forwards'});
+    event.preventDefault();
+    profileExit=animation;
+    modal.inert=true;
+    const finish=()=>{
+      if(profileExit!==animation)return;
+      if(modal.open)modal.close();
+      cancelProfileExit();
+    };
+    animation.finished.then(finish,finish);
+  }
+  modal.addEventListener('cancel',dismissProfile);
+  modal.querySelector('form[method="dialog"]').addEventListener('submit',dismissProfile);
   function showModal(title,content,{suspendProfileTools:hideProfileTools=false}={}) {
+    cancelProfileExit();
     cancelCoverSearch?.();
     cancelCoverSearch=null;
     const heading=el('h2',title);
@@ -249,6 +284,7 @@
   }
   modal.addEventListener('close',()=>{
     if(modal.open) return;
+    cancelProfileExit();
     cancelCoverSearch?.();
     cancelCoverSearch=null;
     restoreProfileTools();
@@ -477,7 +513,10 @@
   modal.addEventListener('click',event=>{
     if(event.target!==modal||!detail.querySelector('.profile-theme-picker')) return;
     const rect=modal.getBoundingClientRect();
-    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom) modal.close();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom){
+      dismissProfile(event);
+      if(!event.defaultPrevented)modal.close();
+    }
   });
 
   function displayMovieTitle(item) {
