@@ -57,6 +57,52 @@ def transitions(page, themes):
     assert len(visited) == len(themes)**2 and not errors, (len(visited),errors)
 
 
+def captions(page, origin, target):
+    page.goto(origin + '/achievements', wait_until='domcontentloaded')
+    label = page.locator('.ac-summary span').last
+    expect(label).to_be_visible()
+    page.wait_for_function('t => CinemaAppearance.activeTheme() === t', arg=target)
+    expect(page.locator('.ac-flip').first).to_be_visible()
+    protected = target not in ('none', 'nefertiti')
+    assert label.evaluate("n => getComputedStyle(n,'::before').content !== 'none'") == protected
+    if target in ('nefertiti', 'sakura-night'):
+        badge = page.locator('#cinemaMenuUnread')
+        expect(badge).to_be_visible()
+        ratio = badge.evaluate("""n => {
+            const c = document.createElement('canvas').getContext('2d');
+            function luminance(css) {
+                c.clearRect(0,0,1,1);
+                c.fillStyle=css;
+                c.fillRect(0,0,1,1);
+                const rgba=c.getImageData(0,0,1,1).data;
+                if (rgba[3] !== 255) throw Error('Expected opaque badge');
+                const [r,g,b]=Array.from(rgba, v => v/255).map(v =>
+                    v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+                return .2126*r + .7152*g + .0722*b;
+            }
+            const s=getComputedStyle(n);
+            return (luminance(s.color)+.05)/(luminance(s.backgroundColor)+.05);
+        }""")
+        assert ratio >= 4.5, (target, ratio)
+    if target == 'hello-kitty-pink':
+        page.goto(origin + '/', wait_until='domcontentloaded')
+        page.wait_for_function('t => CinemaAppearance.activeTheme() === t', arg=target)
+        expect(page.locator('#movieSourceToggle')).to_be_enabled()
+        red, green, blue, alpha = page.locator('.hero .eyebrow').evaluate("""n => {
+            const c=document.createElement('canvas').getContext('2d');
+            c.fillStyle=getComputedStyle(n).color;
+            c.fillRect(0,0,1,1);
+            return Array.from(c.getImageData(0,0,1,1).data);
+        }""")
+        assert [red, green, blue, alpha] == [255, 207, 225, 255]
+        page.locator('#message').fill('Тест подписи')
+        page.locator('#send').click()
+        expect(page.locator('#cinemaChat .msgtime').last).to_have_css('color', 'rgb(228, 196, 210)')
+    print('captions', target, 'OK')
+    page.goto(origin + '/profile', wait_until='domcontentloaded')
+    page.locator('.profile-view').wait_for()
+
+
 def run(browser, data):
     origin = data['origin']
     assert origin.startswith('https://127.0.0.1:')
@@ -75,6 +121,7 @@ def run(browser, data):
         assert page.evaluate('CinemaAppearance.activeTheme()') == target
         assert page.request.get(origin + '/api/auth/me').json()['user']['theme'] == target
         print('reload', target, 'OK')
+        captions(page, origin, target)
     page.context.close()
 
 
