@@ -12,7 +12,7 @@ function makeRoom(id, hostToken, hostName) {
     history: [], watchEpoch: 0, watchId: null, watchLast: 0,
     media: null, mediaId: null, title: '', historyRecorded: false,
     time: 0, playing: false, updated: Date.now(), lastCheckpoint: 0, syncVersion: 0,
-    chatId: uid(), messages: [], badges: Object.create(null), letters: [], poll: null,
+    chatId: uid(), messages: [], badges: Object.create(null), symbols: new Map(), letters: [], poll: null,
     roulette: null
   };
 }

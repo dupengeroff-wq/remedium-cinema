@@ -287,6 +287,7 @@ function enterRoom() {
     room=id;
     selfPublicId=response.id;
     symbolGroups=response.personalSymbols||[];
+    symbolRevision=response.symbolRevision;
     isHost=!!response.isHost;
     inRoom=true;
     syncVersion=-1;
@@ -1151,6 +1152,7 @@ function openBadgePicker(msg,trigger){
   hideReactions();
   $('symbolName').textContent=msg.name;
   symbolInitial=badgeFor(msg);
+  editingRevision=symbolRevision;
   const groups=$('symbolGroups');
   groups.replaceChildren();
   for(const name of ['',...symbolGroups.map(([label])=>label)]){
@@ -1167,6 +1169,31 @@ function openBadgePicker(msg,trigger){
     if(!personalDialog.open&&trigger.isConnected)trigger.focus({preventScroll:true});
   },{once:true});
 }
+let symbolRevision=0;
+function refreshBadges(author,value,revision){
+  if(author===selfPublicId)symbolRevision=revision;
+  for(const message of messages){
+    if(message.author===author)message.badge=value;
+  }
+  for(const stack of $('messages').querySelectorAll('.name-stack')){
+    if(stack.dataset.author===author)stack.querySelector('.badge-icon').textContent=value;
+  }
+}
+socket.on('badge-update',update=>{
+  if(inRoom&&update.room===room)refreshBadges(update.author,update.badge,update.revision);
+});
+let savingSymbol=false,editingRevision=0;
+$('symbolSave').onclick=async()=>{
+  if(savingSymbol||symbolDraft===symbolInitial)return;
+  savingSymbol=true;
+  $('symbolSave').disabled=true;
+  $('symbolStatus').textContent='Сохраняем…';
+  const result=await request('set-badge',{symbol:symbolDraft,revision:editingRevision});
+  savingSymbol=false;
+  $('symbolStatus').textContent=result.ok?'':result.error||'Не удалось сохранить символ.';
+  if(result.ok)dismissCinemaPanel(personalDialog);
+  else $('symbolSave').disabled=false;
+};
 function nameElement(msg){
   const mine=isMine(msg);
   const stack=document.createElement(mine?'button':'div');

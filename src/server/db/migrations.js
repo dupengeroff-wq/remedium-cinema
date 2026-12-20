@@ -26,7 +26,8 @@ export const migrationFiles = Object.freeze([
   '024_zero_two_white_theme.sql',
   '025_remove_zero_two_white_theme.sql',
   '026_new_year_night_theme.sql',
-  '027_admin_recovery.sql'
+  '027_admin_recovery.sql',
+  '028_personal_symbols.sql'
 ]);
 // HTTP startup/readiness must never apply DDL implicitly.
 export async function assertSchemaReady(getPool) {

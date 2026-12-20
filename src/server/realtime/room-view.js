@@ -1,3 +1,4 @@
+import {symbolFor} from './personal-symbols.js';
 import crypto from 'node:crypto';
 import {reactions,isToken} from '../config/room.js';
 import {currentTime} from './room-state.js';
@@ -19,7 +20,7 @@ export function publicReactions(room, value) {
 export function publicMessage(room, message) {
   return {
     id: message.id, name: message.name, author: publicId(room, message.author),
-    isHost: !!message.isHost, badge: message.badge, text: message.text, at: message.at,
+    isHost: !!message.isHost, badge: symbolFor(room,message.author,message.isHost,message.badge), text: message.text, at: message.at,
     reply: message.reply || null, reactions: publicReactions(room, message.reactions)
   };
 }
@@ -29,7 +30,7 @@ function userList(room) {
   for (const user of room.users.values()) {
     participants.set(user.token, {
       id: publicId(room, user.token), name: user.name, accountId:user.accountId, isHost: user.isHost,
-      badge: user.isHost ? '👑' : room.badges[user.token] || '🎀'
+      badge: symbolFor(room,user.token,user.isHost)
     });
   }
   return [...participants.values()];

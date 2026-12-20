@@ -1,3 +1,4 @@
+import {loadSymbols,saveSymbol,cacheSymbol,symbolFor} from './personal-symbols.js';
 import {personalSymbols} from '../config/personal-symbols.js';
 import {validatedZone,startAwards} from '../modules/achievements/index.js';
 import {touchReturnActivity} from '../modules/auth/return-welcome.js';
@@ -178,6 +179,8 @@ io.on('connection', socket => {
         for(const guest of room.users.values()) {
           if(!guest.isHost && guest.accountId!==room.guestId) leave(guest.socket);
         }
+        await loadSymbols(query,room);
+        if(!socket.connected)return;
         if(isHost) room.hostName=auth.nickname;
         const token=isHost?room.hostToken:room.guestToken;
         if(socket.data.room!==room.id) leave(socket);
@@ -185,7 +188,7 @@ io.on('connection', socket => {
         socket.join(channel(room.id));
         const firstPresence=![...room.users.values()].some(u=>u.accountId===auth.id);
         room.users.set(socket.id,{socket,name:auth.nickname,token,isHost,accountId:auth.id});
-        reply({ok:true,id:publicId(room,token),isHost,personalSymbols,
+        reply({ok:true,id:publicId(room,token),isHost,personalSymbols,symbolRevision:room.symbols.get(token)?.revision??0,
           state:{...sharedState(room,true),poll:publicPoll(room.poll,token)},inbox:inbox(room,token),history:roomHistory(room)});
         broadcast(room);
         if(firstPresence)roomEvent(room,auth.nickname+' присоединился(ась) к кинозалу');
@@ -337,11 +340,25 @@ io.on('connection', socket => {
       const target=payload.replyTo?messages.find(item=>item.id===payload.replyTo):null;
       if(payload.replyTo&&!target)throw new HttpError(404,'Исходное сообщение недоступно');
       const item={reply:target?{id:target.id,name:target.name,text:target.text.slice(0,200)}:null,id:uid(),clientId:payload.id,name:user.name,author:user.token,isHost:user.isHost,
-        badge:user.isHost?'👑':room.badges[user.token]||'🎀',text,at:Date.now(),reactions:{}};
+        badge:symbolFor(room,user.token,user.isHost),text,at:Date.now(),reactions:{}};
       messages.push(item);
       return item;
     },user.accountId);
     if(message)io.to(channel(room.id)).emit('chat',{room:room.id,chatId:room.chatId,...publicMessage(room,message)});
+    reply({ok:true});
+  });
+
+  onSession('set-badge', 4, async (payload,reply)=>{
+    const auth=socket.data.auth;
+    const saved=await saveSymbol(query,auth,payload);
+    // Each room has its own public author ids. Do not rebroadcast playback or history.
+    for(const target of rooms.values()){
+      const token=target.ownerId===auth.id?target.hostToken:target.guestId===auth.id?target.guestToken:null;
+      if(!cacheSymbol(target,token,saved))continue;
+      io.to(channel(target.id)).emit('badge-update',{
+        room:target.id,author:publicId(target,token),badge:saved.value,revision:saved.revision
+      });
+    }
     reply({ok:true});
   });
 
