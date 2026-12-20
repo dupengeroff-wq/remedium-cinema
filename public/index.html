@@ -69,31 +69,31 @@ header{height:76px;display:flex;align-items:center;justify-content:space-between
 
 /* COSMOS 3.1 — зеркальные сообщения без аватарок */
 .msg,.msg.mine{display:flex;flex-direction:row;gap:0;width:100%}
-.msg.host{justify-content:flex-end}
-.msg.guest{justify-content:flex-start}
+.msg.mine{justify-content:flex-end}
+.msg:not(.mine){justify-content:flex-start}
 .msg .msg-content,.msg.mine .msg-content{
  display:grid;grid-template-columns:minmax(0,auto) auto;
  column-gap:10px;row-gap:4px;align-items:center;
  width:max-content;max-width:95%;text-align:left
 }
-.msg.host .msg-content{grid-template-columns:minmax(0,auto) auto}
-.msg.guest .msg-content{grid-template-columns:auto minmax(0,auto)}
+.msg.mine .msg-content{grid-template-columns:minmax(0,auto) auto}
+.msg:not(.mine) .msg-content{grid-template-columns:auto minmax(0,auto)}
 .msg .name-stack,.msg.mine .name-stack{
  display:inline-flex;flex-direction:column;align-items:center;
  justify-content:center;gap:4px;margin:0;white-space:nowrap
 }
-.msg.guest .name-stack{grid-column:1;grid-row:1}
-.msg.guest .bubble{grid-column:2;grid-row:1}
-.msg.host .bubble{grid-column:1;grid-row:1}
-.msg.host .name-stack{grid-column:2;grid-row:1}
+.msg:not(.mine) .name-stack{grid-column:1;grid-row:1}
+.msg:not(.mine) .bubble{grid-column:2;grid-row:1}
+.msg.mine .bubble{grid-column:1;grid-row:1}
+.msg.mine .name-stack{grid-column:2;grid-row:1}
 .msg .reaction-row,.msg.mine .reaction-row{
  grid-column:1/-1;grid-row:2;margin-top:3px;
  justify-content:flex-start
 }
-.msg.host .reaction-row{justify-content:flex-end}
+.msg.mine .reaction-row{justify-content:flex-end}
 .msg .msgtime,.msg.mine .msgtime{grid-column:1/-1;grid-row:3;margin-top:0}
-.msg.host .msgtime{text-align:right}
-.msg.guest .msgtime{text-align:left}
+.msg.mine .msgtime{text-align:right}
+.msg:not(.mine) .msgtime{text-align:left}
 .msg .bubble{min-width:0;max-width:100%}
 
 /* TRUE BLACK COSMOS · translucent glass */
@@ -370,7 +370,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  font-size:21px;background:none!important;box-shadow:none!important;border:0}
 .room-reactions .btn[aria-pressed=true]{background:#ffffff21!important}
 </style>
-<link rel="stylesheet" href="/player.css?v=room-chat-polish-1"><link rel="stylesheet" href="/social.css?v=visibility-13-pause-hand-1">
+<link rel="stylesheet" href="/player.css?v=personal-symbol-1"><link rel="stylesheet" href="/social.css?v=visibility-13-pause-hand-1">
 <link rel="stylesheet" href="/assets/auth/auth.css?v=002">
 <link rel="stylesheet" href="/assets/profile-themes/site.css?v=zero-two-dark-only-1">
 <link rel="stylesheet" href="/assets/profile-themes/approved-tokens.css?v=coraline-1">
@@ -471,6 +471,16 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   <nav aria-label="Разделы кинозала"><ul class="cinema-menu-list"></ul></nav>
 </aside>
 <div id="entry" class="overlay"><div class="modal"><div class="eyebrow">✦ REMEDIUM CINEMA</div><h2>Добро пожаловать <span class="accent">во Вселенную ♡</span></h2><div id="accountEntry"></div><p id="entryStatus" role="status"></p></div></div>
+<dialog id="personalSymbol" class="cinema-tool" aria-labelledby="symbolTitle" aria-describedby="symbolHint">
+  <div class="cinema-tool-head">
+    <h2 id="symbolTitle" tabindex="-1" autofocus>Персональный символ</h2>
+    <button class="cinema-tool-close rc-modal-close" type="button" data-close-panel aria-label="Закрыть"></button>
+  </div>
+  <div class="cinema-tool-body">
+    <p id="symbolHint">Выбери символ своего настроения</p>
+    <div class="symbol-preview" aria-live="polite"><span id="symbolPreview"></span><strong id="symbolName"></strong></div>
+  </div>
+</dialog>
 <dialog id="wishInbox" class="cinema-tool" aria-labelledby="wishInboxTitle">
   <header class="cinema-tool-head">
     <h2 id="wishInboxTitle" tabindex="-1" autofocus>Послания</h2>
@@ -633,7 +643,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <script defer src="/navigation.js?v=whats-new-1"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>
-<script defer src="/app.js?v=room-chat-polish-1"></script>
+<script defer src="/app.js?v=personal-symbol-1"></script>
 <script defer src="/assets/profile-themes/cinema-chat-anchor.js?v=1"></script>
 
 </body>

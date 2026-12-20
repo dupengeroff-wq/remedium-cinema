@@ -185,3 +185,16 @@ html.cinema-chat-locked #cinemaChat .messages {min-height:0;overflow-y:auto;over
     }
   }
 }
+
+/* Keep the original label metrics and reserve its slot even without a symbol. */
+#cinemaChat .name-stack .badge-icon{width:20px;height:16px;text-align:center}
+#cinemaChat button.name-stack{
+  position:relative;appearance:none;border:0;padding:0;background:none;box-shadow:none;
+  font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#cinemaChat button.name-stack::after{
+  content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);
+  transform:translate(-50%,-50%);
+}
+#cinemaChat button.name-stack:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:6px}

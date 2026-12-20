@@ -1092,8 +1092,34 @@ $('sound').onclick=()=>{
 };
 $('soundPrompt').onclick=resumeLocalPlayback;
 function isMine(msg){return !!selfPublicId&&msg.author===selfPublicId}
-function badgeFor(msg){return msg.isHost?'👑':msg.badge||'🎀'}
-function nameElement(msg){const stack=document.createElement('div');stack.className='name-stack';const badgeEl=document.createElement('span');badgeEl.className='badge-icon';badgeEl.textContent=badgeFor(msg);stack.append(badgeEl);const name=document.createElement('span');name.className='msgname';name.textContent=msg.name;stack.append(name);return stack}
+function badgeFor(msg){return msg.badge??(msg.isHost?'👑':'🎀')}
+const personalDialog=$('personalSymbol');
+function openBadgePicker(msg,trigger){
+  if(!isMine(msg)||personalDialog.open)return;
+  hideReactions();
+  $('symbolName').textContent=msg.name;
+  $('symbolPreview').textContent=badgeFor(msg);
+  personalDialog.showModal();
+  personalDialog.addEventListener('close',()=>{
+    if(!personalDialog.open&&trigger.isConnected)trigger.focus({preventScroll:true});
+  },{once:true});
+}
+function nameElement(msg){
+  const mine=isMine(msg);
+  const stack=document.createElement(mine?'button':'div');
+  stack.className='name-stack';
+  stack.dataset.author=msg.author;
+  const badge=RC.el('span',badgeFor(msg),'badge-icon');
+  stack.append(badge,RC.el('span',msg.name,'msgname'));
+  if(mine){
+    stack.type='button';
+    stack.setAttribute('aria-haspopup','dialog');
+    stack.setAttribute('aria-controls','personalSymbol');
+    stack.setAttribute('aria-label',msg.name+' · Изменить персональный символ');
+    stack.addEventListener('click',()=>openBadgePicker(msg,stack));
+  }
+  return stack;
+}
 function renderReactions(msg,container){container.replaceChildren();for(const emoji of REACTIONS){const tokens=msg.reactions?.[emoji]||[];if(!tokens.length)continue;const b=document.createElement('button');b.type='button';b.className='reaction-pill'+(tokens.includes(selfPublicId)?' mine':'');b.textContent=emoji+' '+tokens.length;b.title='Изменить реакцию';b.onclick=()=>request('react',{id:msg.id,emoji}).then(res=>{if(!res.ok)toast(res.error||'Не удалось поставить реакцию')});container.append(b)}}
 let reactionPanel=null,reactionAnchor=null;
 function hideReactions(restore=false){
