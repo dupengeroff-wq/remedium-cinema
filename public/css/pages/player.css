@@ -171,3 +171,17 @@ html.cinema-chat-locked #cinemaChat .messages {min-height:0;overflow-y:auto;over
 @media(prefers-reduced-motion:reduce){
   #cinemaChat .room-chat-new,#cinemaChat .room-typing-dots i{animation:none!important;transform:none!important}
 }
+
+/* Only fade an already visible Zero Two connection screen on successful
+   entry. The room is immediately interactive, even during the fade. */
+@media (prefers-reduced-motion:no-preference) {
+  @supports (transition-behavior:allow-discrete) {
+    html[data-site-theme="zero-two"]:not([data-glass-quality="light"])
+    #entry[data-entry-phase="connecting"].hidden {
+      opacity:0;
+      pointer-events:none;
+      transition:opacity var(--rc-motion-fast,180ms) ease-out,
+                 display var(--rc-motion-fast,180ms) allow-discrete;
+    }
+  }
+}
