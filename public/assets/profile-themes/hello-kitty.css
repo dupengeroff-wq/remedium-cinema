@@ -139,3 +139,5 @@ html[data-site-theme="hello-kitty-pink"] #socialMain :is(.directory,.dialogs-lay
  html[data-site-theme="hello-kitty-pink"]:has(:is(.cinema-tool,.social-dialog,#finishMovieDialog,.site-question)[open]) #cinemaContent{visibility:hidden}
  html[data-site-theme="hello-kitty-pink"]:has(#watchlist[open]) #cinemaContent .cinema-header .brand{visibility:visible}
 }
+
+html[data-site-theme="hello-kitty-pink"] #cinemaContent .hero .eyebrow {color:var(--kitty-light);text-shadow:0 1px 3px var(--theme-base)}
