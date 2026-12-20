@@ -2,7 +2,7 @@ const {el,api,button,date,duration}=window.RC;
 const groups={silver:'Серебряные достижения',gold:'Золотые достижения',diamond:'Алмазные достижения'};
 const sheet=el('link');
 sheet.rel='stylesheet';
-sheet.href='/achievements.css?v=collection2';
+sheet.href='/achievements.css?v=collection3';
 if(!document.querySelector('link[data-achievement-sheet]')){sheet.dataset.achievementSheet='';document.head.append(sheet);}
 
 function bar(label){

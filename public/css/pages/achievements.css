@@ -62,3 +62,21 @@
 .ac-notice span{min-width:0;overflow-wrap:normal;flex:1}
 .ac-notice .ac-retry{flex:0 0 auto;width:auto;min-width:max-content;white-space:nowrap;word-break:normal;overflow-wrap:normal;min-height:44px;padding-inline:.75rem}
 @media(max-width:360px){.ac-notice{flex-wrap:wrap}.ac-notice span{flex-basis:100%}}
+
+/* Keep small captions readable where the illustration passes behind them.
+   A local backing follows the text boxes without changing grid tracks. */
+html:is([data-site-theme="coraline"],[data-site-theme="sakura-night"],[data-site-theme="hello-kitty-pink"],[data-site-theme="zero-two"],[data-winter-theme])
+.ac-page :is(.ac-summary span,.ac-grid h3,.ac-value,.ac-state) {
+  position:relative;
+  isolation:isolate;
+}
+html:is([data-site-theme="coraline"],[data-site-theme="sakura-night"],[data-site-theme="hello-kitty-pink"],[data-site-theme="zero-two"],[data-winter-theme])
+.ac-page :is(.ac-summary span,.ac-grid h3,.ac-value,.ac-state)::before {
+  content:"";
+  position:absolute;
+  inset:-2px -3px;
+  pointer-events:none;
+  z-index:-1;
+  background:color-mix(in srgb,var(--theme-base,var(--rc-bg,#060911)) 72%,transparent);
+  filter:blur(3px);
+}

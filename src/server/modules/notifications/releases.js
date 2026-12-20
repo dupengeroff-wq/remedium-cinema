@@ -2,6 +2,14 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.3.8',date:'2026-12-20',title:'Читаемость в темах',
+    summary:'Сделали подписи заметнее на ярких участках фона.',
+    features:[],improvements:[],
+    fixes:[
+      'В достижениях лучше видны проценты, названия и прогресс карточек.'
+    ]
+  },
+  {
     version:'1.3.7',date:'2026-12-20',title:'Оформление профиля',
     summary:'Уточнили оформление фона и рамки профиля на телефонах.',
     features:[],improvements:[],
