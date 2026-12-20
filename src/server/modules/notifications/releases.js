@@ -2,6 +2,14 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.3.9',date:'2026-12-20',title:'Плавность интерфейса',
+    summary:'Уточнили поведение интерфейса при обновлении данных и смене состояний.',
+    features:[],improvements:[],
+    fixes:[
+      'При обновлении личной переписки сохраняется место, на котором вы читаете сообщения.'
+    ]
+  },
+  {
     version:'1.3.8',date:'2026-12-20',title:'Читаемость в темах',
     summary:'Сделали подписи заметнее на ярких участках фона.',
     features:[],improvements:[],

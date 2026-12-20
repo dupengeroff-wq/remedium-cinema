@@ -1907,7 +1907,6 @@
     async function refresh(scroll=false){
       if(!active()||!layout.isConnected)return;
       const request=++messageRefresh;
-      const stick=initial||scroll||nearBottom();
       let data;
       try{data=await api('/api/dialogs/'+id+'/messages');}
       catch(error){
@@ -1917,6 +1916,8 @@
         return;
       }
       if(!active()||!layout.isConnected||request!==messageRefresh)return;
+      // The reader can move while this request is in flight.
+      const stick=initial||scroll||nearBottom();
       refreshStatus.replaceChildren();
       if(initial){
         const title=el('div',null,'grow');
