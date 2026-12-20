@@ -8,12 +8,12 @@ html[data-winter-theme]{
   --winter-ground: url('./friends-landscape.webp');
   --winter-sky: url('./sky-field.webp');
   --winter-fir: url('./fir-highlight.webp');
-  --cap-left: url('./snow-medium-left.webp');
-  --cap-right: url('./snow-medium-right.webp');
-  --cap-fill: url('./snow-mid.webp');
+  --cap-left: url('/assets/profile-themes/new-year-v1/snow-medium-left.webp');
+  --cap-right: url('/assets/profile-themes/new-year-v1/snow-medium-right.webp');
+  --cap-fill: url('/assets/profile-themes/new-year-v1/snow-mid.webp');
   --cap-mini: url('./snow-small.webp');
-  --ice-left: url('./frost-left.webp');
-  --ice-right: url('./frost-right.webp');
+  --ice-left: url('/assets/profile-themes/new-year-v1/frost-left.webp');
+  --ice-right: url('/assets/profile-themes/new-year-v1/frost-right.webp');
   --cap-size: clamp(29px,11%,56px) auto;
   --cap-drop: 0px;
   --haze: radial-gradient(ellipse 42px 3px at 57% 100%,#ecc49180,transparent 95%);

@@ -100,6 +100,32 @@ def profile(page):
     page.keyboard.press('Escape')
 
 
+def winter_materials(page, origin):
+    directory = '/assets/profile-themes/new-year-v1/'
+    textures = {'snow-medium-left', 'snow-medium-right', 'snow-mid', 'frost-left', 'frost-right'}
+    expected = {origin + directory + name + '.webp' for name in textures}
+    loaded, missing = set(), set()
+
+    def record(response):
+        if response.status == 404:
+            missing.add(response.url)
+        elif response.ok:
+            loaded.add(response.url)
+
+    page.on('response', record)
+    response = page.request.patch(origin + '/api/profile/theme', headers={'Origin': origin},
+                                  data={'theme': 'new-year-night'})
+    assert response.ok
+    page.reload()
+    shell = page.locator('.profile-view')
+    expect(shell).to_be_visible()
+    page.wait_for_load_state('networkidle')
+    image = shell.evaluate('node => getComputedStyle(node).backgroundImage')
+    assert all(url in image for url in expected), image
+    assert expected <= loaded, expected - loaded
+    assert not missing, missing
+
+
 def collection(page):
     page.locator('#cinemaMenuToggle').click()
     page.locator('#nav-watchlist').click()
@@ -163,6 +189,10 @@ def run(browser, data):
         test(page)
         page.context.close()
         print(test.__name__, 'OK')
+    winter = page_for(browser, origin, '/profile', data['eve'])
+    winter_materials(winter, origin)
+    winter.context.close()
+    print('winter OK')
     host = page_for(browser, origin, '/', data['alice'])
     for path in ('/health', '/ready'):
         response = host.context.request.get(origin + path)
