@@ -143,3 +143,14 @@ R1-16, строка «Есть код создателя?» в регистра�
 [Remedium-07-Overview.png](https://chatgpt.com/library?file_id=libfile_fde3_f-4ea7ea06e774819186be7469b55c73b1_79ba985544a8819195895463e63f7cbd&account_id=personal) — два изменения на одном листе для телефона. Вверху справа показан край Zero Two после включения маски, внизу справа — исходная зимняя текстура после исправления пути.
 
 [Remedium-07-Originals.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-6f0febf67d8c8191b78860c55b2a249a_79ba985544a8819195895463e63f7cbd&account_id=personal) — 374 PNG с разбивкой по движкам и этапам. Папка 02-trial содержит промежуточные пробы, не итоговые кадры. [Указатель серий и проверка целостности](AUDIT_SURFACES.md#originals-07). Компактный архив с измерениями и 36 отобранными PNG остаётся доступен отдельно.
+
+## 8.12 · Семь тем
+
+См. [матрицу](AUDIT_THEMES.md). Только реальные снимки. В сравнении отдельные пары по компоненту и теме, включая увеличения и снимки документа. Архив разделён по движкам. Доступ через аккаунт владельца.
+
+- [Remedium-08-Themes.png](https://chatgpt.com/library?file_id=libfile_fde3_f-2c5c68de610c819196a714bfe93f8b91_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-08-Catalog.pdf](https://chatgpt.com/library?file_id=libfile_fde3_f-f84d6f6d29608191b4ad9843719c1000_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-08-Before-After.pdf](https://chatgpt.com/library?file_id=libfile_fde3_f-b92e99a2997c8191b9fc887664b0bbce_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-08-chromium.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-ceeef8049d74819189ff7bbe5015c194_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-08-webkit.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-da72143830ec819193a52fe8b510b4a8_79ba985544a8819195895463e63f7cbd&account_id=personal)
+- [Remedium-08-Coraline.png](https://chatgpt.com/library?file_id=libfile_fde3_f-08dab98b08e48191af0c45d9cdb93507_79ba985544a8819195895463e63f7cbd&account_id=personal)
