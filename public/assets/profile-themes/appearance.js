@@ -103,15 +103,27 @@
     apply(selected);
     const generation=++paintGeneration;
     root.dataset.appearancePhase='art';
+    const waitForArt=selected==='zero-two'&&!artReady;
     const finish=()=>{
       if(generation!==paintGeneration)return;
       delete root.dataset.appearancePending;
       delete root.dataset.appearancePhase;
-      root.dataset.appearanceRevealed='';
+      // A synchronous change never showed the gate. Retire a real fade on
+      // completion or cancellation so a motion/quality change cannot replay it.
+      if(wasPending||waitForArt){
+        root.dataset.appearanceRevealed='';
+        const retire=()=>{
+          if(generation===paintGeneration)delete root.dataset.appearanceRevealed;
+        };
+        const fade=document.querySelector?.('.appearance-gate')?.getAnimations?.()
+          .find(animation=>animation.animationName==='rc-gate-out');
+        if(fade)fade.finished.then(retire,retire);
+        else retire();
+      }
       window.CinemaBoot?.finish();
       presentation();
     };
-    if(selected==='zero-two'&&!artReady){
+    if(waitForArt){
       root.dataset.appearancePending='';
       loadZeroArt().then(finish);
     } else finish();
