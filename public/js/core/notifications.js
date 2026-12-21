@@ -86,6 +86,7 @@
 
   let account=null, generation=0, view='all', unread=0, through='0', clockOffset=0;
   let items=[],next=null,loaded=false,inFlight=false,paging=false,queued=false,mutating=false;
+  let suspended=false,summaryRequest=null;
   let revision=0,timer,retries=0, socket,settingsView,closingAnimation=null;
   const relative=new Intl.RelativeTimeFormat('ru',{numeric:'always'});
   const dates=new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric'});
@@ -400,7 +401,7 @@
   }
 
   function wake(delay=90,reset=true) {
-    if(!account)return;
+    if(!account||suspended)return;
     if(reset)retries=0;
     if(inFlight){queued=true;return;}
     clearTimeout(timer);
@@ -423,10 +424,13 @@
 
   async function refresh() {
     const id=account,epoch=generation,ticket=++revision,opened=dialog.open;
-    if(!id)return;
+    if(!id||suspended)return;
     inFlight=true;
+    const controller=new AbortController();
+    summaryRequest=controller;
+    const deadline=setTimeout(()=>controller.abort(),16000);
     try {
-      const data=await api(opened?firstPage():base+'/unread');
+      const data=await api(opened?firstPage():base+'/unread',{signal:controller.signal});
       if(!current(id,epoch,data)) {
         if(current(id,epoch))setUser(null);
         return;
@@ -447,6 +451,8 @@
       }
       if(ticket===revision && retries<2)wakeAfterFlight();
     } finally {
+      clearTimeout(deadline);
+      summaryRequest=null;
       inFlight=false;
       if(queued){queued=false;wake(90,false);}
     }
@@ -501,6 +507,7 @@
     const id=user?.id||null;
     if(id===account)return;
     account=id;generation++;revision++;clearTimeout(timer);
+    summaryRequest?.abort();
     if(dialog.open)dialog.close();
     bell.hidden=!id;
     items=[];through='0';next=null;loaded=false;clockOffset=0;
@@ -591,11 +598,14 @@
   }
 
   window.addEventListener('online',()=>wake(0));
-  window.addEventListener('pageshow',event=>{if(event.persisted){wake(0);settingsView?.refresh();}});
+  window.addEventListener('pageshow',event=>{suspended=false;if(event.persisted){wake(0);settingsView?.refresh();}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake(0);settingsView?.refresh();}});
   window.addEventListener('pagehide',event=>{
-    if(!event.persisted)return;
+    // Never let an old document poll or apply a response after navigation.
+    suspended=true;queued=false;clearTimeout(timer);
     generation++;revision++;
+    summaryRequest?.abort();
+    if(!event.persisted)return;
     if(dialog.open)dialog.close();
     items=[];through='0';next=null;loaded=false;
     list.replaceChildren();setNotice('');updateBadge(0);settingsView?.reset();

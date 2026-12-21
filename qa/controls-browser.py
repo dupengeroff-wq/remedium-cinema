@@ -71,6 +71,14 @@ def profile_frame(page):
 
 
 def profile(page):
+    offer=page.locator('.an-invitation')
+    expect(offer).to_be_visible(timeout=15000)
+    expect(offer.locator('.ti-identity strong')).to_have_text('Алиса')
+    expect(offer.locator('.ti-identity small')).to_have_text('@qa_alice')
+    expect(offer.locator('#themeInvitationTitle')).to_contain_text('Алиса,')
+    expect(offer).to_contain_text('Zero Two')
+    offer.locator('#ti-keep').click()
+    expect(offer).to_have_count(0)
     profile_frame(page)
     gear = page.locator('.profile-settings-action')
     for trigger in (gear, page.locator('.profile-theme-toggle')):
@@ -228,7 +236,7 @@ if __name__ == '__main__':
     engine = os.environ.get('REMEDIUM_QA_ENGINE', 'chromium')
     fixture = subprocess.Popen(['node', 'qa/notifications-fixture.mjs'], cwd=root,
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
-                               env={**os.environ, 'REMEDIUM_TEST_NEON_QA': '0', 'REMEDIUM_QA_DATABASE_URL': ''})
+                               env={**os.environ, 'RC_FIRST_THEME_OFFER':'1', 'REMEDIUM_TEST_NEON_QA': '0', 'REMEDIUM_QA_DATABASE_URL': ''})
     try:
         data = json.loads(fixture.stdout.readline())
         with sync_playwright() as pw:

@@ -1,6 +1,17 @@
 import {event} from '../modules/control/diagnostics.js';
 import {migrate, assertSchemaReady, migrationAllowed} from './migrations.js';
 import pg from 'pg';
+import {permitted} from '../config/private.js';
+
+// Never bind a valid-looking UUID pair to a different database or to a third
+// member. The public numbers supplement, but never replace, the UUID check.
+export async function assertPrivateRoster(db,allowed=permitted) {
+  const {rows}=await db.query(`SELECT u.id FROM users u
+    WHERE (u.public_id=1 AND u.role='creator' AND EXISTS
+      (SELECT FROM control_owner WHERE user_id=u.id))
+       OR (u.public_id=2 AND u.role='member')`);
+  if(rows.length!==2||!rows.every(row=>allowed(row.id)))throw new Error('Private roster mismatch');
+}
 
 const url = process.env.DATABASE_URL;
 let pool;
@@ -30,7 +41,7 @@ function getPool() {
 }
 
 export function ready() {
-  if (!initializing) initializing = assertSchemaReady(getPool).catch(error => { initializing = null; throw error; });
+  if (!initializing) initializing = assertSchemaReady(getPool).then(()=>assertPrivateRoster(getPool())).catch(error => { initializing = null; throw error; });
   return initializing;
 }
 

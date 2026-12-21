@@ -267,23 +267,23 @@ export function mountProfiles(app,io) {
   // authenticated recipient, and its answer is persisted as a namespaced
   // preference alongside existing account preferences (no schema migration).
   const invitationKey='remediumThemeInvitation20261208';
-  const invitationLogin='tvoya_lubimaya';
+  const invitationNumber='2';
   app.get('/api/profile/theme-invitation',requireUser(async(req,res)=>{
     const accountId=req.user.id;
-    if(req.user.login!==invitationLogin)return res.json({accountId,eligible:false});
+    if(String(req.user.public_id)!==invitationNumber)return res.json({accountId,eligible:false});
     const {rows:[row]}=await query(`SELECT u.profile_theme,p.settings
-      FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1 AND u.login=$2`,[accountId,invitationLogin]);
+      FROM users u LEFT JOIN profile_privacy p ON p.user_id=u.id WHERE u.id=$1 AND u.public_id=$2`,[accountId,invitationNumber]);
     res.json({accountId,eligible:Boolean(row&&displayTheme(row.profile_theme)==='none'&&!row.settings?.[invitationKey])});
   }));
   app.post('/api/profile/theme-invitation',requireUser(async(req,res)=>{
     const accountId=req.user.id,choice=req.body?.choice;
-    ensure(req.user.login===invitationLogin,403,'Это предложение недоступно.');
+    ensure(String(req.user.public_id)===invitationNumber,403,'Это предложение недоступно.');
     ensure(req.body?.accountId===accountId,409,'Аккаунт изменился. Обнови страницу.');
     ensure(choice==='accept'||choice==='keep',400,'Некорректный выбор.');
     const result=await transaction(async db=>{
       // Serialize answers across devices; a stale accept never replaces a
       // preference the recipient changed in the meantime.
-      const {rows:[row]}=await db.query('SELECT profile_theme FROM users WHERE id=$1 AND login=$2 FOR UPDATE',[accountId,invitationLogin]);
+      const {rows:[row]}=await db.query('SELECT profile_theme FROM users WHERE id=$1 AND public_id=$2 FOR UPDATE',[accountId,invitationNumber]);
       ensure(row,404,'Профиль не найден.');
       const {rows:[prefs]}=await db.query('SELECT settings FROM profile_privacy WHERE user_id=$1 FOR UPDATE',[accountId]);
       if(prefs?.settings?.[invitationKey])return {changed:false,...themePreference(row.profile_theme)};

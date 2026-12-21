@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {once} from 'node:events';
 import {io} from 'socket.io-client';
 import {notificationFixture} from './notification-fixture.js';
+import {assertPrivateRoster} from '../src/server/db/pool.js';
 import {readPair} from '../src/server/config/private.js';
 import {parseMedia,reviewSource,unavailable,unreviewed,unsupported} from '../src/server/modules/playback/media.js';
 import {createRoomState,snapshotRoom} from '../src/server/realtime/room-state.js';
@@ -53,6 +54,10 @@ test('production pair policy on synthetic PostgreSQL, private documents, invite,
   const f=await notificationFixture();t.after(f.close);
   await f.db.query('UPDATE users SET password_hash=(SELECT password_hash FROM users WHERE id=$1)',[f.owner]);
   const old=await f.session(f.bob);
+  await assertPrivateRoster(f.db,id=>[f.alice,f.owner].includes(id));
+  for(const approved of [[f.owner,f.bob],[f.alice,f.eve],[]]){
+    await assert.rejects(assertPrivateRoster(f.db,id=>approved.includes(id)),/Private roster mismatch/);
+  }
   const {origin}=await f.start(undefined,undefined,{env:{REMEDIUM_PRIVATE_IDS:[f.owner,f.alice].join(','),REMEDIUM_VK_REVIEWS:JSON.stringify(reviews)}});
   const call=(path,cookie='',body)=>fetch(origin+path,{method:body?'POST':'GET',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
   for(const route of ['/','/profile','/messages','/friends','/achievements','/?room=old']){
@@ -68,6 +73,10 @@ test('production pair policy on synthetic PostgreSQL, private documents, invite,
   assert.equal(owner.status,200);assert.equal(peer.status,200);
   const a=owner.headers.get('set-cookie').split(';')[0],b=peer.headers.get('set-cookie').split(';')[0];
   assert.equal((await login('qa_bob')).status,401);
+  assert.equal((await call('/api/profile/theme-invitation',a)).status,200);
+  assert.equal((await (await call('/api/profile/theme-invitation',a)).json()).eligible,false);
+  assert.equal((await (await call('/api/profile/theme-invitation',b)).json()).eligible,true);
+  assert.equal((await call('/api/profile/theme-invitation',a,{accountId:f.alice,choice:'keep'})).status,403);
   assert.equal((await call('/api/auth/me',old.cookie)).status,200);
   assert.equal((await (await call('/api/auth/me',old.cookie)).json()).user,null);
   assert.equal((await call('/api/auth/recover','',{login:'qa_bob',password:f.password,confirmation:f.password,code:'x'.repeat(24)})).status,403);
@@ -107,6 +116,16 @@ test('production pair policy on synthetic PostgreSQL, private documents, invite,
   const event=once(guest,'room-state');
   assert.equal((await send(host,'media',{url:page})).ok,true);
   assert.equal((await event)[0].media.embed,embed+'&js_api=1');
+  // Simulate revocation from a separate connection. The subscriber sends no events.
+  const idle=await f.session(f.alice),subscriber=socket(idle.cookie);
+  await once(subscriber,'connect');
+  const dropped=once(subscriber,'disconnect',{signal:AbortSignal.timeout(15000)});
+  await f.db.query('UPDATE auth_sessions SET revoked_at=now() WHERE id IN (SELECT id FROM auth_sessions WHERE user_id=$1 AND token_hash=$2)',
+    [f.alice,createHash('sha256').update(idle.cookie.split('=')[1]).digest('hex')]);
+  await dropped;
+  assert.equal((await call('/api/auth/sessions',idle.cookie)).status,401);
+  await once(socket(idle.cookie),'connect_error');
+  assert(host.connected&&guest.connected);
   const disconnected=once(guest,'disconnect');
   assert.equal((await call('/api/auth/logout',b,{})).status,200);await disconnected;
   assert.equal((await call('/api/dialogs',b)).status,401);await once(socket(b),'connect_error');
@@ -122,4 +141,24 @@ test('production pair policy on synthetic PostgreSQL, private documents, invite,
   assert.equal((await call('/api/auth/sessions',session)).status,401);
   assert.equal((await call('/api/auth/login','',{login:'qa_alice',password})).status,200);
   assert.equal((await call('/api/auth/sessions',a)).status,200);
+});
+
+test('legacy imports require a reviewed exclusion and an explicit, existing creator UUID',async t=>{
+  const {PGlite}=await import('@electric-sql/pglite');
+  const {readFile}=await import('node:fs/promises');
+  const {fixtureMigration}=await import('./fixture-migrations.js');
+  const db=await PGlite.create();t.after(()=>db.close());
+  const sql=name=>readFile(new URL('../migrations/'+name,import.meta.url),'utf8');
+  const a=randomUUID(),b=randomUUID();
+  await db.exec(await sql('001_accounts.sql'));
+  for(const id of [a,b])await db.query("INSERT INTO users(id,login,nickname,password_hash,friend_code) VALUES($1,$2,$2,'$argon2id$fixture',$2)",[id,id]);
+  const step='002_room_chat_and_profile_visibility.sql',owner='017_public_ids_owner.sql';
+  await assert.rejects(db.exec(await sql(step)),/Review legacy profile exclusion/);
+  await assert.rejects(db.exec(await fixtureMigration(step,a,[a,randomUUID()])),/foreign key/);
+  await db.exec(await fixtureMigration(step,a,[a,b]));
+  assert.deepEqual((await db.query('SELECT profile_id,partner_id FROM profile_watch_exclusions')).rows,[{profile_id:a,partner_id:b}]);
+  await assert.rejects(db.exec(await sql(owner)),/Owner UUID missing/);
+  await assert.rejects(db.exec(await fixtureMigration(owner,randomUUID())),/Owner UUID missing/);
+  await db.exec(await fixtureMigration(owner,a));
+  assert.deepEqual((await db.query("SELECT id FROM users WHERE role='creator'")).rows,[{id:a}]);
 });

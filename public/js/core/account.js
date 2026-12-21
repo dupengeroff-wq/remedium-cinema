@@ -60,6 +60,13 @@
     group.append(input);
     return {group,input};
   }
+  // Read requests belong to this document. Pending writes keep their normal
+  // completion and timeout rules, even during a navigation.
+  const reads=new Set();
+  window.addEventListener?.('pagehide',()=>{
+    for(const request of reads)request.abort();
+    reads.clear();
+  });
   async function api(url,options={}) {
     const headers=new Headers(options.headers||{});
     let body=options.body;
@@ -68,9 +75,10 @@
       body=JSON.stringify(body);
     }
     const controller=!options.signal&&typeof AbortController==='function'?new AbortController():null;
+    if(controller&&(!options.method||options.method==='GET'))reads.add(controller);
     const timer=controller?setTimeout(()=>controller.abort(),16000):null;
     try {
-      const response=await fetch(url,{...options,body,headers,credentials:'same-origin',cache:'no-store',signal:options.signal||controller?.signal});
+      const response=await fetch(url,{...options,body,headers,mode:'same-origin',credentials:'same-origin',cache:'no-store',signal:options.signal||controller?.signal});
       const data=checkedResponse(response.ok,response.status,await response.json().catch(()=>null));
       if(response.ok&&!['/api/auth/recovery-request','/api/auth/recovery-status'].includes(url)&&/^\/api\/auth\/(login|logout|password|recover|sessions\/)/.test(url)&&'BroadcastChannel' in window){
         const channel=new BroadcastChannel('rc-session-change');
@@ -78,7 +86,7 @@
         channel.close();
       }
       return data;
-    }finally{if(timer!==null)clearTimeout(timer);}
+    }finally{reads.delete(controller);if(timer!==null)clearTimeout(timer);}
   }
   function checkedResponse(ok,status,data){
     if(!ok){

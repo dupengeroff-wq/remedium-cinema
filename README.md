@@ -23,7 +23,7 @@ npm test
 
 The integration suite creates its own local PGlite instance. A blank database is not a valid existing installation. Migration 017 checks for an existing owner and deliberately stops with `Owner UUID missing` on an empty installation. The generic `npm run migrate` command is restricted to opted-in loopback test databases and is not the fixture initializer. Neither startup nor `/ready` applies migrations.
 
-For a reproducible fixture follow `test/cinema.test.js` or `qa/control-recovery.mjs`. They apply 001, seed a synthetic owner, record 001 and call `fixtureMigrate` from `test/fixture-migrations.js`. The adapter substitutes the fixture UUID in memory only for migration 017. Do not edit historical SQL or turn off the owner check.
+For a reproducible fixture follow `test/cinema.test.js` or `qa/control-recovery.mjs`. They apply 001, seed a synthetic owner, record 001 and call `fixtureMigrate` from `test/fixture-migrations.js`. The adapter supplies transaction-local settings for 002 and 017 with synthetic UUIDs and applies the SQL unchanged. See [the private-mode runbook](AUDIT_PRIVATE.md) for historical restores. Never reapply these steps to a populated live installation.
 
 For native checks use a non-root account with PostgreSQL tools (tested with 17) on PATH and no Neon QA opt-in or remote database variables. These commands create disposable loopback clusters.
 

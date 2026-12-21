@@ -119,15 +119,31 @@ test('offline fixture migration: production creator identifier is never inserted
   const original=readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8');
   const adapted=await fixtureMigration(name,synthetic);
   assert.notEqual(adapted,original);
-  assert.equal(adapted.split(synthetic).length-1,3);
+  assert.equal(adapted.split(synthetic).length-1,1);
+  assert(adapted.endsWith(original));
+  assert.doesNotMatch(original,/[a-f0-9-]{36}/i);
+  assert.equal(original.split('remedium.bootstrap_owner_id').length-1,3);
   for(const file of migrationFiles.filter(file=>file!==name)){
-    assert.equal(await fixtureMigration(file,synthetic),readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+    const source=readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8');
+    const check=await fixtureMigration(file,synthetic);
+    if(file==='002_room_chat_and_profile_visibility.sql'){
+      assert.doesNotMatch(source,/\.login\s*=/);
+      assert(check.endsWith(source));
+      assert.match(check,/legacy_exclusion','none'/);
+    }else assert.equal(check,source);
   }
   await assert.rejects(fixtureMigration(name,'not-a-uuid'),/synthetic v4 UUID/);
   const queries=[];let released=false;
   await fixtureMigrate(()=>({async connect(){return {async query(sql,...params){queries.push([sql,...params]);return {rowCount:0,rows:[]};},release(){released=true;}};}}),synthetic);
   assert(queries.some(([sql])=>sql===adapted));
   assert(!queries.some(([sql])=>sql===original));
+  const safeExclusion=await fixtureMigration('002_room_chat_and_profile_visibility.sql',synthetic);
+  const other=randomUUID();
+  const pair=await fixtureMigration('002_room_chat_and_profile_visibility.sql',synthetic,[synthetic,other]);
+  assert(pair.includes(synthetic)&&pair.includes(other)&&pair.includes("legacy_exclusion','pair'"));
+  await assert.rejects(fixtureMigration('002_room_chat_and_profile_visibility.sql',synthetic,[synthetic,synthetic]));
+  await assert.rejects(fixtureMigration('002_room_chat_and_profile_visibility.sql',synthetic,[synthetic,"malformed"]));
+  assert(queries.some(([sql])=>sql===safeExclusion));
   assert(queries.some(([sql])=>sql==='SELECT pg_advisory_xact_lock(582031734)'));
   assert.equal(queries[0][0],'BEGIN');assert.equal(queries.at(-1)[0],'COMMIT');assert(released);
   assert.equal(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'),original);

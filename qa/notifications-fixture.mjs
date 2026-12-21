@@ -29,9 +29,17 @@ try{
   }}:{};
   appOptions.env={...appOptions.env,REMEDIUM_VK_REVIEWS:JSON.stringify({
     '-10_20':{rights:true,available:true,embed:'https://vkvideo.ru/video_ext.php?oid=-10&id=20'},
+    '-10_23':{rights:true,available:true,embed:'https://vkvideo.ru/video_ext.php?oid=-10&id=23'},
     '-10_21':{available:false}
   })};
   if(process.env.RC_PAIR_BROWSER==='1')appOptions.env.REMEDIUM_PRIVATE_IDS=[owner,alice].join(',');
+  // Existing profiles have already answered the one-time invitation. Controls
+  // QA separately covers the first visit and the actual authenticated choice.
+  if(process.env.RC_FIRST_THEME_OFFER!=='1'){
+    await db.query(`INSERT INTO profile_privacy(user_id,settings) VALUES($1,$2::jsonb)
+      ON CONFLICT(user_id) DO UPDATE SET settings=profile_privacy.settings||excluded.settings`,
+      [alice,JSON.stringify({remediumThemeInvitation20261208:'keep'})]);
+  }
   const fresh=process.env.RC_FRESH_BROWSER==='1';
   if(fresh){
     appOptions.preload=fileURLToPath(new URL('../test/avatar-storage-fixture.js',import.meta.url));

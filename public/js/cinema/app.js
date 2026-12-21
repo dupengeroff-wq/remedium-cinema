@@ -743,10 +743,17 @@ function showMedia(m, recovery = null){
        embed.searchParams.get('oid')+'_'+embed.searchParams.get('id')!==source.key){
       clearTimeout(mediaTimer);playerStatus(CinemaVK.unavailable);return;
     }
+    // The SDK sends init once. On a film change it may already be cached while
+    // the new frame is still blank and cannot receive that message.
+    const frameLoaded=new Promise((resolve,reject)=>{
+      frame.addEventListener('load',resolve,{once:true});
+      frame.addEventListener('error',reject,{once:true});
+    });
     frame.src=embed.href;frame.title='VK Видео';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
     frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     $('vk').append(frame);$('vk').style.display='block';
-    loadPlayerScript('vkapi','https://vkvideo.ru/js/api/videoplayer.js',()=>!!window.VK?.VideoPlayer).then(()=>{
+    const sdkReady=loadPlayerScript('vkapi','https://vkvideo.ru/js/api/videoplayer.js',()=>!!window.VK?.VideoPlayer);
+    Promise.all([frameLoaded,sdkReady]).then(()=>{
       if(g!==generation)return;
       vkPlayer=VK.VideoPlayer(frame);
       // Event names are part of the public API. Do not look up lower-case

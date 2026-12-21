@@ -14,10 +14,21 @@ CREATE TABLE profile_watch_exclusions (
   CHECK (profile_id <> partner_id)
 );
 
-INSERT INTO profile_watch_exclusions (profile_id, partner_id)
-SELECT profile.id, partner.id
-FROM users AS profile CROSS JOIN users AS partner
-WHERE profile.login = 'remedium_cavus' AND partner.login = 'stanislav';
+-- Restores from before this migration require an explicit, reviewed decision.
+-- Never infer a historical exclusion from mutable account names.
+DO $legacy$
+DECLARE
+  mode text := nullif(current_setting('remedium.legacy_exclusion',true),'');
+  first_id uuid := nullif(current_setting('remedium.legacy_profile_id',true),'')::uuid;
+  second_id uuid := nullif(current_setting('remedium.legacy_partner_id',true),'')::uuid;
+BEGIN
+  IF mode='pair' AND first_id IS NOT NULL AND second_id IS NOT NULL THEN
+    INSERT INTO profile_watch_exclusions(profile_id, partner_id) VALUES(first_id,second_id);
+  ELSIF first_id IS NOT NULL OR second_id IS NOT NULL OR
+        (mode IS DISTINCT FROM 'none' AND (mode IS NOT NULL OR EXISTS (SELECT FROM users))) THEN
+    RAISE EXCEPTION 'Review legacy profile exclusion before continuing';
+  END IF;
+END $legacy$;
 
 CREATE VIEW profile_shared_watch_intervals AS
 SELECT watched.*

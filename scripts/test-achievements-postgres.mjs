@@ -24,6 +24,7 @@ try{
   command('pg_ctl','-l',join(directory,'log'),'-o',"-h 127.0.0.1 -p "+port+" -c unix_socket_directories='' ", '-w','start');
   started=true;
   process.env.NODE_ENV='test';
+  process.env.REMEDIUM_PRIVATE_IDS=[owner,partner].join(',');
   process.env.DATABASE_URL='postgresql://fixture@127.0.0.1:'+port+'/postgres';
   pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
   store=await import('../src/server/db/pool.js');

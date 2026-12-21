@@ -171,7 +171,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   const priorOwner=crypto.randomUUID(),priorPartner=crypto.randomUUID(),priorPrivate=crypto.randomUUID();
   const oldRoom=crypto.randomBytes(16).toString('hex');
   const oldWatch=crypto.randomUUID(),otherWatch=crypto.randomUUID();
-  for(const [id,name] of [[priorOwner,'remedium_cavus'],[priorPartner,'stanislav'],[priorPrivate,'legacy-private']]){
+  for(const [id,name] of [[priorOwner,'qa_legacy_first'],[priorPartner,'qa_legacy_second'],[priorPrivate,'legacy-private']]){
     await db.query(`INSERT INTO users(id,login,nickname,password_hash,friend_code) VALUES($1,$2,$2,$3,$4)`,
       [id,name,legacyHash,crypto.randomBytes(6).toString('hex')]);
   }
@@ -198,11 +198,11 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
     WHERE watch_session_id=$1 AND user_id=$2`,[oldWatch,priorPartner]);
 
   const fixtureOwner=crypto.randomUUID(),guestId=crypto.randomUUID(),otherId=crypto.randomUUID();
-  await db.query(`INSERT INTO users(id,login,nickname,password_hash,friend_code)
-    VALUES($1,'cinema-owner','Создатель',$2,'ownerfixture')`,[fixtureOwner,legacyHash]);
+  await db.query(`INSERT INTO users(id,login,nickname,password_hash,friend_code,created_at)
+    VALUES($1,'cinema-owner','Создатель',$2,'ownerfixture',now()-interval '1 day')`,[fixtureOwner,legacyHash]);
   await db.query('INSERT INTO profile_privacy(user_id) VALUES($1)',[fixtureOwner]);
   const pool=new pg.Pool({connectionString:database,max:1});
-  try{await fixtureMigrate(()=>pool,fixtureOwner);await fixtureMigrate(()=>pool,fixtureOwner);}finally{await pool.end();}
+  try{await fixtureMigrate(()=>pool,fixtureOwner,[priorOwner,priorPartner]);await fixtureMigrate(()=>pool,fixtureOwner,[priorOwner,priorPartner]);}finally{await pool.end();}
   await start();
   for (const [file, type] of Object.entries({'auth.css':'text/css','moon.webp':'image/webp','clouds.webp':'image/webp','water.webp':'image/webp'})) {
     const {response}=await request('/assets/auth/'+file);
@@ -279,12 +279,12 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   const privateProfile=(await request('/api/profiles/'+priorPrivate,{token:a.token})).json;
   assert.deepEqual(privateProfile.personal,{});assert.equal(privateProfile.sharedTotal,null);
   assert.equal(privateProfile.history,null);assert.equal(privateProfile.canSeeFriends,false);
-  const ownProfile=await login('remedium_cavus');
-  const partnerProfile=await login('stanislav');
+  const ownProfile=await login('qa_legacy_first');
+  const partnerProfile=await login('qa_legacy_second');
   const ownOverview=(await request('/api/profiles/'+priorOwner,{token:ownProfile.token})).json;
   assert.equal(ownOverview.theme,'none');
   assert.deepEqual(ownOverview.shared.map(item=>item.person.id),[priorPrivate]);
-  assert.deepEqual(ownOverview.history.find(item=>item.id===oldWatch).participants,[{id:priorPartner,nickname:'stanislav'}]);
+  assert.deepEqual(ownOverview.history.find(item=>item.id===oldWatch).participants,[{id:priorPartner,nickname:'qa_legacy_second'}]);
   assert.deepEqual(ownOverview.history.find(item=>item.id===otherWatch).participants,[]);
   assert.deepEqual((await request('/api/shared/'+priorPartner,{token:ownProfile.token})).json.history,[]);
   for(const [person,token] of [[priorOwner,ownProfile.token],[priorPartner,partnerProfile.token]]){

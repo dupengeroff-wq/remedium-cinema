@@ -45,8 +45,8 @@ export async function notificationFixture({preMigration}={}) {
       await db.exec(await fixtureMigration(name,owner)+"\nINSERT INTO schema_migrations(name) VALUES ('"+name+"');");
       if(name==='001_accounts.sql'){
         for(const [id,login,nickname] of [[owner,'qa_owner','Владелец QA'],[alice,'qa_alice','Алиса'],[bob,'qa_bob','Борис'],[eve,'qa_eve','Ева']]){
-          await db.query("INSERT INTO users(id,login,nickname,password_hash,friend_code) VALUES($1,$2,$3,'$argon2id$fixture',$2)",
-            [id,login,nickname]);
+          await db.query("INSERT INTO users(id,login,nickname,password_hash,friend_code,created_at) VALUES($1,$2,$3,'$argon2id$fixture',$2,now()-$4::int*interval '1 minute')",
+            [id,login,nickname,4-[owner,alice,bob,eve].indexOf(id)]);
         }
       }
     }

@@ -34,6 +34,28 @@ function recordPlayback(room) {
 }
 
 const {roomQueues,inRoomOrder}=createRoomQueue();
+// A database-side revocation may have no corresponding logout event on this
+// instance. Include idle subscribers, not just sockets sending a new command.
+let checkingSessions=false;
+const sessionTimer=setInterval(async()=>{
+  if(checkingSessions||shuttingDown||!io.sockets.sockets.size)return;
+  checkingSessions=true;
+  const pending=[...io.sockets.sockets.values()];
+  try{
+    const ids=[...new Set(pending.map(s=>s.data.auth.session_id))];
+    const {rows}=await query(`SELECT id,user_id FROM auth_sessions
+      WHERE id=ANY($1::uuid[]) AND revoked_at IS NULL AND expires_at>now()`,[ids]);
+    const live=new Map(rows.map(row=>[row.id,row.user_id]));
+    for(const socket of pending){
+      const {id,session_id}=socket.data.auth;
+      if(socket.connected&&(!permitted(id)||live.get(session_id)!==id))socket.disconnect(true);
+    }
+  }catch{
+    // Close the transport on loss of verification. Valid cookies can reconnect.
+    for(const socket of pending)if(socket.connected)socket.conn.close();
+  }finally{checkingSessions=false;}
+},5000);
+sessionTimer.unref();
 const leaseTimer=setInterval(()=>{
   const active=[...rooms.values()].filter(r=>r.users.size).map(r=>r.id);
   const onlineUsers=[...new Set([...io.sockets.sockets.values()].map(socket=>socket.data.auth.id))];
@@ -482,6 +504,7 @@ async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   stopAwards();
+  clearInterval(sessionTimer);
   clearInterval(leaseTimer);
   await Promise.allSettled([...roomQueues.values()]);
   for(const room of rooms.values()) {
