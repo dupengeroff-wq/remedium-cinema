@@ -1,5 +1,6 @@
 """Run with REMEDIUM_QA_ENGINE=chromium or webkit, using disposable local accounts only."""
 import hashlib
+from vk_fixture import route_vk, SDK
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,9 @@ def page_for(browser, origin, path, account=None):
     if account:
         key, value = account['cookie'].split('=', 1)
         context.add_cookies([dict(name=key, value=value, url=origin + '/', secure=True, httpOnly=True)])
-    context.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else r.abort())
+    context.route('**/*',lambda route:route_vk(route,origin))
+    if path=='/' or path.startswith('/?'):
+        context.add_init_script(SDK)
     page = context.new_page()
     page.set_default_timeout(12000)
     page.goto(origin + path, wait_until='domcontentloaded')
@@ -25,7 +28,8 @@ def page_for(browser, origin, path, account=None):
 
 def access(page):
     tabs = page.locator('.auth-tabs button')
-    for index in (1, 2, 0):
+    expect(tabs).to_have_count(2)
+    for index in (1, 0):
         tab = tabs.nth(index)
         tab.press('Enter')
         expect(tab).to_be_focused()
@@ -153,9 +157,9 @@ def collection(page):
 
 def pause(browser, host, origin, bob):
     host.locator('#movieSourceToggle').click()
-    host.locator('#url').fill(origin + '/qa-video.mp4')
+    host.locator('#url').fill('https://vkvideo.ru/video-10_20')
     host.locator('#load').click()
-    host.wait_for_function("document.querySelector('#video').readyState >= 2")
+    host.wait_for_function("window.fixturePlayer && window.fixturePlayer.getDuration()>0")
     result = host.context.request.post(origin + '/api/friends/' + bob['id'] + '/invite',
                                        headers={'Origin': origin}, data={'clientId': str(uuid.uuid4())})
     assert result.status == 201
@@ -171,14 +175,19 @@ def pause(browser, host, origin, bob):
         expect(hand).to_have_css('outline-style', 'solid')
         guest.locator('#messages').tap()
         expect(hand).to_have_css('outline-style', 'none')
-    host.locator('#video').evaluate('v=>{v.muted=true;return v.play()}')
-    host.wait_for_function("document.querySelector('#video').currentTime > .3")
+    host.evaluate('fixturePlayer.play()')
+    host.wait_for_function("fixturePlayer.getCurrentTime() > .3")
     hand.tap()
     notice = host.locator('#messages').get_by_text('просит сделать паузу', exact=False)
     expect(notice).to_have_count(1)
     hand.press('Enter')
     expect(guest.locator('#toast')).to_contain_text('Повтори запрос через минуту')
     expect(notice).to_have_count(1)
+    host.evaluate("fixturePlayer.pause(); fixturePlayer.seek(25)")
+    host.wait_for_function("Math.abs(fixturePlayer.getCurrentTime()-25)<1")
+    host.evaluate("fixturePlayer.emit('recommendationClicked')")
+    expect(host.locator('#vk iframe')).to_have_count(0)
+    expect(host.locator('#playerStatus')).to_contain_text('проверенную ссылку')
     guest.context.close()
 
 

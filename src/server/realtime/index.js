@@ -1,9 +1,10 @@
+import {permitted} from '../config/private.js';
 import {loadSymbols,saveSymbol,cacheSymbol,symbolFor} from './personal-symbols.js';
 import {personalSymbols} from '../config/personal-symbols.js';
 import {validatedZone,startAwards} from '../modules/achievements/index.js';
 import {touchReturnActivity} from '../modules/auth/return-welcome.js';
 import {query} from '../db/pool.js';
-import {parseMedia} from '../modules/playback/media.js';
+import {reviewSource} from '../modules/playback/media.js';
 import {authFor,sessionActive} from '../modules/auth/index.js';
 import {HttpError,sameOrigin,uuid} from '../http/helpers.js';
 import {ownRoom,getRoomRecord,admitGuest,newInvite,saveRoom} from '../modules/rooms/index.js';
@@ -82,7 +83,6 @@ io.use(async (socket,next)=>{
       return next(new Error('Аккаунт изменился. Обнови страницу.'));
     socket.data.watchZone=await validatedZone(socket.handshake.auth?.timeZone);
     socket.data.auth=auth;
-    socket.data.checkedAt=Date.now();
     next();
   }catch { next(new Error('Сервис временно недоступен.')); }
 });
@@ -90,13 +90,12 @@ io.use(async (socket,next)=>{
 io.on('connection', socket => {
   const rate = new Map();
   let joining = false;
-  let checking;
   const touchPresence=()=>query('UPDATE auth_sessions SET last_seen_at=now() WHERE id=$1 AND revoked_at IS NULL AND expires_at>now()',[socket.data.auth.session_id]).catch(error=>console.warn('Presence:',error.code||error.name));
   touchPresence();
   socket.join('user:'+socket.data.auth.id);
   socket.join('session:'+socket.data.auth.session_id);
   const profile=socket.handshake.auth?.historyProfile;
-  if(uuid(profile)) socket.join('history-profile:'+profile.toLowerCase());
+  if(uuid(profile)&&permitted(profile)) socket.join('history-profile:'+profile.toLowerCase());
   let expiry;
   function scheduleExpiry() {
     const remaining=new Date(socket.data.auth.expires_at).getTime()-Date.now();
@@ -128,11 +127,7 @@ io.on('connection', socket => {
       try {
         const auth=socket.data.auth;
         if (now>=new Date(auth.expires_at).getTime()) return socket.disconnect(true);
-        if (now-socket.data.checkedAt>=30000) {
-          checking ||= sessionActive(auth).finally(()=>{checking=null});
-          if (!await checking) return socket.disconnect(true);
-          socket.data.checkedAt=now;
-        }
+        if(!await sessionActive(auth)){fail('Войди в аккаунт.');return socket.disconnect(true);}
         if (socket.connected) await handle(args[0], reply, fail);
       } catch (error) {
         if(error instanceof HttpError) return fail(error.message);
@@ -160,7 +155,7 @@ io.on('connection', socket => {
     joining=true;
     try {
       const record=payload?.room?await getRoomRecord(payload.room):await ownRoom(auth);
-      if(!record) return fail('Комната не найдена. Попроси создателя прислать ссылку.');
+      if(!permitted(record?.owner_id)) return fail('Комната не найдена. Попроси создателя прислать ссылку.');
       if(rooms.size>=maxRooms && !rooms.has(record.id)) {
         const free=[...rooms.values()].find(r=>!r.users.size&&!isPending(r)&&!roomQueues.has(r.id));
         if(free) rooms.delete(free.id);
@@ -216,8 +211,8 @@ io.on('connection', socket => {
     const room = roomFor(socket);
     if (!member(socket)?.isHost) return fail('Менять фильм может только создатель');
     if(room.finishing) return fail('Завершаем текущий фильм.');
-    const media = parseMedia(payload?.url);
-    if (!media) return fail('Поддерживаются YouTube, VK Видео и прямые HTTPS-ссылки MP4/WebM');
+    const {media,error}=reviewSource(payload?.url);
+    if(error)return fail(error);
     const nextMediaId=uid();
     await openChat(room,room.guestId,{mediaId:nextMediaId,renew:true});
     tracker.finish(room).catch(error=>console.warn('Watch close:',error.code||error.name));
@@ -227,6 +222,7 @@ io.on('connection', socket => {
         [nextMediaId,room.roulette.id,room.id,movieKey(media)]);
     }
     room.playbackKey=nextMediaId;
+    room.quarantine=null;
     room.media = media;
     room.mediaId = nextMediaId;
     room.title = clean(payload?.title, 120) || defaultTitle(media);
@@ -456,7 +452,7 @@ io.on('connection', socket => {
       .filter(isRecord)
       .map(item => {
         const name=clean(item.name,120);
-        const source=parseMedia(item.source);
+        const source=reviewSource(item.source).media;
         return {name,poster:posterUrl(item.poster)||catalogPoster(name),movie:source?movieKey(source):null};
       })
       .filter(item => item.name);

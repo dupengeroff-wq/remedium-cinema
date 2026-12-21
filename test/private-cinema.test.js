@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {once} from 'node:events';
+import {io} from 'socket.io-client';
+import {notificationFixture} from './notification-fixture.js';
+import {readPair} from '../src/server/config/private.js';
+import {parseMedia,reviewSource,unavailable,unreviewed,unsupported} from '../src/server/modules/playback/media.js';
+import {createRoomState,snapshotRoom} from '../src/server/realtime/room-state.js';
+import {sharedState,roomHistory} from '../src/server/realtime/room-view.js';
+
+const page='https://vkvideo.ru/video-10_20';
+const embed='https://vkvideo.ru/video_ext.php?oid=-10&id=20';
+const reviews={'-10_20':{rights:true,available:true,embed},'-10_21':{available:false}};
+const blocked=['https://youtube.com/video-10_20','https://rutube.ru/video-10_20',
+  'https://vimeo.com/20','https://example.org/a.mp4','https://vk.com/a.m3u8',
+  'https://vk.com.invalid/video-10_20','https://unlisted.vk.com/video-10_20',
+  'https://vk.com@invalid.test/video-10_20','https://vk.com/away.php?to='+page,
+  'https://vk.com/%76ideo-10_20','https://vk.com:443/video-10_20',embed,
+  '<iframe src="'+page+'"></iframe>',page+'?id=1',page+'?from=x&from=y',
+  page+'#redirect',page+'?from=https%3A%2F%2Fexample.org','http://vk.com/video-10_20',
+  'https://vk.com/video0_0','https://vk.com/../video-10_20',null,{}];
+
+test('exactly two different private IDs are required',()=>{
+  const a=randomUUID(),b=randomUUID();
+  for(const value of ['',a,a+','+a,a+','+b+','+randomUUID(),a+',name'])assert.deepEqual(readPair(value),[]);
+  assert.deepEqual(readPair(a+','+b),[a,b]);
+});
+test('VK normalization, review, availability and embed binding',()=>{
+  for(const host of ['vk.com','m.vk.com','vkvideo.ru','m.vkvideo.ru']){
+    const value='https://'+host+'/video-10_20?search_track_code=abc&from=search';
+    assert.equal(parseMedia(value).url,page);
+    assert.equal(reviewSource(value,reviews).media.embed,embed+'&js_api=1');
+  }
+  for(const value of blocked)assert.equal(reviewSource(value,reviews).error,unsupported);
+  assert.equal(reviewSource(page,{}).error,unreviewed);
+  assert.equal(reviewSource('https://vk.com/video-10_21',reviews).error,unavailable);
+  for(const invalid of [embed+'0',embed+'&id=20',page,'https://other.test/',embed+'&redirect=bad'])
+    assert.equal(reviewSource(page,{'-10_20':{rights:true,available:true,embed:invalid}}).error,unavailable);
+});
+test('quarantine survives a room save without returning an old iframe or damaging history',()=>{
+  const media={url:page,type:'vk',embed:'https://invalid.test/'};
+  const record={id:'old',owner_id:randomUUID(),state:{media,title:'Сеанс'},history:[{title:'Сеанс',url:page}]};
+  const room=createRoomState({}).hydrateRoom(record);
+  assert.equal(sharedState(room).media,null);
+  assert.equal(roomHistory(room)[0].url,undefined);
+  assert.equal(roomHistory(room)[0].title,'Сеанс');
+  assert.deepEqual(snapshotRoom(room).media,media);
+  assert.deepEqual(room.history,record.history);
+  assert.equal(createRoomState(reviews).hydrateRoom(record).media.embed,embed+'&js_api=1');
+});
+test('production pair policy on synthetic PostgreSQL, private documents, invite, recovery and old sessions',{timeout:120000},async t=>{
+  const f=await notificationFixture();t.after(f.close);
+  await f.db.query('UPDATE users SET password_hash=(SELECT password_hash FROM users WHERE id=$1)',[f.owner]);
+  const old=await f.session(f.bob);
+  const {origin}=await f.start(undefined,undefined,{env:{REMEDIUM_PRIVATE_IDS:[f.owner,f.alice].join(','),REMEDIUM_VK_REVIEWS:JSON.stringify(reviews)}});
+  const call=(path,cookie='',body)=>fetch(origin+path,{method:body?'POST':'GET',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  for(const route of ['/','/profile','/messages','/friends','/achievements','/?room=old']){
+    const response=await call(route);
+    assert.match(response.headers.get('x-robots-tag'),/noindex/);
+    const html=await response.text();assert.match(html,/privateLogin/);assert.doesNotMatch(html,/cinemaContent|app.js|qa_owner/);
+  }
+  for(const url of ['/admin','/api/admin/users','/api/section-visibility','/api/dialogs','/api/avatars/'+f.alice,'/app.js','/catalog-posters.js','/posters/a.webp','/assets/profile-themes/zero-two-original.jpeg']){
+    for(const token of ['',old.cookie])assert.equal((await call(url,token)).status,401,url);
+  }
+  const login=name=>call('/api/auth/login','',{login:name,password:f.password});
+  const owner=await login('qa_owner'),peer=await login('qa_alice');
+  assert.equal(owner.status,200);assert.equal(peer.status,200);
+  const a=owner.headers.get('set-cookie').split(';')[0],b=peer.headers.get('set-cookie').split(';')[0];
+  assert.equal((await login('qa_bob')).status,401);
+  assert.equal((await call('/api/auth/me',old.cookie)).status,200);
+  assert.equal((await (await call('/api/auth/me',old.cookie)).json()).user,null);
+  assert.equal((await call('/api/auth/recover','',{login:'qa_bob',password:f.password,confirmation:f.password,code:'x'.repeat(24)})).status,403);
+  for(const route of ['/api/auth/register','/register','/api/register','/api/admin/register','/api/auth/signup']){
+    const res=await call(route,a,{login:'blocked',nickname:'QA',password:f.password,confirmation:f.password});
+    assert([403,404].includes(res.status),route);
+  }
+  assert.equal((await f.db.query('SELECT count(*)::int AS n FROM users')).rows[0].n,4);
+  await f.db.query("UPDATE users SET nickname='Renamed' WHERE id=$1",[f.alice]);
+  assert.equal((await (await call('/api/auth/me',b)).json()).user.nickname,'Renamed');
+  assert.match(await (await call('/',b)).text(),/cinemaContent/);
+  for(const path of ['/profile','/app.js','/assets/profile-themes/site.css','/assets/profile-themes/zero-two-original.jpeg']){
+    const response=await call(path,b);
+    assert.equal(response.status,200,path);
+    assert.match(response.headers.get('cache-control'),/private, no-store/,path);
+    await response.body.cancel();
+  }
+  assert.equal((await call('/api/media/check',a,{url:page})).status,200);
+  const batch=await call('/api/media/check',b,{urls:[page,blocked[0],'https://vk.com/video-10_22']});
+  assert.deepEqual((await batch.json()).results,[{url:page},{error:unsupported},{error:unreviewed}]);
+  for(const url of [...blocked,'https://vk.com/video-10_21','https://vk.com/video-10_22'])
+    assert.equal((await call('/api/media/check',a,{url,rights:true,embed})).status,422);
+  function socket(cookie){
+    const s=io(origin,{transports:['websocket'],reconnection:false,extraHeaders:{Origin:origin,Cookie:cookie}});
+    t.after(()=>s.disconnect());return s;
+  }
+  for(const token of ['',old.cookie])await once(socket(token),'connect_error');
+  const host=socket(a);await once(host,'connect');
+  const guest=socket(b);await once(guest,'connect');
+  const send=(s,event,data={})=>s.timeout(7500).emitWithAck(event,data);
+  const room=(await send(host,'join')).state.room;
+  assert.equal((await send(guest,'join',{room})).ok,false);
+  const invite=await send(host,'invite');
+  assert.equal((await send(guest,'join',invite)).ok,true);
+  for(const [url,error] of [[blocked[0],unsupported],['https://vk.com/video-10_22',unreviewed],['https://vk.com/video-10_21',unavailable]])
+    assert.equal((await send(host,'media',{url,rights:true,embed})).error,error);
+  const event=once(guest,'room-state');
+  assert.equal((await send(host,'media',{url:page})).ok,true);
+  assert.equal((await event)[0].media.embed,embed+'&js_api=1');
+  const disconnected=once(guest,'disconnect');
+  assert.equal((await call('/api/auth/logout',b,{})).status,200);await disconnected;
+  assert.equal((await call('/api/dialogs',b)).status,401);await once(socket(b),'connect_error');
+  const fresh=await login('qa_alice'),session=fresh.headers.get('set-cookie').split(';')[0];
+  const issued=await call('/api/auth/recovery-codes',session,{password:f.password});
+  assert.equal(issued.status,200);
+  const {recoveryCodes}=await issued.json();
+  assert.equal(recoveryCodes.length,8);
+  const password=randomUUID()+'a1';
+  const reset={login:'qa_alice',password,confirmation:password,code:recoveryCodes[0]};
+  assert.equal((await call('/api/auth/recover','',reset)).status,200);
+  assert.equal((await call('/api/auth/recover','',reset)).status,403);
+  assert.equal((await call('/api/auth/sessions',session)).status,401);
+  assert.equal((await call('/api/auth/login','',{login:'qa_alice',password})).status,200);
+  assert.equal((await call('/api/auth/sessions',a)).status,200);
+});

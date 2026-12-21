@@ -1,3 +1,4 @@
+import {reviewSource} from '../modules/playback/media.js';
 import {symbolFor} from './personal-symbols.js';
 import crypto from 'node:crypto';
 import {reactions,isToken} from '../config/room.js';
@@ -56,7 +57,7 @@ export function playbackState(room, seek = false) {
 export function sharedState(room, withMessages = false) {
   const state = {
     ...playbackState(room), users: userList(room), hostName: room.hostName,
-    media: room.media, title: room.title, roulette: room.roulette, chatId: room.chatId
+    media: room.media, mediaError:room.quarantine?.error, title: room.title, roulette: room.roulette, chatId: room.chatId
   };
   if (withMessages) state.messages = room.messages.map(message => publicMessage(room, message));
   return state;
@@ -83,5 +84,8 @@ export function sendInbox(room, token) {
 }
 
 export function roomHistory(room) {
-  return room.history.slice(-100).reverse().map(({room, ...item})=>item);
+  return room.history.slice(-100).reverse().map(({url,id,title,poster,at})=>{
+    const {media,error}=reviewSource(url);
+    return {id,title,poster,at,...(media?{url:media.url}:{error})};
+  });
 }

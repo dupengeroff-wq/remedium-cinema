@@ -43,11 +43,11 @@ export function publicTextInputs(){
 export function registerPublicAssets(app,express) {
 const compressed=createPublicTextStore(publicTextInputs());
 app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/messages/:id'],(req,res)=>{
-  res.set('Cache-Control','no-cache');
+  res.set('Cache-Control','private, no-store');
   if(!compressed.send('social.html',req,res))res.sendFile(path.join(publicDir,'social.html'));
 });
 app.get(['/', '/index.html'], (req, res) => {
-  res.set('Cache-Control', 'no-cache');
+  res.set('Cache-Control', 'private, no-store');
   if(!compressed.send('index.html',req,res))res.sendFile(path.join(publicDir, 'index.html'));
 });
 app.get('/manifest.webmanifest',(_,res)=>{
@@ -77,14 +77,14 @@ app.get('/theme-contract.js',(req,res)=>{
 for (const asset of ['achievements.js','achievements.css','reconnect.js','app.js','cinema-ui.js','player.css','watchlist.css','social.js','social.css','pwa.js','pwa.css','account.js','navigation.js','notifications.js','notifications.css',
                      'cinema-moon.webp','profile-themes.css','profile-theme-kitty.webp','profile-theme-clouds.webp']) {
   app.get('/' + asset, (req, res) => {
-    res.set('Cache-Control', 'no-cache');
+    res.set('Cache-Control', 'private, no-store');
     if(!compressed.send(asset,req,res))res.sendFile(path.join(publicDir, publicFiles[asset] || asset));
   });
 }
 // Compress only known textual assets; fallback to the existing static handler.
 app.get('/assets/profile-themes/:file',(req,res,next)=>{
   if(!appearanceText.includes(req.params.file))return next();
-  res.set('Cache-Control','public, max-age=86400');
+  res.set('Cache-Control','private, no-store');
   if(!compressed.send('appearance:'+req.params.file,req,res))return next();
 });
 app.get('/assets/auth/auth.css',(req,res,next)=>{

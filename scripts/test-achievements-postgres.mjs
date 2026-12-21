@@ -92,7 +92,7 @@ try{
   const {createWatchTracker}=await import('../src/server/modules/watch/tracker.js');
   const {createRoomState,snapshotRoom}=await import('../src/server/realtime/room-state.js');
   const mediaId=randomUUID().replaceAll('-','');
-  let room={id:'testroom',mediaId,media:{type:'video',url:'https://example.org/one.mp4'},playing:true,time:0,updated:0};
+  let room={id:'testroom',mediaId,media:{type:'vk',key:'-10_20',url:'https://vkvideo.ru/video-10_20'},playing:true,time:0,updated:0};
   const clock=Date.now;
   let now=2000000000000;
   const sockets=[owner,partner,owner].map((id,i)=>({id:String(i),data:{auth:{id}}}));
@@ -113,7 +113,7 @@ try{
     await tracker.suspend(room);
     const saved=snapshotRoom({...room,badges:{},letters:[]});
     now+=7200000;
-    room=createRoomState().hydrateRoom({id:'testroom',owner_id:owner,guest_id:partner,state:saved});
+    room=createRoomState({'-10_20':{rights:true,available:true,embed:'https://vkvideo.ru/video_ext.php?oid=-10&id=20'}}).hydrateRoom({id:'testroom',owner_id:owner,guest_id:partner,state:saved});
     await watchForTenSeconds(createWatchTracker(),10);
   }finally{Date.now=clock;}
   assert.equal((await pool.query('SELECT id FROM watch_sessions WHERE playback_key=$1',[mediaId])).rowCount,1);

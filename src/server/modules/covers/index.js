@@ -74,7 +74,9 @@ export async function withHistoryCovers(rows,canEdit=false) {
       const entries=Array.isArray(room.history)?room.history:[];
       const matches=new Map();
       for(const item of [...entries,{url:room.state?.media?.url,title:room.state?.title,poster:room.state?.watchPoster}]){
-        const source=parseMedia(item?.url);
+        // Historical identity only. Never return this as a playable source.
+        const old=typeof item?.url==='string'&&/^https:\/\/youtu\.be\/([\w-]{11})(?:\?|$)/.exec(item.url);
+        const source=parseMedia(item?.url)||(old?{type:'youtube',id:old[1],url:item.url}:null);
         if(!source) continue;
         const key=movieKey(source);
         const previous=matches.get(key);

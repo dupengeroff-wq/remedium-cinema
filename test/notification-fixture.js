@@ -68,8 +68,10 @@ export async function notificationFixture({preMigration}={}) {
     await new Promise(resolve=>listener.close(resolve));
     const origin='http://127.0.0.1:'+port;
     const args=preload?['--import',preload,'server.js']:['server.js'];
+    const ensemble=!Object.hasOwn(env,'REMEDIUM_PRIVATE_IDS');
+    if(ensemble)args.unshift('--import',fileURLToPath(new URL('./ensemble-fixture.js',import.meta.url)));
     const child=spawn(process.execPath,args,{cwd,env:{...process.env,NODE_ENV:'test',
-      DATABASE_URL:database,REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:appOrigin||origin,
+      RC_FIXTURE_IDS:[owner,alice,bob,eve].join(','),REMEDIUM_VK_REVIEWS:'',DATABASE_URL:database,REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:appOrigin||origin,
       CINEMA_DATA_DIR:'',CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:'',SUPABASE_URL:'',SUPABASE_SECRET_KEY:'',SUPABASE_SERVICE_ROLE_KEY:'',
       UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       REMEDIUM_VAPID_PUBLIC:'',REMEDIUM_VAPID_PRIVATE:'',REMEDIUM_VAPID_SUBJECT:'',...env},stdio:['ignore','pipe','pipe']});

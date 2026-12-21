@@ -1,4 +1,5 @@
 """Real browsers connected to the Express application and an isolated PostgreSQL fixture."""
+from vk_fixture import route_vk, SDK
 import json
 import os
 import re
@@ -46,7 +47,9 @@ def page_at(browser, size, account, route, base=False):
                                   has_touch=size[0] < 900, reduced_motion='reduce', ignore_https_errors=True)
     origin = env['baseline' if base else 'origin']
     local_cookie(context, origin, account)
-    context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+    context.route('**/*',lambda route:route_vk(route,origin))
+    if route=='/' or route.startswith('/?'):
+        context.add_init_script(SDK)
     page = context.new_page()
     page.goto(origin + route, wait_until='domcontentloaded')
     expect(page.locator('#cinemaMenuToggle')).to_be_visible(timeout=14000)
@@ -205,22 +208,22 @@ try:
         host_context, host = page_at(browser, (390, 844), alice, '/')
         wait_cinema(host)
         host.locator('#movieSourceToggle').click()
-        host.locator('#url').fill(origin + '/qa-video.mp4')
+        host.locator('#url').fill('https://vkvideo.ru/video-10_20')
         host.locator('#load').click()
-        host.wait_for_function("document.querySelector('#video').readyState >= 2")
+        host.wait_for_function("window.fixturePlayer && window.fixturePlayer.getDuration()>0")
         invitation = api(host_context, origin, 'POST', '/api/friends/' + bob['id'] + '/invite',
                          {'clientId': str(uuid.uuid4())}, expected=201)['message']['invite']
         guest_context, guest = page_at(browser, (390, 844), bob,
                                        '/?room=' + invitation['room'] + '&invite=' + invitation['code'])
-        guest.wait_for_function("document.body.classList.contains('guest-view') && !!document.querySelector('#video').src")
-        host.locator('#video').evaluate('v=>{v.muted=true;return v.play()}')
-        host.wait_for_function("!document.querySelector('#video').paused && document.querySelector('#video').currentTime > .2")
-        guest.wait_for_function("!document.querySelector('#video').paused || !document.querySelector('#soundPrompt').classList.contains('hidden')")
+        guest.wait_for_function("document.body.classList.contains('guest-view') && window.fixturePlayer && window.fixturePlayer.getDuration()>0")
+        host.evaluate('fixturePlayer.play()')
+        host.wait_for_function("fixturePlayer.getState()==='playing' && fixturePlayer.getCurrentTime() > .2")
+        guest.wait_for_function("fixturePlayer.getState()==='playing' || !document.querySelector('#soundPrompt').classList.contains('hidden')")
         prompt = guest.locator('#soundPrompt')
-        if prompt.is_visible() and guest.locator('#video').evaluate('v=>v.paused'):
+        if prompt.is_visible() and guest.evaluate("fixturePlayer.getState()==='paused'"):
             prompt.click()
-        guest.wait_for_function("!document.querySelector('#video').paused && document.querySelector('#video').currentTime > .2")
-        playing_at = [p.locator('#video').evaluate('v=>v.currentTime') for p in (host, guest)]
+        guest.wait_for_function("fixturePlayer.getState()==='playing' && fixturePlayer.getCurrentTime() > .2")
+        playing_at = [p.evaluate('fixturePlayer.getCurrentTime()') for p in (host, guest)]
         api(producer, origin, 'POST', '/api/notifications/system',
             {'accountId': owner['id'], 'recipient': alice['id'], 'kind': 'technical',
              'key': str(uuid.uuid4()), 'title': 'Проверка во время фильма', 'description': 'QA'})
@@ -236,8 +239,8 @@ try:
         host.evaluate('CinemaUI.toggleFullscreen()')
         expect(host.locator('#playerShell')).not_to_have_class(re.compile('is-fullscreen'))
         for p, prior_time in zip((host, guest), playing_at):
-            p.wait_for_function("(time)=>{const v=document.querySelector('#video');return !v.paused && v.currentTime>time+.25}", arg=prior_time)
-            assert p.locator('#video').evaluate("v=>v.currentSrc.endsWith('/qa-video.mp4')")
+            p.wait_for_function("(time)=>{return fixturePlayer.getState()==='playing' && fixturePlayer.getCurrentTime()>time+.25}", arg=prior_time)
+            assert p.locator('#vk iframe').get_attribute('src')=='https://vkvideo.ru/video_ext.php?oid=-10&id=20&js_api=1'
         host_context.close()
         guest_context.close()
 

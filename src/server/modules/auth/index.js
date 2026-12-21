@@ -1,5 +1,6 @@
+import {permitted} from '../../config/private.js';
 import crypto from 'node:crypto';
-import {DEFAULT_THEME,themePreference} from '../profiles/appearance.js';
+import {themePreference} from '../profiles/appearance.js';
 import argon2 from 'argon2';
 import {query,transaction} from '../../db/pool.js';
 import {ensure,HttpError,limiter,text,uuid,wrap} from '../../http/helpers.js';
@@ -54,7 +55,8 @@ export async function authFor(req,{touch=true}={}) {
     u.id,u.public_id,u.login,u.nickname,u.role,u.avatar_key,u.friend_code,u.profile_theme,s.id AS session_id,s.expires_at,s.last_seen_at,u.welcome_last_active_at
     FROM auth_sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()`,[hashToken(token)]);
-  if (!row || !touch) return row??null;
+  if(!permitted(row?.id))return null;
+  if(!touch)return row;
   if (!row.welcome_last_active_at || Date.now()-new Date(row.welcome_last_active_at).getTime()>=300000)
     await touchReturnActivity({query},[row.id]);
   sessionTouch.touch(row);
@@ -62,7 +64,7 @@ export async function authFor(req,{touch=true}={}) {
 }
 
 export async function sessionActive(auth) {
-  if (!auth || Date.now()>=new Date(auth.expires_at).getTime()) return false;
+  if (!permitted(auth?.id) || Date.now()>=new Date(auth.expires_at).getTime()) return false;
   return !!(await query('SELECT 1 FROM auth_sessions WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>now()',[auth.session_id,auth.id])).rowCount;
 }
 
@@ -84,6 +86,7 @@ export function verifyCurrentPassword(userId,password){
 }
 
 async function issueSession(req,res,user) {
+  ensure(permitted(user.id),401,'Неверный логин или пароль.');
   if(user.role==='creator')user.can_control=!!(await query('SELECT FROM control_owner WHERE user_id=$1',[user.id])).rowCount;
   const token=random();
   await transaction(async client=>{
@@ -104,24 +107,6 @@ async function createCodes(client,userId) {
   await client.query('DELETE FROM recovery_codes WHERE user_id=$1',[userId]);
   await client.query('INSERT INTO recovery_codes(user_id,code_hash) SELECT $1,unnest($2::text[])',[userId,codes.map(hashToken)]);
   return codes;
-}
-
-async function createUser(login,nickname,password,creator) {
-  const hash=await argon2.hash(password,params);
-  try {
-    return await transaction(async client=>{
-      const id=crypto.randomUUID();
-      const {rows:[user]}=await client.query(`
-        INSERT INTO users(id,login,nickname,password_hash,friend_code,role,profile_theme)
-        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-        [id,login,nickname,hash,crypto.randomBytes(6).toString('hex'),creator?'creator':'member',DEFAULT_THEME]);
-      await client.query('INSERT INTO profile_privacy(user_id,settings) VALUES ($1,$2)',[id,JSON.stringify(defaultPrivacy)]);
-      return {user,codes:await createCodes(client,id)};
-    });
-  } catch(error) {
-    if(error.code==='23505') throw new HttpError(409,error.constraint==='users_one_creator'?'Роль создателя уже назначена.':'Этот логин занят.');
-    throw error;
-  }
 }
 
 async function revokeAll(userId,client) {
@@ -146,28 +131,13 @@ export function mountAuth(app,revokeSocket) {
     res.json({days,userId:req.user.id,nickname:req.user.nickname});
   }));
 
-  app.post('/api/auth/register',wrap(async (req,res)=>{
-    throttle(req); accountThrottle(req);
-    const {login:raw,nickname:rawName,password,confirmation,creatorCode}=req.body||{};
-    const login=loginKey(raw), nickname=text(rawName,40);
-    ensure(login && nickname,400,'Введи логин (3–40 букв, цифр или . _ -) и ник.');
-    validateNewPassword(password,confirmation);
-    const creator=false;
-    ensure(!creatorCode,403,'Назначение роли через регистрацию отключено.');
-    const reserved=loginKey(process.env.CINEMA_ADMIN_LOGIN);
-    ensure(!reserved || login!==reserved || creator,409,'Этот логин зарезервирован. Войди прежним паролем или используй код создателя.');
-    const {user,codes}=await limited(()=>createUser(login,nickname,password,creator));
-    await issueSession(req,res,user);
-    res.status(201).json({user:publicUser(user),recoveryCodes:codes});
-  }));
-
   app.post('/api/auth/login',wrap(async (req,res)=>{
     throttle(req); accountThrottle(req);
     const login=loginKey(req.body?.login), password=req.body?.password;
     ensure(login && typeof password==='string' && password.length>0 && password.length<=128,400,'Введи логин и пароль.');
     const result=await limited(async ()=>{
       const {rows:[user]}=await query('SELECT * FROM users WHERE login=$1',[login]);
-      if (user) {
+      if (permitted(user?.id)) {
         ensure(await argon2.verify(user.password_hash,password),401,'Неверный логин или пароль.');
         return {user};
       }
@@ -240,7 +210,7 @@ export function mountAuth(app,revokeSocket) {
       const hash=await argon2.hash(req.body.password,params);
       return transaction(async client=>{
         const {rows:[user]}=await client.query('SELECT id FROM users WHERE login=$1 FOR UPDATE',[login]);
-        ensure(user,403,'Неверный логин или резервный код.');
+        ensure(permitted(user?.id),403,'Неверный логин или резервный код.');
         const removed=await client.query('DELETE FROM recovery_codes WHERE user_id=$1 AND code_hash=$2',[user.id,hashToken(code)]);
         ensure(removed.rowCount,403,'Неверный логин или резервный код.');
         await client.query('UPDATE users SET password_hash=$1,updated_at=now() WHERE id=$2',[hash,user.id]);

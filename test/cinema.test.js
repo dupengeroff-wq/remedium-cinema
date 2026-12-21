@@ -36,15 +36,11 @@ test('confirmed clock intervals reject frozen playback, jumps and repeated slots
   assert.deepEqual(advanceEvidence(a.state,sample(14000,33,1)).slots,[]);
 });
 
-test('keeps supported media parsing',()=>{
-  assert.equal(parseMedia('https://youtu.be/abcdefghijk').type,'youtube');
-  assert.equal(parseMedia('https://vk.com/video_ext.php?oid=-12&id=34&hash=demo').type,'vk');
-  assert.equal(parseMedia('https://media.example/movie.mp4').type,'video');
-  const hls=parseMedia('https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8');
-  assert.equal(hls.type,'video');
-  assert.equal(hls.url,'https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8');
-  assert.equal(parseMedia('http://media.example/movie.m3u8'),null);
-  assert.equal(parseMedia('javascript:alert(1)'),null);
+test('only VK video pages are accepted as user sources',()=>{
+  assert.equal(parseMedia('https://vk.com/video-12_34').type,'vk');
+  for(const url of ['https://youtu.be/abcdefghijk','https://vk.com/video_ext.php?oid=-12&id=34&hash=demo',
+    'https://media.example/movie.mp4','https://vz-26da30e3-5af.b-cdn.net/3e166498-f267-4a45-bb4e-a5dcb2e00f14/playlist.m3u8',
+    'http://media.example/movie.m3u8','javascript:alert(1)'])assert.equal(parseMedia(url),null);
 });
 
 async function freePort(){
@@ -96,12 +92,15 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   let proc,logs='';
   const sockets=[];
   async function start(){
-    proc=spawn(process.execPath,['--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','server.js'],{env:{
+    proc=spawn(process.execPath,['--import','./test/ensemble-fixture.js','--import','./test/avatar-storage-fixture.js','--import','./test/watch-cover-fixture.js','server.js'],{env:{
       ...process.env,REMEDIUM_QA_DATABASE_URL:'',NODE_ENV:'test',REMEDIUM_PGLITE:native?'0':'1',PORT:String(port),APP_ORIGIN:origin,DATABASE_URL:database,
+      RC_FIXTURE_IDS:[fixtureOwner,guestId,otherId,priorOwner,priorPartner,priorPrivate].join(','),
+      REMEDIUM_VK_REVIEWS:JSON.stringify(Object.fromEntries([301,302,303].map(id=>['-100_'+id,
+        {rights:true,available:true,embed:'https://vkvideo.ru/video_ext.php?oid=-100&id='+id}]))),
       CINEMA_CREATOR_SETUP_CODE:setupCode,UPSTASH_REDIS_REST_URL:'',UPSTASH_REDIS_REST_TOKEN:'',
       CINEMA_ADMIN_LOGIN:'',CINEMA_ADMIN_SECRET:legacySecret,CINEMA_DATA_DIR:legacy,CINEMA_LEGACY_ROOM_ID:'',
       SUPABASE_URL:'https://cinema-avatar-fixture.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_fixture-only',
-      CINEMA_VERIFIED_DURATIONS:JSON.stringify({[movieKey(parseMedia('https://media.example/movie.mp4'))]:13}),
+      CINEMA_VERIFIED_DURATIONS:JSON.stringify({[movieKey(parseMedia('https://vkvideo.ru/video-100_301'))]:13}),
       TEST_AVATAR_DIR:avatars,TMDB_READ_TOKEN:'tmdb-test-only',VK_VIDEO_READ_TOKEN:'vk-test-only'
     },stdio:['ignore','pipe','pipe']});
     proc.stdout.on('data',d=>logs+=d);
@@ -135,12 +134,17 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
     assert.equal(response.status,expect,JSON.stringify({route,json,logs}));
     return {json,response};
   }
-  const create=async (login,nickname,creatorCode)=>{
-    const {json,response}=await request('/api/auth/register',{method:'POST',body:{login,nickname,password:pass,confirmation:pass,creatorCode},expect:201});
+  const create=async (login,nickname)=>{
+    const id=login==='cinema-guest'?guestId:otherId;
+    await db.query('INSERT INTO users(id,login,nickname,password_hash,friend_code) VALUES($1,$2,$3,$4,$5)',[id,login,nickname,legacyHash,crypto.randomBytes(6).toString('hex')]);
+    await db.query('INSERT INTO profile_privacy(user_id) VALUES($1)',[id]);
+    const {json,response}=await request('/api/auth/login',{method:'POST',body:{login,password:pass}});
     const cookie=response.headers.get('set-cookie');
     assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Lax/);
     assert(!JSON.stringify(json).includes('$argon2'));
-    return {id:json.user.id,user:json.user,codes:json.recoveryCodes,token:cookie.split(';')[0]};
+    const token=cookie.split(';')[0];
+    const codes=(await request('/api/auth/recovery-codes',{method:'POST',token,body:{password:pass}})).json.recoveryCodes;
+    return {id:json.user.id,user:json.user,codes,token};
   };
   const login=async (name,password=pass)=>{
     const {json,response}=await request('/api/auth/login',{method:'POST',body:{login:name,password}});
@@ -193,7 +197,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
     history_cover_set=true,history_poster_url='posters/interstellar-157336.webp'
     WHERE watch_session_id=$1 AND user_id=$2`,[oldWatch,priorPartner]);
 
-  const fixtureOwner=crypto.randomUUID();
+  const fixtureOwner=crypto.randomUUID(),guestId=crypto.randomUUID(),otherId=crypto.randomUUID();
   await db.query(`INSERT INTO users(id,login,nickname,password_hash,friend_code)
     VALUES($1,'cinema-owner','Создатель',$2,'ownerfixture')`,[fixtureOwner,legacyHash]);
   await db.query('INSERT INTO profile_privacy(user_id) VALUES($1)',[fixtureOwner]);
@@ -297,13 +301,13 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
 
   const archived=[
     {url:'https://m.vkvideo.ru/video-100_200',title:'Интерстеллар',expected:'posters/interstellar-157336.webp'},
-    {url:'https://youtu.be/LegacySrc01',title:'YouTube',expected:catalogPoster('Выход 8')},
+    {url:'https://youtu.be/LegacySrc01',title:'Выход 8',expected:catalogPoster('Выход 8')},
     {url:'https://vkvideo.ru/video-987_654',title:'VK Видео',expected:'https://images.example.org/vk-thumbnail.jpg'},
     {url:'https://vkvideo.ru/video-101_201',title:'VK Видео',expected:null},
   ];
   await db.query('UPDATE cinema_rooms SET history=$2 WHERE id=$1',[oldRoom,JSON.stringify(archived)]);
   for(const entry of archived){
-    const source=parseMedia(entry.url);
+    const source=parseMedia(entry.url)||{type:'youtube',id:'LegacySrc01',url:entry.url};
     entry.id=crypto.randomUUID();
     await db.query(`INSERT INTO watch_sessions(id,room_id,movie_id,movie_title,media_type,
       started_at,updated_at,status) VALUES($1,$2,$3,$4,$5,now(),now(),'interrupted')`,
@@ -454,14 +458,14 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   await send(as,'poll-finish',{id:vote.id});
   assert.equal((await result)[0].poll.counts[1],1);
   const spin=once(bs,'roulette');
-  await send(as,'roulette-spin',[{name:'Начало',poster:'posters/demo.webp',source:'https://media.example/movie.mp4'}]);
+  await send(as,'roulette-spin',[{name:'Начало',poster:'posters/demo.webp',source:'https://vkvideo.ru/video-100_301'}]);
   const draw=(await spin)[0].spin;
   assert.equal(draw.cards.length,28);
   assert.equal((await collection(a)).items.find(item=>item.metric==='rouletteFilms').current,0);
   await delay(Math.max(0,draw.startedAt+draw.duration-Date.now()+100));
 
   const mediaState=once(bs,'room-state');
-  await send(as,'media',{url:'https://media.example/movie.mp4',title:'Космический фильм',poster:'posters/demo.webp'});
+  await send(as,'media',{url:'https://vkvideo.ru/video-100_301',title:'Космический фильм',poster:'posters/demo.webp'});
   const [loaded]=await mediaState;
   const mediaId=loaded.mediaId;
   assert.notEqual(loaded.chatId,returned.state.chatId);assert.deepEqual(loaded.messages,[]);
@@ -622,7 +626,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
 
   const visitor=await connect(c);
   const visitorRoom=await send(visitor,'join',{});
-  await send(visitor,'media',{url:'https://youtu.be/abcdefghijk'});
+  await send(visitor,'media',{url:'https://vkvideo.ru/video-100_303'});
   const {state:{mediaId:visitorMovieId}}=await send(visitor,'join',{});
   assert(visitorMovieId);
   const visitorInvite=await send(visitor,'invite',{});
@@ -633,7 +637,7 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   await send(visitor,'watch-finish',{mediaId:visitorMovieId});
 
   const nextMovie=once(bs,'room-state');
-  await send(as,'media',{url:'https://media.example/other.mp4',title:'Интерстеллар'});
+  await send(as,'media',{url:'https://vkvideo.ru/video-100_302',title:'Интерстеллар'});
   const [next]=await nextMovie;
   const nextId=next.mediaId;
   await assert.rejects(send(bs,'watch-finish',{mediaId:nextId}),/только владелец/);

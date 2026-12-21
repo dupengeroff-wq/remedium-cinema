@@ -81,10 +81,10 @@ test('offline watch: complete five-second buckets, no pause, seek, gap or duplic
 });
 test('offline room: checkpoint, rehydrate without crediting offline playback, public identity',()=>{
   const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',key='c'.repeat(32);
-  const record={id:'fixture',owner_id:a,guest_id:b,state:{media:{type:'video',url:'https://example.org/a.mp4'},mediaId:key,playbackKey:key,time:42,identityKey:'d'.repeat(32)},history:[]};
-  const first=createRoomState();const room=first.hydrateRoom(record);assert.equal(room.playing,false);assert.equal(currentTime(room),42);
+  const record={id:'fixture',owner_id:a,guest_id:b,state:{media:{type:'vk',url:'https://vkvideo.ru/video-1_2'},mediaId:key,playbackKey:key,time:42,identityKey:'d'.repeat(32)},history:[]};
+  const reviews={'-1_2':{rights:true,available:true,embed:'https://vkvideo.ru/video_ext.php?oid=-1&id=2'}};const first=createRoomState(reviews);const room=first.hydrateRoom(record);assert.equal(room.playing,false);assert.equal(currentTime(room),42);
   assert.equal(room.playbackKey,key);assert.equal(first.hydrateRoom(record),room);const publicToken=publicId(room,room.hostToken);assert.notEqual(publicToken,room.hostToken);
-  assert.equal(sharedState(room).mediaId,key);const after=createRoomState().hydrateRoom({...record,state:snapshotRoom(room)});assert.equal(after.playbackKey,key);assert.equal(after.time,42);assert.equal(after.playing,false);assert.equal(publicId(after,after.hostToken),publicToken);
+  assert.equal(sharedState(room).mediaId,key);const after=createRoomState(reviews).hydrateRoom({...record,state:snapshotRoom(room)});assert.equal(after.playbackKey,key);assert.equal(after.time,42);assert.equal(after.playing,false);assert.equal(publicId(after,after.hostToken),publicToken);
   const token=room.hostToken;const poll={id:key,options:['A','B'],votes:{[token]:0},finished:false};assert.equal(publicPoll(poll,token).counts,null);poll.finished=true;assert.deepEqual(publicPoll(poll,token).counts,[1,0]);
 });
 test('offline room queue: serial actions, saturation, failure recovery and cleanup',async()=>{
@@ -95,8 +95,8 @@ test('offline room queue: serial actions, saturation, failure recovery and clean
 test('offline security: same-origin, bounded rate, media schemes, migration guard',()=>{
   const old=process.env.APP_ORIGIN;try{process.env.APP_ORIGIN='https://cinema.example';assert(sameOrigin({headers:{origin:'https://cinema.example'}}));assert(!sameOrigin({headers:{origin:'https://other.example'}}));assert(!sameOrigin({headers:{}}));}finally{if(old===undefined)delete process.env.APP_ORIGIN;else process.env.APP_ORIGIN=old;}
   const rate=limiter(1,60000,r=>r.id);rate({id:'a'});assert.throws(()=>rate({id:'a'}),HttpError);rate({id:'b'});
-  assert.equal(parseMedia('javascript:alert(1)'),null);assert.equal(parseMedia('https://user:pass@example.org/a.mp4'),null);assert.equal(parseMedia('https://example.org/a.mp4').type,'video');
-  assert.equal(migrationAllowed({NODE_ENV:'production',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://localhost/test'}),false);assert.equal(migrationAllowed({NODE_ENV:'test',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://remote.example/test'}),false);assert(migrationAllowed({NODE_ENV:'test',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://127.0.0.1/test'}));assert.deepEqual(migrationFiles.slice(-2),['026_new_year_night_theme.sql','027_admin_recovery.sql']);
+  assert.equal(parseMedia('javascript:alert(1)'),null);assert.equal(parseMedia('https://user:pass@example.org/a.mp4'),null);assert.equal(parseMedia('https://example.org/a.mp4'),null);
+  assert.equal(migrationAllowed({NODE_ENV:'production',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://localhost/test'}),false);assert.equal(migrationAllowed({NODE_ENV:'test',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://remote.example/test'}),false);assert(migrationAllowed({NODE_ENV:'test',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://127.0.0.1/test'}));assert.deepEqual(migrationFiles.slice(-3),['026_new_year_night_theme.sql','027_admin_recovery.sql','028_personal_symbols.sql']);
 });
 test('offline themes: active styles and persistent legacy keys',()=>{
   assert.equal(Object.keys(themeChoices).length,7);for(const key of Object.keys(themeChoices))assert.equal(displayTheme(key),key);for(const [old,expected] of Object.entries(legacyDisplay))assert.deepEqual(themePreference(old),{theme:expected,themeKey:old});assert.equal(displayTheme('__proto__'),'none');

@@ -24,7 +24,7 @@ let room = '', selfPublicId = '', isHost = false, inRoom = false;
 let inviting = false;
 let serverOffset = 0;
 let media = null, mediaId = null, syncVersion = -1;
-let ytPlayer = null, vkPlayer = null, generation = 0;
+let vkPlayer = null, generation = 0;
 let lastSync = 0, clock = 0, playingState = false, knownDuration = 0;
 window.CinemaAchievementNotice?.setPlaybackGuard(()=>inRoom&&(playingState||getPlaying()||pendingAction?.playing===true||guestPlayback?.playing===true||document.fullscreenElement||video.webkitDisplayingFullscreen));
 let muted = false, messages = [], chatId = null;
@@ -92,9 +92,6 @@ function applyVolume(){
   const silent = muted || autoplayMuted;
   video.muted=silent;video.volume=1;
   try {
-    if(mediaReady&&media?.type==='youtube'&&ytPlayer){
-      if(silent)ytPlayer.mute();else{ytPlayer.unMute();ytPlayer.setVolume(100)}
-    }
     if(mediaReady&&media?.type==='vk'&&vkPlayer){
       if(silent)vkPlayer.mute();else{vkPlayer.unmute();vkPlayer.setVolume(1)}
     }
@@ -127,24 +124,23 @@ function loadPlayerScript(id,src,available){
     function fail(error){clearTimeout(timeout);script.remove();playerScripts.delete(id);reject(error)}
     script.onerror=()=>fail(new Error('Player API unavailable'));
     script.onload=()=>{
-      if(id!=='ytapi'){clearTimeout(timeout);available()?resolve():fail(new Error('Invalid player API'))}
+      clearTimeout(timeout);available()?resolve():fail(new Error('Invalid player API'));
     };
-    if(id==='ytapi')window.onYouTubeIframeAPIReady=()=>{clearTimeout(timeout);resolve()};
     document.head.append(script);
   });
   playerScripts.set(id,promise);return promise;
 }
+// The reviewed item is the only approved playback target. Discard this
+// iframe on an SDK failure or a recommendation, without editing its contents.
+function closeUnverifiedPlayer(g,message=CinemaVK.unavailable){
+  if(g!==generation)return;
+  if(mediaReady)playbackEvent(false,g);
+  showMedia(null);
+  playerStatus(message);
+}
 function armPlayerTimeout(g) {
   clearTimeout(mediaTimer);
-  mediaTimer = setTimeout(() => {
-    if (g !== generation || mediaReady) return;
-    if (media?.type === 'vk' || media?.type === 'youtube') {
-      playerStatus();
-      setPlaybackPrompt('native', 'Нажми ▶ внутри плеера. Синхронизация пока недоступна.');
-    } else {
-      playerStatus('Видео не загрузилось. Проверь ссылку и доступ к видеосервису.');
-    }
-  }, 18000);
+  mediaTimer=setTimeout(()=>{if(!mediaReady)closeUnverifiedPlayer(g);},18000);
 }
 
 function playerReady(g) {
@@ -210,7 +206,7 @@ function openCinemaPanel(panel) {
   panel.showModal();
   panel.querySelector('.cinema-tool-body').scrollTop = 0;
   cinemaMenu.querySelector('[data-open-panel="'+panel.id+'"]')?.setAttribute('aria-expanded','true');
-  if (panel.id === 'watchlist') { watchLoad(); watchRender(); }
+  if (panel.id === 'watchlist') { watchLoad(); watchRender(); reviewCollection(); }
   if (panel.id === 'roulettePanel') refreshRouletteView();
 }
 
@@ -561,7 +557,10 @@ let sourceAttempt = null, sourcePositionFrame = 0;
 function setMovieSourceStatus(text = '') {
   movieSourceStatus.textContent = text;
   movieSourceStatus.hidden = !text;
-  if (!movieSourcePanel.hidden) scheduleMovieSourcePosition();
+  if (!movieSourcePanel.hidden) {
+    scheduleMovieSourcePosition();
+    if(text)requestAnimationFrame(()=>{movieSourcePanel.scrollTop=movieSourcePanel.scrollHeight;});
+  }
 }
 function syncMovieSourceButton() {
   const height = $('invite').getBoundingClientRect().height;
@@ -585,7 +584,8 @@ function positionMovieSource() {
   const width = Math.max(1, Math.min(280, player.width - 24, vw - 16));
   // Preserve all child sizes. A short player/keyboard may require internal
   // scrolling, but never touches the player or the surrounding page layout.
-  const maxHeight = Math.max(1, Math.min(player.height - 8, vh - 16));
+  // On phones the status text must fit even if the player is shorter than the form.
+  const maxHeight = Math.max(1, vh - 16);
   movieSourcePanel.style.width = width + 'px';
   movieSourcePanel.style.maxHeight = maxHeight + 'px';
   const panel = movieSourcePanel.getBoundingClientRect();
@@ -687,6 +687,7 @@ $('load').onclick = async () => {
   if (!inRoom || !isHost || sourceAttempt) return;
   const url = $('url').value.trim();
   if (!url) return setMovieSourceStatus('Вставь ссылку на видео');
+  if(!CinemaVK.parse(url))return setMovieSourceStatus(CinemaVK.unsupported);
   const attempt = {url, room, previousMediaId:mediaId, accepted:false, mediaId:null};
   sourceAttempt = attempt;
   setMovieSourceStatus('Проверяем ссылку…');
@@ -719,12 +720,11 @@ function showMedia(m, recovery = null){
   clearPlaybackAttempt();
   video.onloadedmetadata=null;video.oncanplay=null;video.onerror=null;
   try{video.pause()}catch{}
-  try{ytPlayer?.destroy()}catch{}
   try{vkPlayer?.destroy()}catch{}
-  ytPlayer=null;vkPlayer=null;
+  vkPlayer=null;
   video.removeAttribute('src');video.load();video.style.display='none';
-  $('yt').style.display='none';$('vk').style.display='none';
-  $('yt').replaceChildren();$('vk').replaceChildren();
+  $('vk').style.display='none';
+  $('vk').replaceChildren();
   knownDuration=0;playingState=false;
   clock=recovery?syncPosition(recovery):0;
   vkPauseTime=recovery?clock:null;
@@ -735,51 +735,14 @@ function showMedia(m, recovery = null){
   updateHost();updateTimeline();playerStatus(m?'Загружаем видео…':'');
   if(!m)return;
   armPlayerTimeout(g);
-  if(m.type==='video'){
-    video.style.display='block';video.src=m.url;
-    video.onloadedmetadata=()=>{if(g===generation)knownDuration=video.duration||0};
-    video.oncanplay=()=>{if(!mediaReady)playerReady(g)};
-    video.onerror=()=>{
-      if(g!==generation)return;
-      clearTimeout(mediaTimer);clearPlaybackAttempt();mediaReady=false;playingState=false;
-      setPlaybackPrompt();updateHost();updateTimeline();
-      playerStatus('Не удалось открыть видео. Нужна доступная прямая ссылка MP4/WebM.');
-    };
-    return;
-  }
-  if(m.type==='youtube'){
-    const el=document.createElement('div');el.id='ytframe';$('yt').append(el);$('yt').style.display='block';
-    loadPlayerScript('ytapi','https://www.youtube.com/iframe_api',()=>!!window.YT?.Player).then(()=>{
-      if(g!==generation)return;
-      ytPlayer=new YT.Player('ytframe',{
-        videoId:m.id,width:'100%',height:'100%',
-        playerVars:{playsinline:1,controls:1,disablekb:0,fs:1,rel:0,origin:location.origin},
-        events:{
-          onReady:()=>playerReady(g),
-          onStateChange:e=>{if(e.data===1)playbackEvent(true,g);else if(e.data===0||e.data===2)playbackEvent(false,g,e.data===0)},
-          onAutoplayBlocked:()=>{if(g===generation) reportAutoplayBlocked()},
-          onError:e=>{
-            if(g!==generation)return;
-            clearTimeout(mediaTimer);clearPlaybackAttempt();mediaReady=false;playingState=false;
-            setPlaybackPrompt();updateHost();updateTimeline();
-            playerStatus([101,150].includes(e.data)?'Автор запретил встраивание этого видео. Выбери другую ссылку.':'YouTube не смог открыть видео. Проверь ссылку и доступность ролика.');
-          }
-        }
-      });
-    }).catch(e=>{
-      if(g!==generation)return;
-      console.warn(e);clearTimeout(mediaTimer);
-      playerStatus('Не удалось загрузить YouTube API. Проверь соединение и блокировщики.');
-    });
-    return;
-  }
   if(m.type==='vk'){
     const frame=document.createElement('iframe');
+    const source=CinemaVK.parse(m.url);
     const embed=new URL(m.embed);
-    if (new URL(m.url).hostname.replace(/^(www|m)\./, '') === 'vkvideo.ru') {
-      embed.hostname = 'vkvideo.ru';
+    if(!source||embed.origin!=='https://vkvideo.ru'||embed.pathname!=='/video_ext.php'||
+       embed.searchParams.get('oid')+'_'+embed.searchParams.get('id')!==source.key){
+      clearTimeout(mediaTimer);playerStatus(CinemaVK.unavailable);return;
     }
-    embed.searchParams.set('js_api','1');
     frame.src=embed.href;frame.title='VK Видео';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
     frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     $('vk').append(frame);$('vk').style.display='block';
@@ -839,21 +802,13 @@ function showMedia(m, recovery = null){
       vkPlayer.on('autoplaySoundProhibited',()=>{
         if (g === generation && !autoplayMuted && !muted) reportAutoplayBlocked();
       });
-      vkPlayer.on('error',()=>{
-        if(g!==generation)return;
-        clearTimeout(mediaTimer);clearPlaybackAttempt();mediaReady=false;playingState=false;
-        setPlaybackPrompt();updateHost();updateTimeline();
-        playerStatus('VK не может воспроизвести ролик. Проверь доступ к нему и разрешение на встраивание.');
-      });
+      vkPlayer.on('recommendationClicked',()=>closeUnverifiedPlayer(g,
+        'Для смены фильма добавь проверенную ссылку VK Видео.'));
+      vkPlayer.on('error',()=>closeUnverifiedPlayer(g));
       // The SDK can be attached after the iframe has already initialized.
       // Its cached state is usable only after a real state/duration arrives.
       if(vkPlayer.getDuration?.()>0||['playing','paused','ended'].includes(vkPlayer.getState?.()))playerReady(g);
-    }).catch(e=>{
-      if(g!==generation)return;
-      console.warn(e);clearTimeout(mediaTimer);
-      playerStatus();
-      setPlaybackPrompt('native','Нажми ▶ внутри VK Видео. Синхронизация пока недоступна.');
-    });
+    }).catch(()=>closeUnverifiedPlayer(g));
   }
 }
 function finiteTime(value,fallback=0){return Number.isFinite(value)&&value>=0?value:fallback}
@@ -864,7 +819,6 @@ function getTime(){
   }
   if(!mediaReady)return clock;
   try{
-    if(media?.type==='youtube')return finiteTime(ytPlayer?.getCurrentTime(),clock);
     if(media?.type==='vk')return finiteTime(vkPlayer?.getCurrentTime(),clock);
     if(media?.type==='video')return finiteTime(video.currentTime,clock);
   }catch{}
@@ -874,7 +828,6 @@ function getDuration(){
   if(!mediaReady)return knownDuration;
   try{
     let value=0;
-    if(media?.type==='youtube')value=ytPlayer?.getDuration();
     if(media?.type==='vk')value=vkPlayer?.getDuration();
     if(media?.type==='video')value=video.duration;
     return finiteTime(value,knownDuration)||knownDuration;
@@ -883,10 +836,6 @@ function getDuration(){
 function getPlaying(){
   if(!mediaReady)return playingState;
   try{
-    if(media?.type==='youtube'){
-      const state=ytPlayer?.getPlayerState();
-      return state===1||state===3&&playingState;
-    }
     if(media?.type==='vk'){
       const state=vkPlayer?.getState();
       return state==='playing'?true:['paused','ended','unstarted'].includes(state)?false:playingState;
@@ -953,25 +902,7 @@ function commandPlayback(playing, fromTap = false, recoverVk = null) {
     updateTimeline();
   }, 4200);
   try {
-    if (media.type === 'video') {
-      if (playing) {
-        video.play().catch(error => {
-          if (pendingAction !== action) return;
-          if (error.name === 'NotAllowedError') reportAutoplayBlocked(action);
-          else {
-            clearPlaybackAttempt();
-            if (error.name !== 'AbortError') playerStatus('Не удалось запустить видео. Проверь доступность ссылки.');
-            if (isHost) sendSync();
-            updateTimeline();
-          }
-        });
-      } else {
-        video.pause();
-      }
-    } else if (media.type === 'youtube') {
-      if (playing) ytPlayer.playVideo();
-      else ytPlayer.pauseVideo();
-    } else if (media.type === 'vk') {
+    if (media.type === 'vk') {
       if (playing) vkPlayer.play();
       else vkPlayer.pause();
     }
@@ -995,7 +926,6 @@ function syncPlayerPosition(snapshot) {
   if (Math.abs(getTime() - time) > tolerance) {
     try {
       if (media.type === 'video') video.currentTime = time;
-      if (media.type === 'youtube') ytPlayer.seekTo(time, true);
       if (media.type === 'vk') vkPlayer.seek(time);
       pendingSeek = {time, until: Date.now() + 800};
     } catch (error) {
@@ -1022,7 +952,7 @@ function applySync(snapshot) {
   const waiting = !isHost && playing && waitingForPlaybackTap();
   if (!waiting) {
     syncPlayerPosition(snapshot);
-    if (intended !== playing || (!playing && media.type === 'youtube' && pendingSeek)) commandPlayback(playing);
+    if (intended !== playing) commandPlayback(playing);
   }
   updateTimeline();
 }
@@ -1067,7 +997,6 @@ function seekTo(t){
   const duration=getDuration();t=Math.max(0,Math.min(duration||Infinity,finiteTime(Number(t))));
   try{
     if(media.type==='video')video.currentTime=t;
-    if(media.type==='youtube')ytPlayer.seekTo(t,true);
     if(media.type==='vk')vkPlayer.seek(t);
     clock=t;pendingSeek={time:t,until:Date.now()+800};
     emitPlayback(t,getPlaying(),true);updateTimeline();
@@ -1507,6 +1436,7 @@ function applyRoomState(state, joinedNow = false) {
   $('online').classList.toggle('is-online',users.length>0);
   $('twinStars').classList.toggle('connected', users.length >= 2);
   $('starsLabel').textContent = users.length >= 2 ? 'Две звезды встретились ♡' : 'Ждём вторую звезду';
+  if(state.mediaError&&!state.media)playerStatus(state.mediaError);
   const changed = mediaId !== state.mediaId;
   if (changed) {
     media = state.media;
@@ -1576,7 +1506,6 @@ function reportWatch(check=true) {
      (!pendingSeek || Date.now()>=pendingSeek.until)){
     try {
       if(media.type==='video' && !video.paused && !video.ended && !video.seeking && video.readyState>=3 && video.playbackRate===1) position=video.currentTime;
-      if(media.type==='youtube' && ytPlayer.getPlayerState()===1 && ytPlayer.getPlaybackRate()===1) position=ytPlayer.getCurrentTime();
       if(media.type==='vk' && vkPlayer.getState()==='playing') position=vkPlayer.getCurrentTime();
     } catch {}
   }
@@ -1684,8 +1613,22 @@ function watchNormalize(items,preserveIds=true){
   id:preserveIds&&typeof item.id==='string'&&item.id?item.id:watchId(),
   name:item.name.trim().slice(0,120),status:Object.hasOwn(watchStatus,item.status)?item.status:'none',
   category:item.category==='moderation'?'moderation':'main',
-  source:watchHttps(item.source)?item.source.trim():'',poster:customPoster(item.poster)||''
+  source:CinemaVK.parse(item.source)?.url||'',poster:customPoster(item.poster)||''
  }));
+}
+// Keep original cards and exports intact. An import never grants playback.
+const watchReview=new Map();
+async function checkLinks(items){
+ const links=[...new Set(items.map(x=>CinemaVK.parse(x.source)?.url).filter(Boolean))];
+ for(let i=0;i<links.length;i+=100){
+  const urls=links.slice(i,i+100);
+  const {results}=await RC.api('/api/media/check',{method:'POST',body:{urls}});
+  urls.forEach((url,n)=>watchReview.set(url,results[n]?.url===url?'':results[n]?.error||CinemaVK.unavailable));
+ }
+}
+async function reviewCollection(){
+ watchReview.clear();
+ try{await checkLinks(watchItems)}catch{ /* Unknown sources stay blocked. */ }
 }
 function watchLoad(initialize=false){
  try{
@@ -1789,6 +1732,10 @@ function watchOpenAction(kind,item=null){
  }else{
   $('watchLinkName').textContent=item?item.name:($('watchName').value.trim()||'Новый фильм');
   watchLinkDraft.value=item?(item.source||''):$('watchSource').value;
+  if(watchLinkDraft.value){
+   const src=CinemaVK.parse(watchLinkDraft.value);
+   $('watchLinkError').textContent=src?(watchReview.get(src.url)??'Проверка источника не завершена.'):CinemaVK.unsupported;
+  }
  }
  dialog.showModal();
 }
@@ -1845,13 +1792,20 @@ function watchLinkSummaryUpdate(){
  $('watchLinkSummary').textContent=source||'Ссылка не добавлена';
 }
 watchLinkManage.onclick=()=>watchOpenAction('Link');
-$('watchLinkForm').onsubmit=e=>{
+$('watchLinkForm').onsubmit=async e=>{
  e.preventDefault();
- const value=watchLinkDraft.value.trim();
- if(value&&!watchHttps(value)){
-  $('watchLinkError').textContent='Для фильма нужна корректная ссылка HTTPS без логина и пароля.';
-  watchLinkDraft.focus();
-  return;
+ const raw=watchLinkDraft.value.trim(),action=watchAction;
+ let value='';
+ if(raw){
+  if(!CinemaVK.parse(raw)){$('watchLinkError').textContent=CinemaVK.unsupported;watchLinkDraft.focus();return}
+  const submit=e.currentTarget.querySelector('[type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  try{value=(await RC.api('/api/media/check',{method:'POST',body:{url:raw}})).url}
+  catch(error){if(watchAction===action)$('watchLinkError').textContent=error.message;return}
+  finally{submit.disabled=false}
+  if(!watchLinkDialog.open||action!==watchAction||watchLinkDraft.value.trim()!==raw)return;
+  watchReview.set(value,'');
  }
  if(watchAction?.id)return watchCommitAction('Link',{source:value});
  $('watchSource').value=value;
@@ -1904,7 +1858,7 @@ $('watchForm').onsubmit=e=>{
  const name=$('watchName').value.trim(),source=$('watchSource').value.trim(),poster=$('watchPoster').value.trim(),category=$('watchNewCategory').value;
  const status=$('watchFormStatus');status.textContent='';
  if(!name||name.length>120)return void(status.textContent='Укажи название фильма или сериала.');
- if(source&&!watchHttps(source))return void(status.textContent='Для фильма нужна корректная ссылка HTTPS без логина и пароля.');
+ if(source&&!CinemaVK.parse(source))return void(status.textContent=CinemaVK.unsupported);
  if(poster&&!customPoster(poster))return void(status.textContent='Для постера нужна корректная ссылка HTTPS.');
  if(!['main','moderation'].includes(category))return;
  const changes={name,category,source,poster};
@@ -1927,6 +1881,8 @@ $('watchFile').onchange=async e=>{
   if(!Array.isArray(parsed)||!parsed.length)throw Error('Не удалось найти фильмы в файле');
   const entries=watchNormalize(parsed,false);if(!entries.length)throw Error('Нет подходящих записей');
   const before=watchRaw;
+  await checkLinks(entries);
+  for(const entry of entries)if(entry.source&&watchReview.get(entry.source)!=='')entry.source='';
   if(await RC.question('confirm','Импортировать '+entries.length+' записей? Они будут добавлены к текущему списку.')){
    if(before!==watchRaw)throw Error('Список изменился. Повтори импорт.');
    if(watchSave([...watchItems,...entries]))toast('Импортировано: '+entries.length);
@@ -2244,7 +2200,7 @@ function rouletteEntries(candidates) {
   const entries = candidates.map(item => ({name: item.name.slice(0, 120), poster: null}));
   let size = encoder.encode(JSON.stringify(entries)).length;
   for (const [index, item] of candidates.entries()) {
-    if(item.source){
+    if(item.source&&watchReview.get(CinemaVK.parse(item.source)?.url)===''){
       const extra=encoder.encode(JSON.stringify({source:item.source})).length;
       if(size+extra<=90000){entries[index].source=item.source;size+=extra;}
     }

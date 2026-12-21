@@ -1,3 +1,4 @@
+import {permitted} from '../../config/private.js';
 import crypto from 'node:crypto';
 import {query,transaction} from '../../db/pool.js';
 import {hashToken} from '../auth/index.js';
@@ -23,7 +24,7 @@ export async function getRoomRecord(id) {
 export async function admitGuest(roomId,userId,invite,hasOtherGuest) {
   return transaction(async client=>{
     const {rows:[row]}=await client.query('SELECT * FROM cinema_rooms WHERE id=$1 FOR UPDATE',[roomId]);
-    ensure(row,404,'Комната не найдена.');
+    ensure(permitted(row?.owner_id)&&permitted(userId),404,'Комната не найдена.');
     if(row.owner_id===userId || row.guest_id===userId) return row;
     ensure(!hasOtherGuest(),409,'В комнате уже есть второй участник.');
     ensure(typeof invite==='string' && /^[a-f0-9]{32}$/.test(invite) &&
@@ -42,6 +43,7 @@ export async function newInvite(user,recipient=null) {
 }
 
 export async function writeInvite(db,roomId,ownerId,recipient) {
+  ensure(permitted(ownerId)&&(!recipient||permitted(recipient)),403,'Участник недоступен.');
   const code=crypto.randomBytes(16).toString('hex');
   await db.query(`UPDATE cinema_rooms SET invite_hash=$2,invite_for=$3,
     invite_expires_at=now()+interval '12 hours',updated_at=now() WHERE id=$1 AND owner_id=$4`,

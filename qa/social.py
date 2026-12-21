@@ -19,19 +19,19 @@ def api(ctx, method, path, data=None):
     return r.json()
 
 
-def register(ctx, nickname):
-    password = secrets.token_hex(16)
-    return api(ctx, 'POST', 'auth/register', dict(login='user' + secrets.token_hex(4),
-               nickname=nickname, password=password, confirmation=password))['user']
+def existing(ctx, actor):
+    key,value=os.environ['RC_BROWSER_'+actor].split('=',1)
+    ctx.add_cookies([dict(name=key,value=value,url=origin+'/',secure=True,httpOnly=True)])
+    return api(ctx,'GET','auth/me')['user']
 
 
 def check(browser, engine):
     opts = dict(ignore_https_errors=True, viewport=dict(width=390, height=844),
                 has_touch=engine == 'webkit', is_mobile=engine == 'webkit', timezone_id='Europe/Moscow')
     me, peer, other = [browser.new_context(**opts) for _ in range(3)]
-    user = register(me, 'Кинозритель')
-    eva = register(peer, 'Ева')
-    alex = register(other, 'Александр С Очень Длинным Именем')
+    user = existing(me,'ALICE')
+    eva = existing(peer,'BOB')
+    alex = existing(other,'EVE')
     photo = (Path(__file__).parents[1] / 'public/assets/profile-badges/planet.png').read_bytes()
     assert peer.request.put(origin + '/api/profile/avatar', data=photo,
                             headers={'Origin': origin, 'Content-Type': 'application/octet-stream'}).ok

@@ -1,3 +1,4 @@
+import {permitted} from '../../config/private.js';
 import {query} from '../../db/pool.js';
 import {releases,releaseKey} from './releases.js';
 
@@ -5,6 +6,7 @@ import {releases,releaseKey} from './releases.js';
 // new permission, reset of read state or external push subscription is needed.
 // Only releases bundled into the running deployment can become notifications.
 export async function syncReleaseNotifications(userId) {
+  if(!permitted(userId))return;
   // Existing isolated test fixtures have an intentionally empty notification inbox.
   // The release integration suite explicitly enables the production delivery path.
   if(process.env.NODE_ENV==='test' && process.env.REMEDIUM_TEST_RELEASE_NOTICES!=='1')return;

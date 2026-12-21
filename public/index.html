@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-appearance-pending>
 <head>
+<meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="UTF-8">
 <style id="stage6-critical">/* First paint is neutral even while styles/scripts are still arriving. */
 html{color-scheme:dark;background:#060606}
@@ -438,8 +439,8 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   <div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>REMEDIUM <span class="accent">CINEMA</span></span></div>
 </header>
 <section class="hero"><div><div class="eyebrow">A UNIVERSE FOR TWO</div><h1>Ближе, чем <span class="accent">звёзды.</span></h1><p>Один космос. Две души. Ваш собственный кинозал.</p></div><div id="roomInviteActions" class="actions" hidden><button id="invite" class="btn" disabled><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 20.5 3.8 12.3a4.8 4.8 0 0 1 6.8-6.8L12 7l1.4-1.5a4.8 4.8 0 0 1 6.8 6.8Z"/></svg> Пригласить</button><button id="movieSourceToggle" class="btn" type="button" aria-label="Ссылка на фильм" aria-controls="movieSourcePanel" aria-haspopup="dialog" aria-expanded="false" title="Ссылка на фильм" disabled><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.36 0l3.14-3.14a4.5 4.5 0 0 0-6.36-6.36l-1.8 1.8M14 10.5a4.5 4.5 0 0 0-6.36 0L4.5 13.64A4.5 4.5 0 0 0 10.86 20l1.8-1.8"/></svg></button></div></section>
-<div id="movieSourcePanel" class="movieform" role="dialog" aria-modal="false" aria-labelledby="movieSourceTitle" hidden><div class="movie-source-head"><h2 id="movieSourceTitle">Ссылка на фильм</h2><button id="movieSourceClose" class="btn rc-modal-close" type="button" aria-label="Закрыть окно"></button></div><input id="url" class="field" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Ссылка на видео" placeholder="Вставить ссылку..."><button id="load" class="btn primary" type="button" disabled>▶ Включить фильм</button><div id="movieSourceStatus" role="status" aria-live="polite" hidden></div></div>
-<div class="layout"><main class="stage"><div class="player-shell" id="playerShell"><div class="screen" id="screen"><div id="placeholder" class="placeholder"><div class="planet" aria-hidden="true"><span class="planet-core"></span></div><h2>Ваш космический кинозал</h2><p>Выберите фильм — и отправляйтесь в путешествие вместе.</p></div><video id="video" playsinline></video><div id="yt" class="embed"></div><div id="vk" class="embed"></div>
+<div id="movieSourcePanel" class="movieform" role="dialog" aria-modal="false" aria-labelledby="movieSourceTitle" hidden><div class="movie-source-head"><h2 id="movieSourceTitle">Ссылка на фильм</h2><button id="movieSourceClose" class="btn rc-modal-close" type="button" aria-label="Закрыть окно"></button></div><span class="watch-note">Поддерживаются только официальные ссылки VK Видео</span><input id="url" class="field" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Ссылка на видео" placeholder="Вставить ссылку..."><button id="load" class="btn primary" type="button" disabled>▶ Включить фильм</button><div id="movieSourceStatus" role="status" aria-live="polite" hidden></div></div>
+<div class="layout"><main class="stage"><div class="player-shell" id="playerShell"><div class="screen" id="screen"><div id="placeholder" class="placeholder"><div class="planet" aria-hidden="true"><span class="planet-core"></span></div><h2>Ваш космический кинозал</h2><p>Выберите фильм — и отправляйтесь в путешествие вместе.</p></div><video id="video" playsinline></video><div id="vk" class="embed"></div>
 <div id="pauseNotice" role="status" hidden></div><div class="screen-top">
   <div id="vkRecovery" class="vk-recovery" hidden>
     <button id="vkDismiss" class="iconbtn" type="button" aria-label="Закрыть рекомендации" title="Закрыть рекомендации">×</button>
@@ -583,6 +584,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   </header>
   <form id="watchLinkForm" class="cinema-tool-body" novalidate>
     <div id="watchLinkName"></div>
+    <p class="watch-note">Поддерживаются только официальные ссылки VK Видео</p>
     <input id="watchLinkDraft" class="field" type="url" inputmode="url" maxlength="4000" placeholder="https://…" autocomplete="off" aria-label="Ссылка на фильм" aria-describedby="watchLinkError" autofocus>
     <div id="watchLinkError" role="alert"></div>
     <footer><button class="btn" type="button" id="watchLinkCancel">Отмена</button><button class="btn" type="submit">Сохранить</button></footer>
@@ -650,8 +652,8 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <script defer src="/navigation.js?v=whats-new-1"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>
-<script defer src="/app.js?v=personal-symbol-1"></script>
-<script defer src="/assets/profile-themes/cinema-chat-anchor.js?v=1"></script>
+<script defer src="/vk-source.js?v=1"></script>
+<script defer src="/app.js?v=private-1"></script>
 
 </body>
 </html>

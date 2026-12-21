@@ -17,7 +17,8 @@ self.addEventListener('install',event=>{
       const response=await fetch(path,{credentials:'omit',cache:'reload',redirect:'error'});
       const mime=path===offline?'text/html':'image/png';
       if(!response.ok||!response.headers.get('Content-Type')?.startsWith(mime))throw new Error('Public app asset unavailable');
-      return [path,response];
+      // Drain each small asset as it arrives, before waiting for the other fetches.
+      return [path,new Response(await response.blob(),{headers:{"Content-Type":mime}})];
     }));
     const cache=await caches.open(cacheName);
     await Promise.all(entries.map(([path,response])=>cache.put(path,response)));

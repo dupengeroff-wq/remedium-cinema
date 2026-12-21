@@ -1,30 +1,53 @@
-// Parse supported video links without dropping VK embed access hashes.
+// The browser and server share this pure parser. Never dereference input URLs.
+// Compare the raw spelling before URL normalization can erase authority/path syntax.
 export function parseMedia(input){
-  if(typeof input!=='string'||input.length>4000)return null;
-  let url;
-  try{url=new URL(input.trim())}catch{return null}
-  if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return null;
-  const host=url.hostname.toLowerCase().replace(/^www\./,'');
-  if(['youtu.be','youtube.com','m.youtube.com','youtube-nocookie.com'].includes(host)){
-    let id=host==='youtu.be'?url.pathname.split('/')[1]:url.searchParams.get('v');
-    if(!id)id=url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})(?:\/|$)/)?.[1];
-    if(!/^[\w-]{11}$/.test(id||''))return null;
-    return {type:'youtube',id,url:url.href};
-  }
-  if(['vk.com','m.vk.com','vkvideo.ru','m.vkvideo.ru','video.vk.com'].includes(host)){
-    let oid=url.searchParams.get('oid'),id=url.searchParams.get('id');
-    if(!/^-?\d+$/.test(oid||'')||!/^\d+$/.test(id||'')){
-      const match=(url.pathname+' '+(url.searchParams.get('z')||'')).match(/(?:^|[\s/])video(-?\d+)_(\d+)(?=$|[/?\s])/);
-      if(!match)return null;
-      [,oid,id]=match;
+  if(typeof input!=='string'||input.length>2048)return null;
+  const match=/^https:\/\/(?:m\.)?(?:vkvideo\.ru|vk\.com)\/video(-?[1-9]\d{0,15})_([1-9]\d{0,15})(?:\?([A-Za-z0-9_=&-]+))?$/.exec(input.trim());
+  if(!match)return null;
+  const [,owner,id,query]=match;
+  const keys=new Set();
+  if(query){
+    for(const part of query.split('&')){
+      const field=/^(search_track_code|video_track_code|from)=([A-Za-z0-9_-]{1,1024})$/.exec(part);
+      if(!field||keys.has(field[1]))return null;
+      keys.add(field[1]);
     }
-    const embed=new URL('https://vk.com/video_ext.php');
-    embed.searchParams.set('oid',oid);embed.searchParams.set('id',id);
-    embed.searchParams.set('hd','2');embed.searchParams.set('js_api','1');
-    const hash=url.searchParams.get('hash');
-    if(hash)embed.searchParams.set('hash',hash);
-    return {type:'vk',embed:embed.href,url:url.href};
   }
-  if(url.protocol==='https:'&&(/\.(mp4|webm|ogg)$/i.test(url.pathname)||/\.m3u8$/i.test(url.pathname)))return {type:'video',url:url.href};
-  return null;
+  const key=owner+'_'+id;
+  return {type:'vk',url:'https://vkvideo.ru/video'+key,key};
+}
+
+export const unsupported='Этот источник не поддерживается. Используйте ссылку VK Видео';
+export const unavailable='Видео недоступно для воспроизведения через официальный плеер VK Видео';
+export const unreviewed='Правомерность публикации не подтверждена. Просмотр закрыт до проверки владельцем.';
+
+// A human review binds one video to a specific embed supplied by VK.
+// No review field or iframe is accepted from the requesting client.
+function loadReviews(){
+  try{
+    const value=JSON.parse(process.env.REMEDIUM_VK_REVIEWS||'{}');
+    if(value&&typeof value==='object'&&!Array.isArray(value))return value;
+  }catch{}
+  return {};
+}
+const registry=loadReviews();
+export function reviewSource(input,reviews=registry){
+  const media=parseMedia(input);
+  if(!media)return {error:unsupported};
+  const entry=Object.hasOwn(reviews,media.key)?reviews[media.key]:null;
+  if(entry?.available===false)return {error:unavailable};
+  if(entry?.rights!==true)return {error:unreviewed};
+  if(entry.available!==true||typeof entry.embed!=='string')return {error:unavailable};
+  const match=/^https:\/\/vkvideo\.ru\/video_ext\.php\?([a-z0-9_=&A-Z-]+)$/.exec(entry.embed);
+  if(!match)return {error:unavailable};
+  const formats={oid:/^-?[1-9]\d{0,15}$/,id:/^[1-9]\d{0,15}$/,hash:/^[a-zA-Z0-9_-]{1,128}$/,hd:/^[0-4]$/,js_api:/^1$/};
+  const fields=new URLSearchParams();
+  for(const pair of match[1].split('&')){
+    const [key,value,...more]=pair.split('=');
+    if(!value||more.length||fields.has(key)||!Object.hasOwn(formats,key)||!formats[key].test(value))return {error:unavailable};
+    fields.set(key,value);
+  }
+  if(fields.get('oid')+'_'+fields.get('id')!==media.key)return {error:unavailable};
+  fields.set('js_api','1');
+  return {media:{...media,embed:'https://vkvideo.ru/video_ext.php?'+fields}};
 }

@@ -20,10 +20,6 @@ try{
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost',
     '-keyout',key,'-out',cert],{stdio:'ignore'});
   const tls={key:await readFile(key),cert:await readFile(cert)};
-  const videoFile=join(directory,'movie.mp4');
-  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=128x72:rate=15',
-    '-t','32','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',videoFile]);
-  const video=await readFile(videoFile);
   const pwa=process.argv.includes('--pwa');
   const appKeys=pwa?generateVAPIDKeys():null;
   const appOptions=appKeys?{preload:fileURLToPath(new URL('../test/push-transport-fixture.js',import.meta.url)),env:{
@@ -31,6 +27,18 @@ try{
     REMEDIUM_VAPID_PUBLIC:appKeys.publicKey,REMEDIUM_VAPID_PRIVATE:appKeys.privateKey,
     REMEDIUM_VAPID_SUBJECT:'https://fixture.invalid/'
   }}:{};
+  appOptions.env={...appOptions.env,REMEDIUM_VK_REVIEWS:JSON.stringify({
+    '-10_20':{rights:true,available:true,embed:'https://vkvideo.ru/video_ext.php?oid=-10&id=20'},
+    '-10_21':{available:false}
+  })};
+  if(process.env.RC_PAIR_BROWSER==='1')appOptions.env.REMEDIUM_PRIVATE_IDS=[owner,alice].join(',');
+  const fresh=process.env.RC_FRESH_BROWSER==='1';
+  if(fresh){
+    appOptions.preload=fileURLToPath(new URL('../test/avatar-storage-fixture.js',import.meta.url));
+    Object.assign(appOptions.env,{SUPABASE_URL:'https://cinema-avatar-fixture.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_fixture-only',TEST_AVATAR_DIR:directory});
+    for(const [id,name] of [[alice,'Кинозритель'],[bob,'Ева'],[eve,'Александр С Очень Длинным Именем']])
+      await db.query('UPDATE users SET nickname=$1 WHERE id=$2',[name,id]);
+  }
   const worker=pwa?await readFile(new URL('../public/remedium-sw.js',import.meta.url),'utf8'):'';
   async function browserSite(cwd){
     let target, update=false, offline=false;
@@ -48,17 +56,6 @@ try{
           .end(worker.replace("prefix+'v1'","prefix+'v2'"));
         return;
       }
-      if(req.url==='/qa-video.mp4'){
-        const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
-        const start=range?Number(range[1]):0;
-        const end=range?.[2]?Math.min(Number(range[2]),video.length-1):video.length-1;
-        if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+video.length}).end();return;}
-        const headers={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1};
-        if(range)headers['Content-Range']=`bytes ${start}-${end}/${video.length}`;
-        res.writeHead(range?206:200,headers).end(video.subarray(start,end+1));
-        return;
-      }
-      if(!target){res.writeHead(503).end();return;}
       const upstream=request(target+req.url,{method:req.method,headers:req.headers},reply=>{
         res.writeHead(reply.statusCode,reply.headers);
         reply.pipe(res);
@@ -89,12 +86,14 @@ try{
     return origin;
   }
   const dialog=randomUUID();
+  if(!fresh){
   await db.query("INSERT INTO friendships(user_a_id,user_b_id,requester_id,status,accepted_at) VALUES(least($1::uuid,$2),greatest($1,$2),$2,'accepted',now())",[alice,bob]);
   await db.query("INSERT INTO friendships(user_a_id,user_b_id,requester_id,status) VALUES(least($1::uuid,$2),greatest($1,$2),$2,'pending')",[alice,eve]);
   await db.query('INSERT INTO conversations(id,user_a_id,user_b_id) VALUES($1,least($2::uuid,$3),greatest($2,$3))',[dialog,alice,bob]);
   await db.query('INSERT INTO conversation_members(conversation_id,user_id) VALUES($1,$2),($1,$3)',[dialog,alice,bob]);
   await db.query("INSERT INTO direct_messages(conversation_id,sender_id,client_id,body) VALUES($1,$2,$3,'Тестовое сообщение для проверки диалога'),($1,$2,$4,'Второе сообщение')",[dialog,bob,randomUUID(),randomUUID()]);
   await db.query("INSERT INTO user_achievements(user_id,achievement_id,notified_at) VALUES($1,'first-frame',now())",[alice]);
+  }
   const [a,a2,b,e,o]=await Promise.all([alice,alice,bob,eve,owner].map(fixture.session));
   const origin=await browserSite();
   const baseline=process.argv[2]?await browserSite(process.argv[2]):null;

@@ -10,13 +10,6 @@ async function runtime(row){
   const approved=JSON.parse(process.env.CINEMA_VERIFIED_DURATIONS||'{}');
   if(Object.hasOwn(approved,row.movie_id))return approved[row.movie_id];
   const id=row.source_id;
-  if(row.media_type==='youtube'&&process.env.YOUTUBE_DATA_API_KEY&&/^[\w-]{11}$/.test(id)){
-    const url=new URL('https://www.googleapis.com/youtube/v3/videos');
-    url.search=new URLSearchParams({part:'contentDetails',id,key:process.env.YOUTUBE_DATA_API_KEY});
-    const video=(await metadata(url))?.items?.find(item=>item.id===id);
-    const parts=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(video?.contentDetails?.duration);
-    if(parts)return Number(parts[1]||0)*3600+Number(parts[2]||0)*60+Number(parts[3]||0);
-  }
   if(row.media_type==='vk'&&process.env.VK_VIDEO_READ_TOKEN&&/^-?\d+_\d+$/.test(id)){
     const body=new URLSearchParams({videos:id,access_token:process.env.VK_VIDEO_READ_TOKEN,v:'5.199'});
     const data=await metadata('https://api.vk.com/method/video.get',{method:'POST',body});

@@ -1,3 +1,4 @@
+import {requireUser} from '../auth/index.js';
 import {fileURLToPath} from 'node:url';
 import {wrap,ensure} from '../../http/helpers.js';
 import {guard,audit,failure} from './access.js';
@@ -22,7 +23,7 @@ export function mountControl(app,io,express){
     }));
   }
   app.get('/api/admin/session',(req,res)=>res.json({expires:req.user.expires_at}));
-  app.get('/api/section-visibility',wrap(async(req,res)=>res.set('Cache-Control','no-store').json(await visibility())));
+  app.get('/api/section-visibility',requireUser(async(req,res)=>res.set('Cache-Control','no-store').json(await visibility())));
   app.get('/api/admin/section-visibility',wrap(async(req,res)=>res.json(await visibility())));
   app.post('/api/admin/section-visibility',wrap(async(req,res)=>res.json(await setVisibility(req,io))));
   mountRecoveryControl(app);

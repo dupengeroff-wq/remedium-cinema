@@ -197,7 +197,10 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='push-style'){
+    if(type==='private'){
+      const art=el('span',null,'rc-release-demo-icon');art.append(icon('lock'));
+      demo.append(art,el('strong','Частный кинозал'),el('small','Поддерживаются только официальные ссылки VK Видео'));
+    } else if(type==='push-style'){
       for(const [heading,body] of [['💬 Eva','Привет! Посмотрим сегодня фильм? ❤️'],['👤 Заявка в друзья','Eva хочет добавить тебя в друзья.'],['🤝 Теперь вы друзья','Eva — заявка принята.'],['🍿 Приглашение в кинозал','Eva приглашает тебя на совместный просмотр.'],['🏆 Новое достижение','Ты получил достижение «Первый кадр»!'],['✨ Что нового · 1.2.0','Новая версия уже доступна.'],['✨ Важное уведомление','Для тебя появилась новая информация.']]){
         const notice=el('div',null,'rc-release-feature');notice.append(el('strong',heading),el('p',body));demo.append(notice);
       }

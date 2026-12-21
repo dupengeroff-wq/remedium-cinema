@@ -1,3 +1,4 @@
+import {reviewSource} from '../modules/playback/media.js';
 import {uid,clean,isRecord,isToken,array,badges,spinDuration} from '../config/room.js';
 import {posterUrl} from '../modules/watch/media.js';
 
@@ -46,14 +47,16 @@ function restoreRoulette(saved) {
 export function snapshotRoom(room) {
   return {
     authVersion:2,hostToken:room.hostToken,guestToken:room.guestToken,hostName:room.hostName,
-    identityKey:room.identityKey,media:room.media,mediaId:room.mediaId,playbackKey:room.playbackKey,title:room.title,
+    identityKey:room.identityKey,
+    media:room.media?{type:'vk',url:room.media.url}:room.quarantine?.media??null,
+    mediaId:room.mediaId??room.quarantine?.mediaId,playbackKey:room.playbackKey,title:room.title,
     watchPoster:room.watchPoster,lastFinishedMediaId:room.lastFinishedMediaId,historyRecorded:room.historyRecorded,time:currentTime(room),
     badges:room.badges,letters:room.letters,poll:room.poll,
     roulette:room.roulette?.startedAt!=null?room.roulette:null
   };
 }
 
-export function createRoomState() {
+export function createRoomState(reviews) {
 const rooms = new Map();
 function hydrateRoom(record, nickname) {
   const {id}=record;
@@ -65,7 +68,10 @@ function hydrateRoom(record, nickname) {
   room.guestId=record.guest_id;
   room.guestToken=record.guest_id?.replaceAll('-','') || null;
   room.identityKey=isToken(saved.identityKey)?saved.identityKey:room.identityKey;
-  room.media=isRecord(saved.media)?saved.media:null;
+  const checked=reviewSource(saved.media?.url,reviews);
+  room.media=checked.media??null;
+  // Keep the original record across unrelated chat/room saves, never emit its URL.
+  if(saved.media&&!room.media)room.quarantine={media:saved.media,mediaId:saved.mediaId,error:checked.error};
   room.mediaId=room.media?(isToken(saved.mediaId)?saved.mediaId:uid()):null;
   room.playbackKey=isToken(saved.playbackKey)?saved.playbackKey:room.mediaId;
   room.title=clean(saved.title,120);

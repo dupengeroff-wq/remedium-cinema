@@ -29,31 +29,20 @@ jobs:
       - name: Run full test suite
         run: npm test
 
-  production-smoke:
-    name: Production HTTP smoke
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      BASE_URL: https://remedium-cinema-em75.onrender.com
-    steps:
-      - name: Wait for the deployed homepage
+      - name: Verify protected profile resources in checkout
         run: |
-          for attempt in $(seq 1 36); do
-            if curl --fail --silent --show-error --location "$BASE_URL/profile" -o /tmp/remedium-index.html && grep -Fq 'href="/assets/profile-themes/site.css?v=settings-layout-2"' /tmp/remedium-index.html; then
-              break
-            fi
-            sleep 10
-          done
-          test -s /tmp/remedium-index.html
+          cp public/social.html /tmp/remedium-index.html
+          cp public/js/social/social.js /tmp/remedium-social.js
+          cp public/assets/profile-themes/profile-tools.css /tmp/remedium-profile-tools.css
+          cp public/css/pages/social.css /tmp/remedium-social.css
+          cp public/assets/profile-themes/zero-two.css /tmp/remedium-zero-two.css
+          cp public/assets/profile-themes/site.css /tmp/remedium-site.css
+          cp public/assets/profile-themes/zero-two-original.jpeg /tmp/zero-two-original.jpeg
+          test ! -e public/assets/profile-themes/zero-two-white.webp
           grep -Fq 'href="/assets/profile-themes/site.css?v=settings-layout-2"' /tmp/remedium-index.html
           grep -Fq 'href="/assets/profile-themes/zero-two.css?v=043-dialog-visibility-13"' /tmp/remedium-index.html
       - name: Verify profile tools and native settings dialog layering
         run: |
-          curl --fail --silent --show-error --location "$BASE_URL/social.js?v=settings-layout-2-history-cards-17-1" -o /tmp/remedium-social.js
-          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2-modal-15" -o /tmp/remedium-profile-tools.css
-          curl --fail --silent --show-error --location "$BASE_URL/social.css?v=history-cards-17-1" -o /tmp/remedium-social.css
           grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js
           grep -Fq "edit.append(icon('settings'))" /tmp/remedium-social.js
           grep -Fq "theme.append(icon('brush'))" /tmp/remedium-social.js
@@ -82,23 +71,53 @@ jobs:
           grep -Fq '<dialog id="socialDialog"' /tmp/remedium-index.html
       - name: Verify original dark Zero Two stylesheet
         run: |
-          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two.css?v=043-dialog-visibility-13" -o /tmp/remedium-zero-two.css
           grep -q 'html\[data-site-theme="zero-two"\]' /tmp/remedium-zero-two.css
           grep -q 'zero-two-original.jpeg' /tmp/remedium-zero-two.css
-          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/site.css?v=settings-layout-2" -o /tmp/remedium-site.css
           if grep -q 'zero-two-white' /tmp/remedium-site.css; then
-            echo 'Retired white theme is still referenced by production CSS'
+            echo 'Retired white theme is still referenced by candidate CSS'
             exit 1
           fi
       - name: Verify original Zero Two artwork and retired asset removal
         run: |
-          curl --fail --silent --show-error --location "$BASE_URL/assets/profile-themes/zero-two-original.jpeg" -o /tmp/zero-two-original.jpeg
           python - <<'PY'
           from pathlib import Path
           image = Path('/tmp/zero-two-original.jpeg').read_bytes()
           assert len(image) > 5000, f'Unexpectedly small image: {len(image)} bytes'
           assert image[:3] == bytes.fromhex('ffd8ff'), 'Invalid JPEG asset'
-          print(f'Production dark Zero Two artwork: {len(image)} bytes, valid JPEG')
+          print(f'Candidate dark Zero Two artwork: {len(image)} bytes, valid JPEG')
           PY
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE_URL/assets/profile-themes/zero-two-white.webp")
-          test "$status" = "404"
+
+  production-smoke:
+    name: Production HTTP smoke
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: https://remedium-cinema-em75.onrender.com
+    steps:
+      - name: Check anonymous login shell and access controls
+        run: |
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error "$BASE_URL/profile" -D /tmp/headers -o /tmp/rc-login && grep -Fq 'id="privateLogin"' /tmp/rc-login; then
+              break
+            fi
+            sleep 10
+          done
+          grep -Fq 'id="privateLogin"' /tmp/rc-login
+          grep -iq '^x-robots-tag:.*noindex' /tmp/headers
+          if grep -Eq 'cinemaContent|socialDialog' /tmp/rc-login; then exit 1; fi
+          curl --fail --silent --show-error "$BASE_URL/ready" >/dev/null
+          blocked=(
+            "$BASE_URL/social.css?v=history-cards-17-1"
+            "$BASE_URL/assets/profile-themes/site.css?v=settings-layout-2"
+            "$BASE_URL/assets/profile-themes/zero-two.css?v=043-dialog-visibility-13"
+            "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2-modal-15"
+            "$BASE_URL/social.js?v=settings-layout-2-history-cards-17-1"
+            "$BASE_URL/assets/profile-themes/zero-two-original.jpeg"
+            "$BASE_URL/assets/profile-themes/zero-two-white.webp"
+            "$BASE_URL/app.js" "$BASE_URL/api/dialogs" "$BASE_URL/admin"
+          )
+          for url in "${blocked[@]}"; do
+            test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url")" = "401"
+          done

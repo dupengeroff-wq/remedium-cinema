@@ -1,3 +1,4 @@
+import {permitted} from '../../config/private.js';
 import {randomUUID} from 'node:crypto';
 import {query,transaction} from '../../db/pool.js';
 import {ensure} from '../../http/helpers.js';
@@ -96,7 +97,7 @@ export async function claimDeliveries() {
 export async function prepareDelivery(job) {
   return transaction(async db=>{
     const {rows:[row]}=await db.query(`
-      SELECT j.id,j.attempts,j.subscription_id,n.kind,n.conversation_id,p.endpoint,p.p256dh,p.auth_key,
+      SELECT p.user_id,j.id,j.attempts,j.subscription_id,n.kind,n.conversation_id,p.endpoint,p.p256dh,p.auth_key,
         ${activeDevice} AND ${activeSession} AND ${categoryEnabled} AND n.read_at IS NULL
           AND j.expires_at>statement_timestamp() AND j.attempts<4 AS eligible,
         p.next_send_at<=statement_timestamp() AS ready,
@@ -111,7 +112,7 @@ export async function prepareDelivery(job) {
       JOIN auth_sessions s ON s.id=p.session_id AND s.user_id=p.user_id
       LEFT JOIN push_preferences pref ON pref.user_id=p.user_id
       WHERE j.id=$1 AND j.lease=$2 FOR UPDATE OF p,j`,[job.id,job.lease]);
-    if(!row?.eligible||row.superseded){
+    if(!row?.eligible||!permitted(row.user_id)||row.superseded){
       await db.query(`UPDATE push_deliveries SET outcome=CASE WHEN attempts>0 THEN 'failed' ELSE 'skipped' END,finished_at=statement_timestamp(),lease=NULL,lease_until=NULL
         WHERE id=$1 AND lease=$2`,[job.id,job.lease]);
       return null;

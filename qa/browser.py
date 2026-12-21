@@ -17,9 +17,9 @@ with sync_playwright() as p:
   print(name,b.version,flush=True)
   # This scenario intercepts HTTP errors, while qa/pwa-browser.py checks the real worker.
   ctx=b.new_context(service_workers='block',ignore_https_errors=True,viewport={'width':390,'height':844},has_touch=True,is_mobile=True,timezone_id='Europe/Moscow')
-  login='viewer'+secrets.token_hex(4);pw=secrets.token_hex(16)
-  resp=ctx.request.post(url+'/api/auth/register',headers={'Origin':url},data=dict(login=login,nickname='Кинозритель',password=pw,confirmation=pw))
-  assert resp.ok,resp.status
+  key,value=os.environ['RC_BROWSER_ALICE'].split('=',1)
+  ctx.add_cookies([dict(name=key,value=value,url=url+'/',secure=True,httpOnly=True)])
+  assert ctx.request.post(url+'/api/auth/register',headers={'Origin':url},data={}).status==403
   resp_id=ctx.request.get(url+'/api/auth/me').json()['user']['id']
   page=ctx.new_page();page.set_default_timeout(10000);errors=[]
   page.on('pageerror',lambda e,errors=errors,page=page:errors.append((urlparse(page.url).path,str(e))))

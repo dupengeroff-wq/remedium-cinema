@@ -1,3 +1,4 @@
+import {permitted,members} from '../../config/private.js';
 import {randomUUID,randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 export const publicResult=Object.freeze({ok:true,message:'Если запрос может быть принят, он будет обработан. Потребуется подтверждение личности. Сохрани этот браузер и cookies.'});
 export function normalizedLogin(value){
@@ -46,7 +47,7 @@ export function createRecoveryService({transaction,query,ensure,lockOwner,audit,
   }
   async function target(db,id){
     const {rows:[r]}=await db.query(`SELECT r.*,u.recovery_credential_epoch AS current_epoch,u.role FROM admin_recovery_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1 FOR UPDATE OF r,u`,[id]);
-    ensure(r&&r.role==='member'&&String(r.current_epoch)===String(r.credential_epoch)&&new Date(r.expires_at).getTime()>now(),409,generic);return r;
+    ensure(permitted(r?.user_id)&&r.role==='member'&&String(r.current_epoch)===String(r.credential_epoch)&&new Date(r.expires_at).getTime()>now(),409,generic);return r;
   }
   async function ownerWrite(req,proof,fn){return transaction(async db=>{await lockOwner(req,db,proof);ensure(enabled()&&(await settings(db,true))?.enabled,409,generic);await expire(db);return fn(db);});}
   async function provider(work){try{return await work();}catch{ensure(false,409,'Независимое подтверждение личности и браузера недоступно.');}}
@@ -58,7 +59,7 @@ export function createRecoveryService({transaction,query,ensure,lockOwner,audit,
         if(!(await settings(db,true))?.enabled)return;
         await expire(db);
         const {rows:[u]}=await db.query("SELECT id,recovery_credential_epoch FROM users WHERE login=$1 AND role='member' FOR UPDATE",[normalizedLogin(login)]);
-        if(!u)return;
+        if(!permitted(u?.id))return;
         // Never rebind an existing request to another browser. Generic response for all logins.
         await db.query(`INSERT INTO admin_recovery_requests(id,user_id,credential_epoch,browser_hash) SELECT $1,$2,$3,$4 WHERE NOT EXISTS (SELECT 1 FROM admin_recovery_requests WHERE user_id=$2 AND (status IN ${open} OR created_at>clock_timestamp()-interval '1 hour')) ON CONFLICT DO NOTHING`,[randomUUID(),u.id,u.recovery_credential_epoch,browser]);
       });return publicResult;
@@ -67,13 +68,13 @@ export function createRecoveryService({transaction,query,ensure,lockOwner,audit,
       const browser=browserBinding(secret);
       if(!enabled()||!normalizedLogin(login)||!browser)return {ready:false};
       if(!(await settings({query}))?.enabled)return {ready:false};
-      const {rows:[r]}=await query(`SELECT r.grant_expires_at,r.binding_id FROM admin_recovery_requests r JOIN users u ON u.id=r.user_id WHERE r.browser_hash=$1 AND u.login=$2 AND u.role='member' AND r.status='approved' AND r.credential_epoch=u.recovery_credential_epoch AND r.expires_at>clock_timestamp() AND r.grant_expires_at>clock_timestamp()`,[browser,normalizedLogin(login)]);
-      return r&&grantMatchesMode(r.binding_id)?{ready:true,expiresAt:r.grant_expires_at,...(contactMode?{requiresCode:true}:{})}:{ready:false};
+      const {rows:[r]}=await query(`SELECT r.user_id,r.grant_expires_at,r.binding_id FROM admin_recovery_requests r JOIN users u ON u.id=r.user_id WHERE r.browser_hash=$1 AND u.login=$2 AND u.role='member' AND r.status='approved' AND r.credential_epoch=u.recovery_credential_epoch AND r.expires_at>clock_timestamp() AND r.grant_expires_at>clock_timestamp()`,[browser,normalizedLogin(login)]);
+      return permitted(r?.user_id)&&grantMatchesMode(r.binding_id)?{ready:true,expiresAt:r.grant_expires_at,...(contactMode?{requiresCode:true}:{})}:{ready:false};
     },
     async list(page=0){
       ensure(Number.isSafeInteger(page)&&page>=0&&page<=10000,400,'Некорректная страница.');
       const state=await settings({query});
-      const {rows}=await query(`SELECT r.id,u.nickname,u.public_id::text AS public_id,u.login,r.created_at,CASE WHEN r.status IN ${open} AND (r.expires_at<=clock_timestamp() OR r.grant_expires_at<=clock_timestamp()) THEN 'expired' ELSE r.status END AS status FROM admin_recovery_requests r JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC,r.id DESC LIMIT 21 OFFSET $1`,[page*20]);
+      const {rows}=await query(`SELECT r.id,u.nickname,u.public_id::text AS public_id,u.login,r.created_at,CASE WHEN r.status IN ${open} AND (r.expires_at<=clock_timestamp() OR r.grant_expires_at<=clock_timestamp()) THEN 'expired' ELSE r.status END AS status FROM admin_recovery_requests r JOIN users u ON u.id=r.user_id WHERE r.user_id=ANY($2::uuid[]) ORDER BY r.created_at DESC,r.id DESC LIMIT 21 OFFSET $1`,[page*20,members]);
       return {enabled:enabled()&&!!state?.enabled,canEnable:enabled(),verificationAvailable:enabled(),identityMode:contactMode?'trusted-contact':'independent',items:rows.slice(0,20),more:rows.length>20};
     },
     async decide(req,proof){

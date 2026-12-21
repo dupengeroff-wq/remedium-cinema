@@ -2,6 +2,13 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.4.0',date:'2026-12-21',title:'Частный кинозал',
+    summary:'Вход доступен двум участникам. В кинозале используются только проверенные ссылки VK Видео.',
+    features:[{title:'Проверка источника',description:'До проверки публикации и встраивания фильм остаётся недоступным.',demo:'private'}],
+    improvements:[{title:'Приватность',description:'В настройках можно узнать, где хранятся данные и как связаться с владельцем.'}],
+    fixes:['Закрыта регистрация. Сторонние ссылки больше не запускают плеер.']
+  },
+  {
     version:'1.3.9',date:'2026-12-20',title:'Плавность интерфейса',
     summary:'Уточнили поведение интерфейса при обновлении данных и смене состояний.',
     features:[],improvements:[],

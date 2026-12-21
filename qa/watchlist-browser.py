@@ -15,7 +15,7 @@ KEY='remediumCinemaPersonalWatchV1'
 SEED='remediumCinemaBuiltInList20261109'
 contract=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import {browserThemeContract as c} from './src/server/modules/profiles/theme-contract.js';console.log(JSON.stringify(c))"],cwd=ROOT,text=True))
 catalog=json.loads((ROOT/'src/server/data/catalog-posters.json').read_text())
-fixture=[{'id':f'qa-film-{i}','name':('Парни с тату' if i==0 else 'Ты умрешь через 6 часов' if i==1 else 'A very long QA movie name ' * 3 if i==2 else f'QA фильм {i}'),'status':'done' if i<63 else 'progress' if i<66 else 'no' if i%2 else 'none','category':'main' if i<100 else 'moderation','source':'https://example.test/qa-video' if i==0 else '', 'poster':''} for i in range(126)]
+fixture=[{'id':f'qa-film-{i}','name':('Парни с тату' if i==0 else 'Ты умрешь через 6 часов' if i==1 else 'A very long QA movie name ' * 3 if i==2 else f'QA фильм {i}'),'status':'done' if i<63 else 'progress' if i<66 else 'no' if i%2 else 'none','category':'main' if i<100 else 'moderation','source':'https://vkvideo.ru/video-10_20' if i==0 else '', 'poster':''} for i in range(126)]
 fixture[0]['legacyExtra']='preserve this unknown field'
 raw=json.dumps(fixture,ensure_ascii=False,separators=(',',':'))
 aliases={'/app.js':'js/cinema/app.js','/cinema-ui.js':'js/cinema/cinema-ui.js','/account.js':'js/core/account.js','/navigation.js':'js/core/navigation.js','/reconnect.js':'js/core/reconnect.js','/player.css':'css/pages/player.css','/social.css':'css/pages/social.css','/watchlist.css':'css/pages/watchlist.css','/profile-themes.css':'css/themes/profile-themes.css'}
@@ -25,6 +25,7 @@ def check(name): print('PASS',name,flush=True)
 def saved(page): return page.evaluate("(key)=>JSON.parse(localStorage.getItem(key))",KEY)
 def shot(page,name):
  if OUT: page.screenshot(path=str(OUT/(name+'.png')))
+vk_parser=subprocess.check_output(['node','--input-type=module','-e',"import {parseMedia,unsupported} from './src/server/modules/playback/media.js';console.log('window.CinemaVK={parse:'+parseMedia.toString()+',unsupported:'+JSON.stringify(unsupported)+'}')"],cwd=ROOT,text=True)
 def make_route(theme,legacy=None):
  def route(r):
   u=urlparse(r.request.url);p=u.path
@@ -32,6 +33,11 @@ def make_route(theme,legacy=None):
    if u.hostname=='example.test':return r.fulfill(status=200,content_type='text/html',body='<html>QA external link only</html>')
    return r.abort()
   def respond(data,status=200):r.fulfill(status=status,content_type='application/json',body=json.dumps(data,ensure_ascii=False))
+  if p=='/vk-source.js':return r.fulfill(content_type='application/javascript',body=vk_parser)
+  if p=='/api/media/check':
+   payload=r.request.post_data_json
+   if 'urls' in payload:return respond({'results':[{'url':v} for v in payload['urls']]})
+   return respond({'url':payload['url']})
   if p=='/api/auth/me':return respond({'user':{'id':'11111111-1111-4111-8111-111111111111','login':'qa','nickname':'QA account','role':'member','theme':theme,'themeKey':legacy or theme,'friendCode':'QA-123'}})
   if p=='/api/section-visibility':return respond({'watchlist':True,'poll':True,'roulette':True})
   if p=='/api/dialogs/unread':return respond({'unread':0})
@@ -109,7 +115,7 @@ with sync_playwright() as pw:
   ctx,page=setup(theme,390,844,legacy);assert saved(page)==fixture;dimensions(page,390,844);ctx.close()
  check('all six legacy theme keys')
  ctx,page=setup('zero-two',390,844)
- sources=['https://example.test/one?x=1', 'http://example.test/insecure', 'https://example.test/'+('a'*4000), '', None]
+ sources=['https://vkvideo.ru/video-10_20', 'http://example.test/insecure', 'https://example.test/'+('a'*4000), '', None]
  assert page.evaluate("sources=>watchNormalize(sources.map(source=>({name:'QA', source})),false).map(item=>item.source)", sources)==[sources[0],'','','','']
  page.locator('#watchSearch').fill('ПАРНИ');page.wait_for_function("document.querySelectorAll('.watch-item').length===1");assert 'Парни с тату' in page.locator('.watch-title').inner_text()
  page.locator('#watchSearch').fill('very long qa');page.wait_for_function("document.querySelectorAll('.watch-item').length===1&&document.querySelector('.watch-title').textContent.includes('very long QA')")
@@ -127,12 +133,12 @@ with sync_playwright() as pw:
  page.locator('#watchAdd').click();assert page.locator('#watchEditor').is_visible();shot(page,'movie-add-zero-two')
  page.locator('#watchName').fill('Новый QA сериал');page.locator('#watchNewCategory').select_option('moderation');page.locator('#watchLinkManage').click();page.locator('#watchLinkDraft').fill('http://example.test/invalid')
  page.locator('#watchLinkForm button[type=submit]').click();assert page.locator('#watchLinkError').inner_text() and len(saved(page))==126
- page.locator('#watchLinkDraft').fill('https://example.test/new-series');page.locator('#watchLinkForm button[type=submit]').click();page.locator('#watchPoster').fill('https://example.test/poster.webp');page.locator('#watchCommit').click()
+ page.locator('#watchLinkDraft').fill('https://vkvideo.ru/video-10_22');page.locator('#watchLinkForm button[type=submit]').click();page.locator('#watchPoster').fill('https://example.test/poster.webp');page.locator('#watchCommit').click()
  page.wait_for_function("document.getElementById('watchEditor').hidden");assert len(saved(page))==127 and saved(page)[-1]['category']=='moderation'
  page.locator('#watchAdd').click();page.locator('#watchName').fill('Новый QA фильм');page.locator('#watchNewCategory').select_option('main');page.locator('#watchCommit').click();assert len(saved(page))==128
  page.locator('#watchSearch').fill('Новый QA сериал');page.wait_for_function("document.querySelectorAll('.watch-item').length===1")
  page.locator('.watch-more').click();page.get_by_role('button',name='Изменить ссылку',exact=True).click()
- page.locator('#watchLinkDraft').fill('https://example.test/edited');page.locator('#watchLinkForm button[type=submit]').click();assert saved(page)[-2]['source']=='https://example.test/edited'
+ page.locator('#watchLinkDraft').fill('https://vkvideo.ru/video-10_23');page.locator('#watchLinkForm button[type=submit]').click();page.wait_for_selector('#watchLinkDialog',state='hidden');assert saved(page)[-2]['source']=='https://vkvideo.ru/video-10_23'
  page.locator('.watch-more').click();page.get_by_role('button',name='Удалить из коллекции',exact=True).click()
  page.locator('#watchDeleteCancel').click();page.wait_for_selector('#watchDeleteDialog',state='hidden');assert len(saved(page))==128
  page.locator('.watch-more').click();page.get_by_role('button',name='Удалить из коллекции',exact=True).click();page.locator('#watchDeleteConfirm').click();page.wait_for_function("(key)=>JSON.parse(localStorage.getItem(key)).length===127",arg=KEY)

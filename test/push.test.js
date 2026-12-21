@@ -80,7 +80,8 @@ test('native notification source, session-bound Web Push, retries, expiry and de
   const fast=()=>f.db.query("UPDATE push_deliveries SET due_at=now() WHERE finished_at IS NULL");
   const sessionClose=u=>req('/api/auth/logout',u,{method:'POST'});
 
-  assert.equal((await req(push+'/capability')).available,true);
+  await req(push+'/capability',null,{status:401});
+  assert.equal((await req(push+'/capability',a)).available,true);
   await req(push+'/settings',null,{status:401});
   assert.equal((await req(push+'/settings',a)).publicKey,keys.publicKey);
   assert.equal((await req(push+'/settings',a)).settings.messagePreview,false);
@@ -137,9 +138,8 @@ test('native notification source, session-bound Web Push, retries, expiry and de
     return row?.attempts===4&&row.finished_at;
   });
   await req(push+'/deliver/'+first,b,{status:404});
-  await req('/api/auth/register',a2,{method:'POST',status:201,body:{
-    login:'qa_switch',nickname:'Новый тестовый аккаунт',password:'QA account switch 2026!',confirmation:'QA account switch 2026!'
-  }});
+  await req('/api/auth/register',a2,{method:'POST',status:403,body:{login:'qa_switch'}});
+  await req('/api/auth/login',a2,{method:'POST',body:{login:'qa_owner',password:f.password}});
   assert.equal((await req(push+'/settings',a2)).enabled,false);
   await subscribe(a2,two,401);
   const before=await jobs();

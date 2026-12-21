@@ -9,13 +9,6 @@ async function lookup(url,options) {
   return response.ok?response.json():null;
 }
 
-async function youtubeDetails(id) {
-  const url=new URL('https://www.youtube.com/oembed');
-  url.search=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,format:'json'});
-  const data=await lookup(url);
-  return data?.type==='video'?{title:knownMovieTitle(data.title)}:null;
-}
-
 async function vkDetails(id,token) {
   const body=new URLSearchParams({videos:id,access_token:token,v:'5.199'});
   const data=await lookup('https://api.vk.com/method/video.get',{method:'POST',body});
@@ -32,9 +25,8 @@ export async function videoDetails(watched) {
   let started=0;
   for(const {row,title,sourceId,poster} of watched){
     const type=row.media_type;
-    const validYouTube=type==='youtube'&&/^[\w-]{11}$/.test(sourceId||'');
     const validVk=type==='vk'&&token&&/^-?\d{1,16}_\d{1,16}$/.test(sourceId||'');
-    if((title&&(poster||validYouTube))||(!validYouTube&&!validVk))continue;
+    if((title&&poster)||!validVk)continue;
     const key=type+':'+sourceId;
     if(requests.has(key))continue;
     let entry=metadataCache.get(key);
@@ -42,7 +34,7 @@ export async function videoDetails(watched) {
     if(!entry||entry.expires<=now){
       if(started>=maxNewLookups)continue;
       started++;
-      const load=validYouTube?youtubeDetails(sourceId):vkDetails(sourceId,token);
+      const load=vkDetails(sourceId,token);
       entry={value:load.catch(()=>null),expires:now+cacheTtl};
       metadataCache.delete(key);
       metadataCache.set(key,entry);

@@ -28,10 +28,7 @@ export function posterUrl(value) {
 
 export function providerVideoId(source) {
   if(source.type==='youtube') return source.id;
-  if(source.type==='vk'){
-    const vk=new URL(source.embed).searchParams;
-    return `${vk.get('oid')}_${vk.get('id')}`;
-  }
+  if(source.type==='vk')return source.key;
   return null;
 }
 

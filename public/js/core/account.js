@@ -72,7 +72,7 @@
     try {
       const response=await fetch(url,{...options,body,headers,credentials:'same-origin',cache:'no-store',signal:options.signal||controller?.signal});
       const data=checkedResponse(response.ok,response.status,await response.json().catch(()=>null));
-      if(response.ok&&!['/api/auth/recovery-request','/api/auth/recovery-status'].includes(url)&&/^\/api\/auth\/(login|logout|register|password|recover|sessions\/)/.test(url)&&'BroadcastChannel' in window){
+      if(response.ok&&!['/api/auth/recovery-request','/api/auth/recovery-status'].includes(url)&&/^\/api\/auth\/(login|logout|password|recover|sessions\/)/.test(url)&&'BroadcastChannel' in window){
         const channel=new BroadcastChannel('rc-session-change');
         channel.postMessage('changed');
         channel.close();
@@ -157,13 +157,8 @@
     target.replaceChildren(el('h3','Резервные коды'),el('p','Сохраните их в надёжном месте. Каждый код работает один раз.'),
       block,button('Скопировать все коды',copy),download,button('Продолжить →',done),message);
   }
-  const screens={login:'Вход',register:'Регистрация',recover:'Восстановление'};
+  const screens={login:'Вход',recover:'Восстановление'};
   const guides={
-    register:['Подсказки для регистрации',[
-      ['at','Логин','От 3 до 40 символов. Можно использовать буквы, цифры, точку, дефис и подчёркивание.'],
-      ['user','Ник','Ваше отображаемое имя на сайте. Его будут видеть другие пользователи.'],
-      ['lock','Пароль','От 12 до 128 символов. Используйте длинный уникальный пароль.'],
-      ['shield','Подтверждение пароля','Повторите пароль, чтобы избежать ошибки при вводе.']]],
     codes:['Резервные коды',[
       ['download','Сохраните коды','Храните их в надёжном месте.'],
       ['key','Один код — одно использование','Каждый код можно применить только один раз.'],
@@ -250,7 +245,7 @@
     let meteorTimer;
     function schedule(){
       clearTimeout(meteorTimer);
-      if(!screen.isConnected||motion.matches||document.hidden||CinemaAppearance.quality()==='light'||typeof sky.lastElementChild.animate!=='function')return;
+      if(!screen.isConnected||motion.matches||document.hidden||window.CinemaAppearance?.quality()==='light'||typeof sky.lastElementChild.animate!=='function')return;
       meteorTimer=setTimeout(()=>{
         const meteor=sky.lastElementChild;
         meteor.style.left=(18+Math.random()*55)+'%';
@@ -272,7 +267,7 @@
         setMenu(false);dots.focus();
         if(id==='about') about.showModal();else select(id);
       });
-      item.prepend(icon({login:'user',register:'add',recover:'refresh',about:'info'}[id]));
+      item.prepend(icon({login:'user',recover:'refresh',about:'info'}[id]));
       menu.append(item);
     }
     screen.addEventListener('click',e=>{if(!menu.contains(e.target)&&!dots.contains(e.target))setMenu(false)});
@@ -288,31 +283,25 @@
     function draw(){
       renderGuide(side,mode);
       screen.dataset.mode=mode;
-      const title=el('h2',mode==='register'?'Создайте аккаунт ♡':'Добро пожаловать во Вселенную ♡');
+      const title=el('h2','Добро пожаловать во Вселенную ♡');
       title.id='auth-title';
       card.replaceChildren(el('small','✦ REMEDIUM CINEMA'),title);
       if(mode==='codes'){
         const box=el('div',null,'auth-codes');card.append(box);
         codesPanel(box,issued.recoveryCodes,()=>finish(issued.user));return;
       }
-      if(mode==='register')card.append(el('p','Присоединяйтесь к своему кинозалу во Вселенной'));
+      card.append(el('p','Частный кинозал. Только для личного использования'));
       const tabs=el('div',null,'auth-tabs');
       for(const [id,label] of Object.entries(screens)){
         const tab=button(label,event=>select(id,event.detail===0));tab.setAttribute('aria-pressed',String(mode===id));tabs.append(tab);
       }
       const form=el('form',null,'auth-form');form.method='post';
       const login=authInput(form,'Введите логин','login','at',{autocomplete:'username',maxLength:80,value:loginValue});
-      if(mode==='register')authInput(form,'Введите ник','nickname','user',{autocomplete:'nickname',maxLength:40});
       if(mode==='recover')authInput(form,'Введите резервный код','code','key',{autocomplete:'off',maxLength:40});
       const passwordOptions={type:'password',autocomplete:mode==='login'?'current-password':'new-password',minLength:mode==='login'?1:12,maxLength:128};
       authInput(form,mode==='recover'?'Введите новый пароль':'Введите пароль','password','lock',passwordOptions);
       if(mode!=='login')authInput(form,mode==='recover'?'Подтвердите новый пароль':'Подтвердите пароль','confirmation','lock',passwordOptions);
-      if(mode==='register'){
-        const detail=el('details',null,'auth-owner');detail.append(el('summary','Есть код создателя?'));
-        authInput(detail,'Код создателя','creatorCode','key',{type:'password',autocomplete:'off',required:false,maxLength:256});
-        form.append(detail);
-      }
-      const submit=el('button',({login:'Войти',register:'Создать аккаунт',recover:'Сменить пароль'})[mode]+' →','btn auth-submit');
+      const submit=el('button',({login:'Войти',recover:'Сменить пароль'})[mode]+' →','btn auth-submit');
       submit.type='submit';
       const status=el('p',null,'form-status');status.setAttribute('role','status');
       form.append(submit,status);card.append(tabs,form);
@@ -380,5 +369,7 @@
     }
     draw();screen.showModal();schedule();
   }
+  const entry=globalThis.document?.getElementById('privateLogin');
+  if(entry)mount(entry,()=>location.reload());
   window.RC={el,button,question,link,field,api,initialAccount,date,duration,mount,codesPanel};
 })();
