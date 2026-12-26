@@ -287,6 +287,7 @@
     cancelProfileExit();
     cancelCoverSearch?.();
     cancelCoverSearch=null;
+    detail.querySelectorAll('input[type=password]').forEach(input=>{input.value='';});
     restoreProfileTools();
   });
   function failure(error,node=main) {
@@ -1280,6 +1281,7 @@
 
   function form(label,groups,submit,done) {
     const node=el('form',null,'settings-form');
+    node.method='post';
     node.append(...groups);
     const go=el('button',label,'btn primary');
     go.type='submit';
@@ -1291,7 +1293,17 @@
       if(go.disabled)return;
       go.disabled=true;
       status.textContent='';
-      try { const result=await submit(Object.fromEntries(new FormData(node))); await done?.(result); status.textContent='Сохранено.'; }
+      try {
+        const body=Object.fromEntries(new FormData(node));
+        node.querySelectorAll('input[type=password]').forEach(input=>{input.value='';});
+        const result=await submit(body);
+        if(result?.recoveryCodes&&(!node.isConnected||!modal.open)){
+          result.recoveryCodes.length=0;
+          return;
+        }
+        await done?.(result);
+        status.textContent='Сохранено.';
+      }
       catch(error){status.textContent=error.message}
       finally{go.disabled=false}
     };
@@ -1477,6 +1489,7 @@
           codesPanel(detail,result.recoveryCodes,()=>settings(data));
         }));
         view.append(form('Выпустить новые резервные коды',[
+          el('p','Новые коды заменят прежние. Пароль и активные сеансы сохранятся.','muted'),
           field('Текущий пароль','password',{type:'password',autocomplete:'current-password',required:true}).group
         ],body=>api('/api/auth/recovery-codes',{method:'POST',body}),result=>{
           codesPanel(detail,result.recoveryCodes,()=>settings(data));

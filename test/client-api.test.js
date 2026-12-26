@@ -30,3 +30,18 @@ test('client rejects malformed responses before notifying other tabs and retains
   assert.equal((await save()).ok,true);
   assert.equal(changes,1);
 });
+
+test('voluntary code issuance keeps other tabs active, password resets notify them',async()=>{
+  let changes=0;
+  const window={BroadcastChannel:class {
+    postMessage(){changes++;}
+    close(){}
+  }};
+  runInNewContext(client,{window,Headers,Blob,AbortController,setTimeout,clearTimeout,
+    fetch:async()=>Response.json({ok:true}),BroadcastChannel:window.BroadcastChannel});
+  const send=path=>window.RC.api('/api/auth/'+path,{method:'POST',body:{}});
+  for(const path of ['recovery-codes','recovery-status','recovery-request'])await send(path);
+  assert.equal(changes,0);
+  for(const path of ['recover','recovery-complete','login','password','logout','sessions/example'])await send(path);
+  assert.equal(changes,6);
+});

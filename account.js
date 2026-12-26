@@ -113,28 +113,45 @@
     return svg;
   }
   function codesPanel(target,codes,done) {
-    const text=codes.join('\n');
-    const message=el('p',null,'form-status');
-    message.setAttribute('role','status');
-    async function copy(){
-      try { await navigator.clipboard.writeText(text); message.textContent='Все коды скопированы.'; }
-      catch { message.textContent='Не удалось скопировать. Выделите коды вручную или скачайте файл.'; }
-    }
+    // Only this panel holds the response. Never send it to a file, clipboard or web storage.
+    const dialog=target.closest('dialog');
+    const active=()=>target.isConnected&&(!dialog||dialog.open);
+    if(!active()){codes.length=0;return;}
     const block=el('div',null,'auth-code-box');
-    const quick=button('',copy);
-    quick.setAttribute('aria-label','Копировать все резервные коды');
-    quick.append(icon('copy'));
-    block.append(el('pre',text,'recovery-list'),quick);
-    const download=button('Скачать коды',()=>{
-      const url=URL.createObjectURL(new Blob([text+'\n'],{type:'text/plain;charset=utf-8'}));
-      const a=link('',url,'');
-      a.download='remedium-recovery-codes.txt';
-      a.click();
-      setTimeout(()=>URL.revokeObjectURL(url),5000);
-    });
-    download.prepend(icon('download'));
-    target.replaceChildren(el('h3','Резервные коды'),el('p','Сохраните их в надёжном месте. Каждый код работает один раз.'),
-      block,button('Скопировать все коды',copy),download,button('Продолжить →',done),message);
+    const list=el('pre',null,'recovery-list');
+    const toggle=button('',()=>show(!visible));
+    const proceed=button('Продолжить →',()=>{clear();done();});
+    const life=new AbortController();
+    const observer=new MutationObserver(()=>{if(!active()||!target.contains(block))clear();});
+    let visible=false,timer;
+    function show(value){
+      if(!codes.length)return;
+      clearTimeout(timer);
+      visible=value&&!document.hidden&&active();
+      list.textContent=visible?codes.join('\n'):codes.map(()=>'••••••••••••').join('\n');
+      toggle.textContent=visible?'Скрыть коды':'Показать коды';
+      toggle.prepend(icon(visible?'closed':'eye'));
+      if(visible)timer=setTimeout(()=>show(false),60000);
+    }
+    function clear(){
+      clearTimeout(timer);
+      observer.disconnect();
+      life.abort();
+      codes.length=0;
+      list.textContent='Коды больше не показываются.';
+      toggle.disabled=true;
+    }
+    show(false);
+    block.append(list);
+    target.replaceChildren(el('h3','Резервные коды'),
+      el('p','Сохраните коды в менеджере паролей до закрытия окна. Каждый код работает один раз.'),
+      block,toggle,proceed);
+    const options={signal:life.signal};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)show(false);},options);
+    window.addEventListener('pagehide',clear,options);
+    dialog?.addEventListener('close',clear,options);
+    observer.observe(document.body,{subtree:true,childList:true});
+    toggle.focus();
   }
   const screens={login:'Вход',register:'Регистрация',recover:'Восстановление'};
   const guides={
@@ -144,7 +161,7 @@
       ['lock','Пароль','От 12 до 128 символов. Используйте длинный уникальный пароль.'],
       ['shield','Подтверждение пароля','Повторите пароль, чтобы избежать ошибки при вводе.']]],
     codes:['Резервные коды',[
-      ['download','Сохраните коды','Храните их в надёжном месте.'],
+      ['lock','Сохраните коды','Используйте менеджер паролей.'],
       ['key','Один код — одно использование','Каждый код можно применить только один раз.'],
       ['shield','Для чего они нужны?','Помогут восстановить доступ к аккаунту.']]],
     recover:['Восстановление доступа',[
@@ -185,7 +202,7 @@
         toggle.replaceChildren(icon(visible?'eye':'closed'));
         toggle.setAttribute('aria-pressed',String(visible));
       });
-      toggle.setAttribute('aria-label','Показать пароль — '+label);
+      toggle.setAttribute('aria-label',(name==='code'?'Показать код — ':'Показать пароль — ')+label);
       toggle.setAttribute('aria-pressed','false');
       toggle.append(icon('closed'));
       row.append(toggle);
@@ -275,7 +292,7 @@
       const form=el('form',null,'auth-form');form.method='post';
       const login=authInput(form,'Введите логин','login','at',{autocomplete:'username',maxLength:80,value:loginValue});
       if(mode==='register')authInput(form,'Введите ник','nickname','user',{autocomplete:'nickname',maxLength:40});
-      if(mode==='recover')authInput(form,'Введите резервный код','code','key',{autocomplete:'off',maxLength:40});
+      if(mode==='recover')authInput(form,'Введите резервный код','code','key',{type:'password',autocomplete:'one-time-code',maxLength:40});
       const passwordOptions={type:'password',autocomplete:mode==='login'?'current-password':'new-password',minLength:mode==='login'?1:12,maxLength:128};
       authInput(form,mode==='recover'?'Введите новый пароль':'Введите пароль','password','lock',passwordOptions);
       if(mode!=='login')authInput(form,mode==='recover'?'Подтвердите новый пароль':'Подтвердите пароль','confirmation','lock',passwordOptions);

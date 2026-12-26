@@ -193,8 +193,11 @@ export function mountAuth(app,revokeSocket) {
     const codes=await limited(async ()=>{
       const hash=await passwordRow(req.user.id,req.body?.password);
       return transaction(async client=>{
-        const {rowCount}=await client.query('SELECT 1 FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[req.user.id,hash]);
-        ensure(rowCount,409,'Пароль уже изменился. Войди снова.');
+        // A logout or reset may have completed while Argon2 was running.
+        const {rowCount}=await client.query(`SELECT 1 FROM users u JOIN auth_sessions s ON s.user_id=u.id
+          WHERE u.id=$1 AND u.password_hash=$2 AND s.id=$3 AND s.revoked_at IS NULL
+          AND s.expires_at>clock_timestamp() FOR UPDATE OF u,s`,[req.user.id,hash,req.user.session_id]);
+        ensure(rowCount,409,'Пароль или сеанс изменился. Войди снова.');
         return createCodes(client,req.user.id);
       });
     });
