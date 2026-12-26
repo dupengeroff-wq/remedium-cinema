@@ -1,0 +1,20 @@
+--- a/src/server/modules/achievements/store.js
++++ b/src/server/modules/achievements/store.js
+@@ -12,4 +12,17 @@
+   if(consume)await db.query('DELETE FROM achievement_jobs WHERE user_id=$1',[id]);
+   const {rows:[metrics]}=await db.query(metricsSQL,[id]);
++  // Historical personal totals from the reviewed private transition only.
++  // Read the same fixed contribution each time, never add it to a prior total.
++  const {rows:[saved]}=await db.query("SELECT metrics->'retained' AS carry FROM achievement_progress_snapshots WHERE user_id=$1",[id]);
++  if(saved?.carry!=null){
++    const carry=saved.carry;
++    if(!carry||typeof carry!=='object'||Array.isArray(carry))throw Error('Invalid historical totals');
++    for(const [key,value] of Object.entries(carry)){
++      if(!['seconds','messages','friends'].includes(key)||!Number.isSafeInteger(value)||value<0)
++        throw Error('Invalid historical total');
++      metrics[key]=String(Number(metrics[key]??0)+value);
++    }
++    metrics.retained=carry;
++  }
+   const old=await db.query('SELECT achievement_id,earned_at FROM user_achievements WHERE user_id=$1',[id]);
+   const dates=new Map(old.rows.map(row=>[row.achievement_id,row.earned_at]));
