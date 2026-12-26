@@ -37,17 +37,23 @@ export function reviewSource(input,reviews=registry){
   const entry=Object.hasOwn(reviews,media.key)?reviews[media.key]:null;
   if(entry?.available===false)return {error:unavailable};
   if(entry?.rights!==true)return {error:unreviewed};
-  if(entry.available!==true||typeof entry.embed!=='string')return {error:unavailable};
-  const match=/^https:\/\/vkvideo\.ru\/video_ext\.php\?([a-z0-9_=&A-Z-]+)$/.exec(entry.embed);
-  if(!match)return {error:unavailable};
+  const embed=entry.available===true&&validatedEmbed(entry.embed,media.key);
+  return embed?{media:{...media,embed}}:{error:unavailable};
+}
+
+// Shared with the browser. Reject duplicate fields before resolving the URL.
+export function validatedEmbed(input,videoKey){
+  if(typeof input!=='string')return null;
+  const match=/^https:\/\/vkvideo\.ru\/video_ext\.php\?([a-z0-9_=&A-Z-]+)$/.exec(input);
+  if(!match)return null;
   const formats={oid:/^-?[1-9]\d{0,15}$/,id:/^[1-9]\d{0,15}$/,hash:/^[a-zA-Z0-9_-]{1,128}$/,hd:/^[0-4]$/,js_api:/^1$/};
   const fields=new URLSearchParams();
   for(const pair of match[1].split('&')){
     const [key,value,...more]=pair.split('=');
-    if(!value||more.length||fields.has(key)||!Object.hasOwn(formats,key)||!formats[key].test(value))return {error:unavailable};
+    if(!value||more.length||fields.has(key)||!Object.hasOwn(formats,key)||!formats[key].test(value))return null;
     fields.set(key,value);
   }
-  if(fields.get('oid')+'_'+fields.get('id')!==media.key)return {error:unavailable};
+  if(fields.get('oid')+'_'+fields.get('id')!==videoKey)return null;
   fields.set('js_api','1');
-  return {media:{...media,embed:'https://vkvideo.ru/video_ext.php?'+fields}};
+  return 'https://vkvideo.ru/video_ext.php?'+fields;
 }

@@ -1,4 +1,4 @@
-import {parseMedia,reviewSource,unsupported,unavailable} from '../modules/playback/media.js';
+import {parseMedia,validatedEmbed,reviewSource,unsupported,unavailable} from '../modules/playback/media.js';
 import {privateGate} from './private.js';
 import {mountControl} from '../modules/control/index.js';
 import {mountAchievements} from '../modules/achievements/index.js';
@@ -42,7 +42,7 @@ app.use('/api',express.json({limit:'24kb'}));
 mountAuth(app,session=>io.in('session:'+session).disconnectSockets(true));
 mountRecoveryRequest(app,session=>io.in('session:'+session).disconnectSockets(true));
 app.get('/vk-source.js',(_,res)=>res.type('js').send(
-  'window.CinemaVK=Object.freeze({parse:'+parseMedia.toString()+',unsupported:'+JSON.stringify(unsupported)+',unavailable:'+JSON.stringify(unavailable)+'});'
+  'window.CinemaVK=Object.freeze({parse:'+parseMedia.toString()+',embed:'+validatedEmbed.toString()+',unsupported:'+JSON.stringify(unsupported)+',unavailable:'+JSON.stringify(unavailable)+'});'
 ));
 app.post('/api/media/check',(req,res)=>{
   if(Array.isArray(req.body?.urls)){

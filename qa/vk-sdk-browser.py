@@ -28,7 +28,8 @@ setInterval(()=>{if(state==='playing'){time+=.25;emit('timeupdate')}},250);
 </script>"""
 def scenario(engine,runner):
     env=dict(os.environ,RC_PAIR_BROWSER='1',REMEDIUM_TEST_NEON_QA='0',REMEDIUM_TEST_NATIVE_PG='0')
-    child=subprocess.Popen(['node','qa/notifications-fixture.mjs'],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,env=env)
+    fixture='qa/vk-loopback.mjs' if os.getenv('RC_VK_SCHEMA_027')=='1' else 'qa/notifications-fixture.mjs'
+    child=subprocess.Popen(['node',fixture],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,env=env)
     try:
         d=json.loads(child.stdout.readline())
         origin=d['origin']
@@ -60,6 +61,12 @@ def scenario(engine,runner):
         assert inv
         b=page('alice',inv)
         assert a.evaluate('isHost') and not b.evaluate('isHost')
+        for url in ('https://vkvideo.ru.evil.invalid/video-10_20', 'https://vk.com/video-10_22'):
+            denied=a.evaluate('''url=>request('media',{url,rights:true,available:true,
+                embed:'https://vkvideo.ru/video_ext.php?oid=-10&id=20'})''',url)
+            assert not denied['ok'] and ('источник' in denied['error'] or 'Правомерность' in denied['error'])
+        assert not b.evaluate('''()=>request('media',{url:'https://vk.com/video-10_20'})''')['ok']
+        assert not seen
         def load_video(key):
             a.locator('#movieSourceToggle').click()
             a.locator('#url').fill('https://m.vkvideo.ru/video-10_'+key)
@@ -90,7 +97,8 @@ def scenario(engine,runner):
         print(engine,'changed source and ended for both OK',flush=True)
     finally:
         child.stdin.close()
-        child.wait(timeout=20)
+        code=child.wait(timeout=20)
+        if code and not sys.exc_info()[0]:raise RuntimeError("Fixture exit "+str(code))
 
 with sync_playwright() as pw:
     for engine in os.getenv('RC_ENGINES','chromium webkit').split():

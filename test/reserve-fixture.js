@@ -25,14 +25,14 @@ export async function transaction(work){
   return db.transaction(tx=>work(client(tx)));
 }
 
-export async function reserveFixture(tls){
+export async function reserveFixture(tls,{reviews={},setup}={}){
   if(db||process.env.REMEDIUM_TEST_NEON_QA==='1')throw Error('Requires a fresh local test process');
   const owner=randomUUID(),member=randomUUID(),outside=randomUUID();
   const secret=()=>randomBytes(24).toString('base64url');
   const passwords=[secret(),secret(),secret()];
   delete process.env.DATABASE_URL;
   for(const name of Object.keys(process.env))if(/^(REMEDIUM_|SUPABASE_|UPSTASH_|CINEMA_)/.test(name))delete process.env[name];
-  Object.assign(process.env,{NODE_ENV:'test',REMEDIUM_PRIVATE_IDS:owner+','+member,
+  Object.assign(process.env,{NODE_ENV:'test',REMEDIUM_VK_REVIEWS:JSON.stringify(reviews),REMEDIUM_PRIVATE_IDS:owner+','+member,
     REMEDIUM_RECOVERY_REQUESTS:'1',REMEDIUM_RECOVERY_IDENTITY_MODE:'trusted-contact',
     REMEDIUM_RECOVERY_BROWSER_KEY:randomBytes(32).toString('base64url')});
   db=await PGlite.create();
@@ -65,6 +65,7 @@ export async function reserveFixture(tls){
       const {registerPublicAssets}=await import('../src/server/http/public-assets.js');
       registerHttp(app,io,express);
       if(tls)registerPublicAssets(app,express);
+      await setup?.(io);
     }finally{hooks.deregister();}
     server.listen(0,'127.0.0.1');
     await once(server,'listening');

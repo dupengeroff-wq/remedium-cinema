@@ -738,9 +738,8 @@ function showMedia(m, recovery = null){
   if(m.type==='vk'){
     const frame=document.createElement('iframe');
     const source=CinemaVK.parse(m.url);
-    const embed=new URL(m.embed);
-    if(!source||embed.origin!=='https://vkvideo.ru'||embed.pathname!=='/video_ext.php'||
-       embed.searchParams.get('oid')+'_'+embed.searchParams.get('id')!==source.key){
+    const embed=source&&CinemaVK.embed(m.embed,source.key);
+    if(!embed){
       clearTimeout(mediaTimer);playerStatus(CinemaVK.unavailable);return;
     }
     // The SDK sends init once. On a film change it may already be cached while
@@ -749,7 +748,7 @@ function showMedia(m, recovery = null){
       frame.addEventListener('load',resolve,{once:true});
       frame.addEventListener('error',reject,{once:true});
     });
-    frame.src=embed.href;frame.title='VK Видео';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.src=embed;frame.title='VK Видео';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
     frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     $('vk').append(frame);$('vk').style.display='block';
     const sdkReady=loadPlayerScript('vkapi','https://vkvideo.ru/js/api/videoplayer.js',()=>!!window.VK?.VideoPlayer);
@@ -1799,6 +1798,13 @@ function watchLinkSummaryUpdate(){
  $('watchLinkSummary').textContent=source||'Ссылка не добавлена';
 }
 watchLinkManage.onclick=()=>watchOpenAction('Link');
+async function checkedWatchSource(raw){
+ const expected=CinemaVK.parse(raw);
+ if(!expected)throw Error(CinemaVK.unsupported);
+ const result=await RC.api('/api/media/check',{method:'POST',body:{url:raw}});
+ if(result?.url!==expected.url)throw Error(CinemaVK.unavailable);
+ return expected.url;
+}
 $('watchLinkForm').onsubmit=async e=>{
  e.preventDefault();
  const raw=watchLinkDraft.value.trim(),action=watchAction;
@@ -1808,7 +1814,7 @@ $('watchLinkForm').onsubmit=async e=>{
   const submit=e.currentTarget.querySelector('[type=submit]');
   if(submit.disabled)return;
   submit.disabled=true;
-  try{value=(await RC.api('/api/media/check',{method:'POST',body:{url:raw}})).url}
+  try{value=await checkedWatchSource(raw)}
   catch(error){if(watchAction===action)$('watchLinkError').textContent=error.message;return}
   finally{submit.disabled=false}
   if(!watchLinkDialog.open||action!==watchAction||watchLinkDraft.value.trim()!==raw)return;
@@ -1826,7 +1832,9 @@ function watchOpenEditor(){
  watchLinkSummaryUpdate();
  $('watchName').focus();
 }
+let pendingWatchSave=null;
 function watchCloseEditor(restore=true){
+ pendingWatchSave=null;$('watchCommit').disabled=false;
  if(watchAction?.dialog.open)watchAction.dialog.close();
  watchEditor.hidden=true;$('watchName').required=false;
  $('watchName').value='';$('watchSource').value='';$('watchPoster').value='';$('watchFormStatus').textContent='';
@@ -1860,8 +1868,8 @@ function watchRender(){
 }
 $('watchAdd').onclick=()=>{if(watchEditor.hidden)watchOpenEditor();else{$('watchNewCategory').value=watchPriorCategory;watchCloseEditor()}};
 $('watchCancel').onclick=()=>{$('watchNewCategory').value=watchPriorCategory;watchCloseEditor()};
-$('watchForm').onsubmit=e=>{
- e.preventDefault();if(watchEditor.hidden||watchBusy||watchLoadError)return;
+$('watchForm').onsubmit=async e=>{
+ e.preventDefault();if(watchEditor.hidden||watchBusy||watchLoadError||pendingWatchSave)return;
  const name=$('watchName').value.trim(),source=$('watchSource').value.trim(),poster=$('watchPoster').value.trim(),category=$('watchNewCategory').value;
  const status=$('watchFormStatus');status.textContent='';
  if(!name||name.length>120)return void(status.textContent='Укажи название фильма или сериала.');
@@ -1869,6 +1877,23 @@ $('watchForm').onsubmit=e=>{
  if(poster&&!customPoster(poster))return void(status.textContent='Для постера нужна корректная ссылка HTTPS.');
  if(!['main','moderation'].includes(category))return;
  const changes={name,category,source,poster};
+ if(source){
+  // Approval can change between the link dialog and the final save.
+  pendingWatchSave=changes;$('watchCommit').disabled=true;
+  const current=()=>pendingWatchSave===changes&&watchPanel.open&&!watchEditor.hidden&&
+    !watchBusy&&!watchLoadError&&!watchAction&&$('watchSource').value.trim()===source&&
+    $('watchName').value.trim()===name&&$('watchPoster').value.trim()===poster&&$('watchNewCategory').value===category;
+  try{
+   changes.source=await checkedWatchSource(source);
+   if(!current())return;
+   watchReview.set(changes.source,'');
+  }catch(error){
+   if(current()){watchReview.delete(CinemaVK.parse(source).url);status.textContent=error.message||CinemaVK.unavailable}
+   return;
+  }finally{
+   if(pendingWatchSave===changes){pendingWatchSave=null;$('watchCommit').disabled=false}
+  }
+ }
  const ok=watchSave([...watchItems,{id:watchId(),...changes,status:'none'}]);
  if(ok)watchCloseEditor();else status.textContent='Не удалось сохранить. Проверь состояние списка.';
 };
