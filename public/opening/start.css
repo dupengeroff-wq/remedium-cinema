@@ -1,0 +1,11 @@
+#rc-sky{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:#19040f url(moon.webp) 57% 17%/cover no-repeat;z-index:2147483646;pointer-events:none;contain:strict}
+@media (min-aspect-ratio:89/100){#rc-sky{background-position:60% 41%}}
+#rc-sky canvas{display:block;width:100%;height:100%}
+#rc-sky i{display:block;position:absolute;pointer-events:none}
+#rc-sky .mist{background:radial-gradient(ellipse closest-side,currentColor,transparent)}
+#rc-sky .spark{border-radius:50%;background:radial-gradient(circle,#fff6e8,currentColor 34%,transparent 72%);box-shadow:0 0 7px 1px #ff386a80}
+#rc-sky .petal{border-radius:100% 0 100% 0;height:40%;background:linear-gradient(20deg,#ff4468,#ffb9c9);box-shadow:0 0 9px #ff3b76}
+#rc-again{position:fixed;bottom:max(9%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483647;
+ color:#fff;background:#1a0610e8;border:1px solid #ffbdce66;border-radius:22px;min-height:48px;
+ font:500 16px system-ui;padding:10px 24px;cursor:pointer}
+#rc-again:focus-visible{outline:2px solid #ffbbcb;outline-offset:3px}
