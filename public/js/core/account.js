@@ -400,11 +400,6 @@
     draw();screen.showModal();schedule();
   }
   const entry=globalThis.document?.getElementById('privateLogin');
-  if(entry){
-    mount(entry,()=>location.reload());
-    if('serviceWorker' in navigator&&isSecureContext){
-      navigator.serviceWorker.register('/remedium-sw.js',{scope:'/',updateViaCache:'none'}).catch(()=>{});
-    }
-  }
+  if(entry)mount(entry,()=>location.reload());
   window.RC={el,button,question,link,field,api,initialAccount,date,duration,mount,codesPanel};
 })();

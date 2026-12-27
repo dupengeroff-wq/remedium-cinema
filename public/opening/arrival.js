@@ -2,6 +2,9 @@
 (()=>{
   const sky=document.getElementById('rc-sky');
   if(!sky)return;
+  if(document.getElementById('privateLogin')&&'serviceWorker' in navigator&&isSecureContext){
+    navigator.serviceWorker.register('/remedium-sw.js',{scope:'/',updateViaCache:'none'}).catch(()=>{});
+  }
   try{history.replaceState(history.state,'','/')}catch{}
   const removeSky=async()=>{
     try{await window.retireSky?.()}catch{}
