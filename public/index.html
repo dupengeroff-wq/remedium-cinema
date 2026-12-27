@@ -561,6 +561,17 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   </div>
   <div id="watchActionMenu" class="watch-action-menu" role="group" aria-label="Действия с фильмом" hidden></div>
 </dialog>
+<dialog id="watchFilmDialog" class="cinema-tool watch-item-dialog" aria-labelledby="watchFilmTitle">
+  <header class="cinema-tool-head">
+    <h2 id="watchFilmTitle" tabindex="-1" autofocus></h2>
+    <button class="cinema-tool-close rc-modal-close" type="button" aria-label="Закрыть"></button>
+  </header>
+  <div class="cinema-tool-body">
+    <div id="watchFilmDetails" role="status"></div>
+    <p id="watchFilmTime"></p>
+    <footer><button type="button" class="btn">Назад</button></footer>
+  </div>
+</dialog>
 <dialog id="watchEditDialog" class="cinema-tool watch-item-dialog" aria-labelledby="watchEditTitle">
   <header class="cinema-tool-head">
     <h2 id="watchEditTitle" tabindex="-1">Редактировать фильм</h2>

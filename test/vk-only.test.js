@@ -96,5 +96,27 @@ test('VK only · authenticated HTTP and shared watch accounting on schema 027',{
       const {items}=await transaction(db=>calculate(db,user));
       assert.ok(items.find(item=>item.id==='first-frame').earnedAt);
     }
+
+    await t.test('cached film in history and catalog keeps individual credits and ignores case duplicates',async()=>{
+      const film={id:'tt1234567',title:'Пример',genres:['Драма'],runtime:85,year:2024,overview:'Описание на русском.'};
+      await query("UPDATE watch_sessions SET history_title='Example',history_release_year=2025 WHERE id=$1",[id]);
+      await query("INSERT INTO film_metadata_cache(title,release_year,metadata) VALUES ('Example',2025,$1),('example',2025,$1)",[JSON.stringify(film)]);
+      const {withHistoryCovers}=await import('../src/server/modules/covers/index.js');
+      const [entry]=await withHistoryCovers([{movie_title:'Example',release_year:2025,credited_seconds:20,status:'completed',poster_key:'posters/demo.webp'}]);
+      assert.equal(entry.film.overview,film.overview);
+      assert.equal(entry.release_year,2024);
+      assert.equal(entry.credited_seconds,20);
+      for(const path of ['/api/film-details','/api/film-watch']){
+        const url=origin+path+'?title=Example&year=2024';
+        assert.equal((await fetch(url)).status,401);
+        const response=await fetch(url,{headers:{Cookie:session}});
+        assert.equal(response.status,200);
+        const data=await response.json();
+        if(data.watch)assert.deepEqual(data.watch,{status:'completed',seconds:20});
+        else assert.equal(data.film.overview,film.overview);
+      }
+      assert.equal((await rows('SELECT 1 FROM achievement_finishes')).length,1);
+      assert.equal((await rows('SELECT slot FROM watch_credits')).length,8);
+    });
   });
 });

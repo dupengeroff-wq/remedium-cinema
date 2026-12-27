@@ -882,19 +882,31 @@
     const meta=el('p',item.release_year?String(item.release_year):'Год неизвестен','film-details-meta');
     const overview=el('p','Загружаем сведения о фильме…','film-details-overview');
     overview.setAttribute('role','status');
-    const state={completed:'Просмотрен',interrupted:'Прерван',running:'Идёт'}[item.status];
+    const state={completed:'Завершён',interrupted:'Прерван',running:'Идёт'}[item.status];
     info.append(meta,el('h3','Описание'),overview,el('p',[state,'Учтено: '+duration(item.credited_seconds)].filter(Boolean).join(' · '),'muted'));
     const controls=el('div',null,'film-details-actions');
     if(actions&&item.can_edit_cover)controls.append(button('Изменить обложку',()=>actions.edit(item)));
     if(back)controls.append(button('Назад к истории',back));
     info.append(controls);content.append(poster,info);showModal(title,content);
     if(title==='Без названия'){overview.textContent='Укажи название фильма, чтобы найти описание.';return;}
+    function renderFilm(film){
+      if(!film)return;
+      meta.textContent=[film.year||item.release_year,...(film.genres||[]),film.runtime?duration(film.runtime*60):null].filter(Boolean).join(' · ')||'Сведения недоступны';
+      overview.textContent=film.overview||'Описание на русском языке пока недоступно.';
+      if(!item.poster_key&&film.poster_key){
+        const replacement=historyPoster(film);
+        replacement.classList.add('film-details-poster');
+        poster.replaceWith(replacement);
+      }
+    }
+    renderFilm(item.film);
+    if(item.film?.overview&&item.film.runtime&&item.film.year&&item.film.genres?.length)return;
     api('/api/film-details?title='+encodeURIComponent(title)+(item.release_year?'&year='+encodeURIComponent(item.release_year):''))
-      .then(({film})=>{if(!content.isConnected)return;if(!film){overview.textContent='Сведения о фильме пока недоступны.';return;}
-        meta.textContent=[film.year||item.release_year, ...(film.genres||[]),film.runtime?Math.floor(film.runtime/60)+' ч '+film.runtime%60+' мин':null].filter(Boolean).join(' · ')||'Сведения недоступны';
-        overview.textContent=film.overview||'Описание отсутствует в каталоге.';
-        info.append(el('small','Данные о фильме: StreamX','muted'));
-      }).catch(()=>{if(content.isConnected)overview.textContent='Не удалось загрузить сведения о фильме.';});
+      .then(({film})=>{
+        if(!content.isConnected)return;
+        if(film)renderFilm(film);
+        else if(!item.film)overview.textContent='Не удалось однозначно определить фильм. Уточни название или год.';
+      }).catch(()=>{if(content.isConnected&&!item.film)overview.textContent='Сведения о фильме временно недоступны.';});
   }
 
   function historyList(items,actions=null,load=null,onUpdate=null,shared=false) {

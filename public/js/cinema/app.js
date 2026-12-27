@@ -1725,6 +1725,35 @@ function watchPositionMenu(){
 const watchLinkDialog=$('watchLinkDialog'), watchLinkManage=$('watchLinkManage');
 const watchLinkDraft=$('watchLinkDraft'), watchBody=watchPanel.querySelector('.watch-body');
 let watchAction=null;
+function watchFilm(item){
+ if(watchAction||watchBusy||watchLoadError)return;
+ const dialog=$('watchFilmDialog'),info=$('watchFilmDetails'),time=$('watchFilmTime');
+ const action=watchAction={dialog,id:item.id,raw:watchRaw,scroll:watchBody.scrollTop,pointer:false};
+ const valid=()=>dialog.open&&watchAction===action;
+ const parts=/^(.+?)\s+\(((?:19|20)\d{2})\)$/.exec(item.name.trim());
+ const params=new URLSearchParams({title:parts?parts[1]:item.name.trim()});
+ if(parts)params.set('year',parts[2]);
+ $('watchFilmTitle').textContent=item.name;
+ info.textContent='Загружаем сведения о фильме…';
+ time.textContent=watchStatus[item.status];
+ dialog.showModal();
+ RC.api('/api/film-watch?'+params).then(({watch})=>{
+  if(!valid())return;
+  const state={completed:'Завершён',interrupted:'Прерван',running:'Идёт'};
+  time.textContent=watch?state[watch.status]+' · Учтено: '+RC.duration(watch.seconds):watchStatus[item.status]+' · Нет данных о времени просмотра';
+ }).catch(()=>{if(valid())time.textContent=watchStatus[item.status]+' · Время просмотра временно недоступно';});
+ RC.api('/api/film-details?'+params).then(({film})=>{
+  if(!valid())return;
+  if(!film){info.textContent='Не удалось однозначно определить фильм. Уточни название или год.';return;}
+  if(/[а-яё]/i.test(film.title))$('watchFilmTitle').textContent=film.title;
+  const meta=[film.year,...film.genres,film.runtime?RC.duration(film.runtime*60):null].filter(Boolean).join(' · ');
+  info.replaceChildren(RC.el('p',meta),RC.el('p',film.overview||'Описание на русском языке пока недоступно.'));
+  const poster=RC.el('div',null,'watch-poster');
+  posterEnqueue({...item,poster:item.poster||film.poster_key},poster);
+  const image=poster.querySelector('img');
+  if(image){image.width=88;image.onerror=()=>image.remove();info.prepend(image);}
+ }).catch(()=>{if(valid())info.textContent='Сведения о фильме временно недоступны.';});
+}
 function watchOpenAction(kind,item=null){
  if(watchAction||watchBusy||watchLoadError)return;
  const dialog=$('watch'+kind+'Dialog');
@@ -1757,7 +1786,7 @@ for(const dialog of document.querySelectorAll('.watch-item-dialog')){
   watchAction=null;
   if(!watchPanel.open)return;
   const row=Array.from($('watchItems').children).find(el=>el.dataset.id===id);
-  const target=id?(row?.querySelector('.watch-more')||$('watchlistTitle')):watchLinkManage;
+  const target=id?(row?.querySelector(dialog.id==='watchFilmDialog'?'.watch-poster':'.watch-more')||$('watchlistTitle')):watchLinkManage;
   if(pointer){
    target.setAttribute('data-pointer-return','');
    const reset=()=>{
@@ -1853,6 +1882,10 @@ function watchRender(){
  for(const item of filtered){
   const row=document.createElement('article');row.className='watch-item';row.dataset.id=item.id;
   const poster=document.createElement('div');poster.className='watch-poster';poster.append(watchIcon('film'));
+  poster.setAttribute('role','button');poster.tabIndex=0;
+  poster.setAttribute('aria-label','О фильме: '+item.name);poster.setAttribute('aria-haspopup','dialog');
+  poster.onclick=()=>watchFilm(item);
+  poster.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();watchFilm(item);}};
   const info=document.createElement('div');info.className='watch-info';
   const title=document.createElement('div');title.className='watch-title';title.textContent=item.name;
   const subtitle=document.createElement('div');subtitle.className='watch-subtitle';subtitle.textContent=item.category==='moderation'?'НА МОДЕРАЦИИ':'НАША КОЛЛЕКЦИЯ';info.append(title,subtitle);

@@ -1,3 +1,4 @@
+import {matchCache,savedFilms,visibleFilm,russian as isRussian,complete} from './catalog.js';
 import crypto from 'node:crypto';
 import {requireUser} from '../auth/index.js';
 import {query} from '../../db/pool.js';
@@ -12,7 +13,7 @@ async function stream(path,params={}) {
   const url=new URL('https://api.streamx.qzz.io/'+path);
   url.search=new URLSearchParams(params);
   try {
-    const response=await fetch(url,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(7000)});
+    const response=await fetch(url,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(4200)});
     ensure(response.ok,502,'Каталог фильмов временно недоступен.');
     return await response.json();
   } catch(error) {
@@ -20,9 +21,9 @@ async function stream(path,params={}) {
     throw new HttpError(502,'Каталог фильмов временно недоступен. Попробуй позже.');
   }
 }
-const genreRu={Horror:'Ужасы',Drama:'Драма',Comedy:'Комедия',Action:'Боевик',Thriller:'Триллер',Romance:'Мелодрама',Adventure:'Приключения','Sci-Fi':'Фантастика',Fantasy:'Фэнтези',Mystery:'Детектив',Animation:'Анимация',Crime:'Криминал',Documentary:'Документальный'};
+const genreRu={Horror:'Ужасы',Drama:'Драма',Comedy:'Комедия',Action:'Боевик',Thriller:'Триллер',Romance:'Мелодрама',Adventure:'Приключения','Sci-Fi':'Фантастика',Fantasy:'Фэнтези',Mystery:'Детектив',Animation:'Анимация',Crime:'Криминал',Documentary:'Документальный',Family:'Семейный',Western:'Вестерн',Music:'Музыка',Musical:'Мюзикл',History:'История',War:'Военный',Biography:'Биография',Sport:'Спорт','Science Fiction':'Фантастика'};
 // Translate public catalog text only; never send account or viewing data.
-const isRussian = value => /[а-яё]/i.test(value||'');
+
 const localDescriptions = new Map([
   ['tt36586020', 'Восьмилетняя Бела живёт в семье, где родители переживают трудности в отношениях. Однажды из её шкафа появляется зловещая сущность, которую девочка называет «Чужой мамой». Со временем она становится всё более опасной для Белы и её семьи.']
 ]);
@@ -31,7 +32,7 @@ async function russianOverview(value) {
   const url=new URL('https://translate.googleapis.com/translate_a/single');
   url.search=new URLSearchParams({client:'gtx',sl:'auto',tl:'ru',dt:'t',q:value.slice(0,4000)});
   try {
-    const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6000)});
+    const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(3600)});
     if(!response.ok) return '';
     const data=await response.json();
     const result=Array.isArray(data?.[0])?data[0].map(part=>Array.isArray(part)&&typeof part[0]==='string'?part[0]:'').join(''):'';
@@ -40,7 +41,7 @@ async function russianOverview(value) {
 }
 async function localizeFilm(film) {
   const original=film.overview_original||film.overview||'';
-  const translated=localDescriptions.get(film.id)||await russianOverview(original);
+  const translated=(isRussian(film.overview)&&film.overview)||localDescriptions.get(film.id)||await russianOverview(original);
   return {...film,overview:translated||original,overview_original:original,overview_language:translated?'ru':null};
 }
 function catalogFilm(m) {
@@ -99,12 +100,16 @@ export async function withHistoryCovers(rows,canEdit=false) {
     return {row,title,originalTitle,sourceId,poster,customPoster};
   });
   const metadata=await videoDetails(watched);
+  const cached=await savedFilms(query,watched.map(w=>w.title||metadata.get(w.row.media_type+':'+w.sourceId)?.title));
   return watched.map(({row,title,originalTitle,sourceId,poster,customPoster})=>{
     const {room_id,source_id,selected_title,selected_poster,poster_revision,...item}=row;
     const info=metadata.get(row.media_type+':'+sourceId);
     const movie_title=title||info?.title||null;
-    return {...item,movie_title,
-      poster_key:poster||catalogPoster(originalTitle||info?.title)||info?.poster||youtubePoster(row.media_type,sourceId),
+    const saved=matchCache(cached,movie_title,item.release_year);
+    const film=saved?visibleFilm(saved.metadata):null;
+    return {...item,movie_title:!isRussian(movie_title)&&isRussian(film?.title)?film.title:movie_title,
+      ...(film?{film,release_year:film.year||item.release_year}:{}),
+      poster_key:poster||posterUrl(film?.poster_key)||catalogPoster(originalTitle||info?.title)||info?.poster||youtubePoster(row.media_type,sourceId),
       ...(canEdit?{can_edit_cover:true,poster_revision,custom_poster_url:customPoster}:{}),
     };
   });
@@ -120,30 +125,62 @@ export function mountFilmCovers(app,io) {
     [req.params.id,req.user.id]);
     ensure(rowCount,404,'Просмотр не найден.');
   }
+  // The local list has no authoritative viewing clock. Only return the
+  // signed-in viewer's visible sessions, without sending their list to a provider.
+  app.get('/api/film-watch',requireUser(async(req,res)=>{
+    rate(req);
+    const name=text(req.query.title,120);
+    const year=String(req.query.year||'');
+    ensure(name&&(!year||/^\d{4}$/.test(year)),400,'Проверь название и год.');
+    const {rows}=await query(`SELECT w.status,w.updated_at,p.credited_seconds,
+      coalesce(w.history_release_year,r.release_year,d.release_year) AS year,w.movie_id
+      FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
+      LEFT JOIN watch_movie_details d ON d.movie_id=w.movie_id
+      LEFT JOIN watch_room_movie_details r ON r.room_id=w.room_id AND r.movie_id=w.movie_id
+      WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND p.credited_seconds>0
+        AND lower(coalesce(w.history_title,r.title,d.title,w.movie_title))=lower($2)
+      ORDER BY w.started_at DESC`,[req.user.id,name]);
+    const saved=matchCache(await savedFilms(query,[name]),name,year);
+    const matched=rows.filter(row=>!year||String(row.year)===year||
+      (saved&&matchCache([saved],name,row.year)));
+    if(!matched.length||saved===false||(!year&&new Set(matched.map(row=>row.year)).size>1))
+      return res.json({watch:null});
+    const latest=matched[0];
+    const status=latest.status==='running'&&Date.now()-new Date(latest.updated_at)>25000?'interrupted':latest.status;
+    res.json({watch:{status,seconds:matched.reduce((n,row)=>n+Number(row.credited_seconds),0)}});
+  }));
   app.get('/api/film-details',requireUser(async (req,res)=>{
     rate(req);
     const name=text(req.query.title,120);
     ensure(name.length>=2,400,'Название фильма неизвестно.');
     const year=String(req.query.year||'');
-    const {rows:cached}=await query(`SELECT title,release_year,metadata FROM film_metadata_cache WHERE lower(title)=lower($1) AND ($2='' OR release_year::text=$2) ORDER BY updated_at DESC LIMIT 2`,[name,year]);
-    if(cached.length===1){
-      const row=cached[0];
-      if (!row.metadata.overview && !row.metadata.overview_original && imdbId(row.metadata.id)) {
-        const film=await movieDetails(row.metadata.id);
-        if(film.overview) await query(`UPDATE film_metadata_cache SET metadata=$3,updated_at=now() WHERE title=$1 AND release_year=$2 AND metadata=$4::jsonb`,[row.title,row.release_year,JSON.stringify(film),JSON.stringify(row.metadata)]);
-        return res.json({film});
-      }
-      if(row.metadata.overview && (row.metadata.overview_language==='ru' || isRussian(row.metadata.overview))) return res.json({film:row.metadata});
-      const film=await localizeFilm(row.metadata);
-      if(film.overview_language==='ru') await query(`UPDATE film_metadata_cache SET metadata=$3,updated_at=now() WHERE title=$1 AND release_year=$2 AND metadata=$4::jsonb`,[row.title,row.release_year,JSON.stringify(film),JSON.stringify(row.metadata)]);
-      return res.json({film});
+    ensure(!year||/^\d{4}$/.test(year),400,'Проверь год выпуска.');
+    const saved=matchCache(await savedFilms(query,[name]),name,year);
+    if(saved===false)return res.json({film:null});
+    let film=saved?.metadata;
+    if(!complete(film)){
+      try{
+        if(!film){
+          const matches=(await searchMovies(name)).filter(m=>!year||String(m.release_year)===year);
+          if(matches.length!==1)return res.json({film:null});
+          film=await movieDetails(matches[0].id);
+          if(isRussian(name))film={...film,original_title:film.title,title:name};
+          await query(`INSERT INTO film_metadata_cache(title,release_year,metadata) VALUES($1,$2,$3)
+            ON CONFLICT(title,release_year) DO NOTHING`,[name,film.release_year||0,JSON.stringify(film)]);
+        }else{
+          if(imdbId(film.id)&&(!film.runtime||!film.genres?.length||!(film.overview||film.overview_original))){
+            const fresh=await movieDetails(film.id);
+            film={...fresh,...film,runtime:film.runtime||fresh.runtime,genres:film.genres?.length?film.genres:fresh.genres,
+              overview:film.overview||fresh.overview,overview_original:film.overview_original||fresh.overview_original};
+          }else if(!isRussian(film.overview))film=await localizeFilm(film);
+          if(JSON.stringify(film)!==JSON.stringify(saved.metadata))
+            await query(`UPDATE film_metadata_cache SET metadata=$3,updated_at=now()
+              WHERE title=$1 AND release_year=$2 AND metadata=$4::jsonb`,
+              [saved.title,saved.release_year,JSON.stringify(film),JSON.stringify(saved.metadata)]);
+        }
+      }catch(error){if(!film||!(error instanceof HttpError))throw error;}
     }
-    if(cached.length>1)return res.json({film:null});
-    const matches=(await searchMovies(name)).filter(m=>!year||String(m.release_year)===year);
-    if(matches.length!==1)return res.json({film:null});
-    const film=await movieDetails(matches[0].id);
-    if(film.overview_language==='ru') await query(`INSERT INTO film_metadata_cache(title,release_year,metadata) VALUES($1,$2,$3) ON CONFLICT(title,release_year) DO NOTHING`,[name,film.release_year||0,JSON.stringify(film)]);
-    res.json({film});
+    res.json({film:visibleFilm(film)});
   }));
   app.get('/api/watch-history/:id/cover-search',requireUser(async (req,res)=>{
     await editableWatch(req);
