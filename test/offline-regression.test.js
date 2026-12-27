@@ -35,10 +35,12 @@ function fixtureStore(){
   const db={async query(sql,args){
     const [id,a,b]=args;const q=sql.replace(/\s+/g,' ').trim();
     if(q.startsWith('SELECT pg_advisory_xact_lock'))return result([]);
+    if(q==="SELECT metrics->'retained' AS carry FROM achievement_progress_snapshots WHERE user_id=$1")
+      return result(snapshots.has(id)?[{carry:snapshots.get(id).metrics.retained??null}]:[]);
     if(q.startsWith('SELECT version,metrics'))return result(snapshots.has(id)?[snapshots.get(id)]:[]);
     if(q.startsWith('SELECT 1 FROM achievement_jobs'))return result(jobs.has(id)?[{}]:[]);
     if(q.startsWith('DELETE FROM achievement_jobs')){jobs.delete(id);return result([]);}
-    if(q.startsWith('WITH intervals AS MATERIALIZED')){scans++;return result([metrics.get(id)||{}]);}
+    if(q.startsWith('WITH intervals AS MATERIALIZED')){scans++;return result([{...metrics.get(id)}]);}
     if(q.startsWith('SELECT achievement_id,earned_at FROM user_achievements'))return result([...owned(id)].filter(([,v])=>!q.includes('notified_at IS NULL')||!v.notified_at).map(([achievement_id,v])=>({achievement_id,earned_at:v.earned_at})));
     if(q.startsWith('INSERT INTO user_achievements')){const rows=[];for(const key of a){if(!owned(id).has(key)){const v={earned_at:new Date(now++),notified_at:null};owned(id).set(key,v);rows.push({achievement_id:key,earned_at:v.earned_at});}}return result(rows);}
     if(q.startsWith('INSERT INTO achievement_progress_snapshots')){snapshots.set(id,{version:a,metrics:JSON.parse(b)});return result([]);}
@@ -56,6 +58,21 @@ test('offline store: retrospective snapshot, preservation, account isolation, du
   const first=await collection(f.db,'old');assert.equal(first.items.length,20);assert.equal(first.items.find(x=>x.id==='first-frame').earnedAt.valueOf(),1);assert(first.items.find(x=>x.id==='closer').earnedAt);assert.equal(f.snapshots.get('old').version,BACKFILL_VERSION);
   const reads=f.scans();await collection(f.db,'old');assert.equal(f.scans(),reads);assert.equal((await collection(f.db,'new')).items.some(x=>x.earnedAt),false);
   f.metrics.set('old',{});f.jobs.add('old');const refreshed=await collection(f.db,'old');assert(refreshed.refreshed);assert.equal(refreshed.items.find(x=>x.id==='closer').progress,10800);assert(!f.jobs.has('old'));
+});
+test('offline store: retain personal totals exactly once across recalculations',async()=>{
+  const f=fixtureStore(),retained={seconds:15,messages:2,friends:1};
+  f.metrics.set('one',{seconds:'5'});
+  f.snapshots.set('one',{version:BACKFILL_VERSION,metrics:{retained}});
+  for(let n=0;n<2;n++){
+    f.jobs.add('one');
+    await collection(f.db,'one');
+    assert.deepEqual(f.snapshots.get('one').metrics,{seconds:'20',messages:'2',friends:'1',retained});
+  }
+  await collection(f.db,'two');
+  assert.deepEqual(f.snapshots.get('two').metrics,{});
+  f.jobs.add('one');
+  f.snapshots.get('one').metrics.retained={completed:1};
+  await assert.rejects(collection(f.db,'one'),/Invalid historical total/);
 });
 test('offline store: competing claims, exact ACK, duplicate rejection, expiry and retry',async()=>{
   const f=fixtureStore();f.metrics.set('a',{completed:1,pairSeconds:10800});
