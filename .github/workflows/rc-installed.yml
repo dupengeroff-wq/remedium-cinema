@@ -1,0 +1,20 @@
+name: Installed RC app check
+on:
+  push:
+    branches: ['qa/cs2-standalone-20261228']
+    paths: ['qa/cs2-standalone.py', '.github/workflows/rc-installed.yml']
+permissions:
+  contents: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/rc-app"
+          source "$RUNNER_TEMP/rc-app/bin/activate"
+          pip install -q playwright==1.56.0
+          RC_IDLE=975 xvfb-run -a python -u qa/cs2-standalone.py
