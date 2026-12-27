@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,createHash} from 'node:crypto';
@@ -80,7 +81,7 @@ test('production pair policy on synthetic PostgreSQL, private documents, invite,
   assert.equal((await call('/api/auth/me',old.cookie)).status,200);
   assert.equal((await (await call('/api/auth/me',old.cookie)).json()).user,null);
   assert.equal((await call('/api/auth/recover','',{login:'qa_bob',password:f.password,confirmation:f.password,code:'x'.repeat(24)})).status,403);
-  for(const route of ['/api/auth/register','/register','/api/register','/api/admin/register','/api/auth/signup']){
+  for(const route of ['/api/auth/register','/register','/api/register','/api/admin/register','/api/auth/signup','/api/admin/users','/api/invites/register','/api/auth/register/']){
     const res=await call(route,a,{login:'blocked',nickname:'QA',password:f.password,confirmation:f.password});
     assert([403,404].includes(res.status),route);
   }
@@ -161,4 +162,11 @@ test('legacy imports require a reviewed exclusion and an explicit, existing crea
   await assert.rejects(db.exec(await fixtureMigration(owner,randomUUID())),/Owner UUID missing/);
   await db.exec(await fixtureMigration(owner,a));
   assert.deepEqual((await db.query("SELECT id FROM users WHERE role='creator'")).rows,[{id:a}]);
+});
+
+test('login shell and both account clients omit registration and creator codes',()=>{
+  for(const name of ['public/login.html','public/js/core/account.js','account.js']){
+    const client=readFileSync(new URL('../'+name,import.meta.url),'utf8');
+    assert.doesNotMatch(client,/register|signup|creatorCode|созда(ть|йте) аккаунт|регистраци/iu,name);
+  }
 });

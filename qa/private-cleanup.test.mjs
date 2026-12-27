@@ -13,14 +13,14 @@ import {fixtureMigration} from '../test/fixture-migrations.js';
 import {calculate} from '../src/server/modules/achievements/store.js';
 import {rehearse} from '../scripts/private-cleanup/rehearse.mjs';
 
-async function temporaryAdapter(t){
+async function preTransitionReference(t){
   const dir=await mkdtemp(join(tmpdir(),'rc-counter-'));
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const folder='src/server/modules/achievements';
   await cp(new URL('../'+folder,import.meta.url),join(dir,folder),{recursive:true});
   await writeFile(join(dir,'package.json'),'{"type":"module"}');
   const patch=fileURLToPath(new URL('../scripts/private-cleanup/preserve-progress.patch',import.meta.url));
-  execFileSync('git',['apply',patch],{cwd:dir,stdio:'pipe'});
+  execFileSync('git',['apply','--reverse',patch],{cwd:dir,stdio:'pipe'});
   return (await import(pathToFileURL(join(dir,folder,'store.js')))).calculate;
 }
 
@@ -28,10 +28,10 @@ async function seed(db,ids){
   const q=db.query.bind(db);
   const [owner,peer,third,fourth,fifth]=ids;
   await q('CREATE TABLE schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
-  const end=migrationFiles.indexOf('027_admin_recovery.sql');
+  const end=migrationFiles.indexOf('028_personal_symbols.sql');
   assert(end>0);
   for(const name of migrationFiles.slice(0,end+1)){
-    assert(Number(name.slice(0,3))<=27);
+    assert(Number(name.slice(0,3))<=28);
     await q(await fixtureMigration(name,owner));
     await q('INSERT INTO schema_migrations(name) VALUES($1)',[name]);
     if(name==='001_accounts.sql'){
@@ -89,7 +89,7 @@ async function seed(db,ids){
 
 test('PC.09 · loopback PostgreSQL, no remote fixture or real identity', {timeout:100000},async t=>{
   assert.notEqual(process.env.REMEDIUM_TEST_NEON_QA,'1');
-  const adapted=await temporaryAdapter(t);
+  const original=await preTransitionReference(t);
   const fixture=await nativePostgresFixture();
   const db=new pg.Client({connectionString:fixture.database,ssl:false});
   let connected=false;
@@ -101,8 +101,8 @@ test('PC.09 · loopback PostgreSQL, no remote fixture or real identity', {timeou
   const q=db.query.bind(db);
   const watch=await seed(db,ids);
   const stats=async fn=>Promise.all([owner,peer].map(async id=>(await fn(db,id)).items));
-  const baseline=await stats(calculate);
-  assert.deepEqual(await stats(adapted),baseline);
+  const baseline=await stats(original);
+  assert.deepEqual(await stats(calculate),baseline);
   const count=async table=>(await q('SELECT count(*)::int AS n FROM '+table)).rows[0].n;
   let plan;
   await t.test('predicted survivors and aggregate offsets, no changes after rehearsal',async()=>{
@@ -131,11 +131,11 @@ test('PC.09 · loopback PostgreSQL, no remote fixture or real identity', {timeou
   await t.test('repeat recalculation and new watch increments without recrediting old totals',async()=>{
     assert(plan);
     await rehearse(db,ids,plan,async()=>{
-      assert.deepEqual(await stats(adapted),baseline);
-      assert.deepEqual(await stats(adapted),baseline);
+      assert.deepEqual(await stats(calculate),baseline);
+      assert.deepEqual(await stats(calculate),baseline);
       const [a,b]=[owner,peer].sort();
       await q('INSERT INTO shared_watch_intervals VALUES($1,$2,$3,10031)',[watch,a,b]);
-      const after=await stats(adapted);
+      const after=await stats(calculate);
       const seconds=list=>list.find(x=>x.metric==='seconds').current;
       for(const i of [0,1])assert.equal(seconds(after[i]),seconds(baseline[i])+5);
     });

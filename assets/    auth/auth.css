@@ -101,7 +101,6 @@ html:has(.auth-universe[open]){overflow:hidden}
 .auth-input input::placeholder{color:#aaa}
 .auth-input .btn{background:none;border:0;padding:8px;margin-right:-6px;display:grid;place-items:center}
 .auth-form .auth-submit,.auth-codes>.btn{width:100%;font-weight:650;min-height:48px}
-.auth-owner{font-size:13px;color:#bbb}.auth-owner[open] summary{margin-bottom:8px}
 .auth-codes h3{margin:10px 0 0}.auth-codes p{margin:0}.auth-code-box{position:relative}
 .auth-code-box pre{padding:14px 46px 14px 14px;margin:0;font:clamp(12px,1.2vw,16px)/1.45 ui-monospace,monospace;word-break:break-all}
 .auth-code-box button{position:absolute;top:6px;right:6px;padding:6px;display:grid;place-items:center}
@@ -125,12 +124,12 @@ html:has(.auth-universe[open]){overflow:hidden}
 .auth-moon{mask-image:radial-gradient(circle closest-side,#000 91%,#000d 95%,transparent 100%)}
 
 @media(min-width:960px){
- .auth-universe:not([data-mode=register]) .auth-panel h2{position:relative;max-width:none;padding-right:clamp(60px,7vw,100px)}
- .auth-universe:not([data-mode=register]) .auth-panel h2::before{
+ .auth-universe[data-mode] .auth-panel h2{position:relative;max-width:none;padding-right:clamp(60px,7vw,100px)}
+ .auth-universe[data-mode] .auth-panel h2::before{
    content:"";position:absolute;right:5px;top:40%;width:clamp(46px,5.8vw,83px);height:16px;border-radius:50%;
    border-top:1px solid #d9d9d9;border-bottom:1px solid #ffffff35;transform:rotate(-30deg)
  }
- .auth-universe:not([data-mode=register]) .auth-panel h2::after{
+ .auth-universe[data-mode] .auth-panel h2::after{
    content:"✦";position:absolute;right:0;top:9%;font:400 19px/1 system-ui;color:#e4e4e4
  }
 }
