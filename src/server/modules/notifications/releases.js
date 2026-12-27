@@ -2,6 +2,13 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.0',date:'2026-12-27',title:'Лунная заставка',
+    summary:'По новой ссылке входа во время запуска кинозала видна анимация с Zero Two. Когда кинозал готов, открывается твоя страница или форма входа.',
+    features:[{title:'Вход в кинозал',description:'Если соединение прервётся, можно повторить попытку.',demo:'opening'}],
+    improvements:[{title:'Лунный свет',description:'Дымка и световые частицы плавно движутся над водой. Если на устройстве включено уменьшение движения, фон остаётся неподвижным.'}],
+    fixes:[]
+  },
+  {
     version:'1.4.1',date:'2026-12-27',title:'Сведения о фильмах',
     summary:'Открой постер в коллекции или истории, чтобы увидеть описание, длительность фильма и учтённое время просмотра.',
     features:[],improvements:[],
