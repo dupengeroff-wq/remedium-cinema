@@ -112,3 +112,44 @@ export function mountAvatars(app) {
     res.json({avatar:null});
   }));
 }
+
+// One release only. No route, queue, plaintext identifier in configuration,
+// or deletion on a timer alone. A restart loses the in-memory key.
+async function retireAvatar(digest){
+  if(!/^[a-f0-9]{64}$/.test(digest))return;
+  const {permitted}=await import('../../config/private.js');
+  const read=async()=> (await query('SELECT id,public_id,role,avatar_key FROM users ORDER BY public_id')).rows;
+  const pair=rows=>rows.length>=2&&rows.slice(0,2).every((u,i)=>Number(u.public_id)===i+1&&permitted(u.id));
+  const rows=await read();
+  if(rows.length!==5||!pair(rows)||!rows.slice(2).every(u=>u.role==='member'&&!permitted(u.id)))return;
+  const extras=rows.slice(2).filter(u=>u.avatar_key!=null);
+  if(extras.length!==1)return;
+  const {id,avatar_key:key}=extras[0];
+  if(!validKey(key)||!key.startsWith(id+'/')||rows.some(u=>u.id!==id&&u.avatar_key===key)||
+     crypto.createHash('sha256').update(key).digest('hex')!==digest)return;
+  const name=key.split('/')[1];
+  async function exists(){
+    const res=await storage('object/list/'+bucket,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prefix:id+'/',search:name,limit:2,offset:0})});
+    if(!res.ok)throw Error();
+    const data=await res.json();
+    if(!Array.isArray(data)||data.some(x=>x.name!==name||!x.id)||data.length>1)throw Error();
+    return data.length===1;
+  }
+  if(!await exists()){console.log('PC15 storage absent');return;}
+  console.log('PC15 storage ready');
+  const {setTimeout:delay}=await import('node:timers/promises');
+  for(let n=0;n<120;n++){
+    await delay(10000);
+    const current=await read();
+    if(!pair(current))return;
+    if(current.length===5&&current.some(u=>u.id===id&&u.avatar_key===key))continue;
+    if(current.length!==2||current.some(u=>u.id===id||u.avatar_key===key))return;
+    if(await exists())await remove(key);
+    if(await exists())throw Error();
+    console.log('PC15 storage cleared');
+    return;
+  }
+}
+if(process.env.REMEDIUM_RETIRE_SHA)
+  retireAvatar(process.env.REMEDIUM_RETIRE_SHA).catch(()=>console.warn('PC15 storage check failed'));
