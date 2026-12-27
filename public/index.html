@@ -6,6 +6,8 @@
 <style id="stage6-critical">/* First paint is neutral even while styles/scripts are still arriving. */
 html{color-scheme:dark;background:#060606}
 .appearance-gate{display:none}
+html[data-rc-arrival]:not([data-boot-retry]) .appearance-gate,
+html[data-rc-arrival] #entry:not([data-entry-phase="error"],[data-entry-phase="auth"]){display:none!important}
 html[data-appearance-pending] #cinemaContent{visibility:hidden}
 html[data-appearance-pending] .appearance-gate{position:fixed;inset:0;z-index:101;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f5f5f5;background:#060606;font:14px/1.4 system-ui,-apple-system,sans-serif;padding:18px 14px;text-align:center}
 .appearance-gate strong{font-size:13px;letter-spacing:.16em}
@@ -19,6 +21,21 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{display:block}
 <script id="stage6-bootstrap">/* Stage6: one early, credentialed, no-store identity read; no theme cache. */
 (()=>{
  const root=document.documentElement;
+ if(/^\?arrival=[12]$/.test(location.search)){
+   try{history.replaceState(history.state,'','/'+location.hash)}catch{}
+   root.dataset.rcArrival='';
+   const release=()=>{
+     const entry=document.getElementById('entry');
+     if(!root.hasAttribute('data-appearance-pending')&&entry&&
+       (entry.classList.contains('hidden')||entry.dataset.entryPhase==='error'||entry.dataset.entryPhase==='auth'||
+        entry.querySelector('#entryStatus button'))){
+       delete root.dataset.rcArrival;
+       observer.disconnect();
+     }
+   };
+   const observer=new MutationObserver(release);
+   observer.observe(root,{attributes:true,childList:true,subtree:true,attributeFilter:['class','data-appearance-pending','data-entry-phase']});
+ }
  let slowTimer, retryTimer, armed=false;
  const ctrl=typeof AbortController==='function'?new AbortController():null;
  const deadline=setTimeout(()=>ctrl?.abort(),16000);

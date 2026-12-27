@@ -6,10 +6,10 @@
   function stop(){
     ++generation;clearTimeout(timer);active?.abort();
   }
-  function failed(){stop();retry.hidden=false}
+  function failed(){stop();document.documentElement?.classList.remove('depart');retry.hidden=false}
   function begin(){
     if(window.top!==window.self)return;
-    stop();retry.hidden=true;
+    stop();retry.hidden=true;document.documentElement?.classList.remove('depart');
     const id=generation, end=performance.now()+105000;
     let backoff=850;
     async function probe(){
@@ -18,14 +18,15 @@
       if(left<=0||!navigator.onLine)return failed();
       active=new AbortController();
       const request=active;
-      const timeout=setTimeout(()=>request.abort(),Math.min(9000,left));
+      const timeout=setTimeout(()=>request.abort(),Math.min(24000,left));
       try{
         const res=await fetch(origin+'/ready',{credentials:'omit',cache:'no-store',redirect:'error',
           referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:active.signal});
         if(res.status===200&&/^application\/json(?:;|$)/i.test(res.headers.get('content-type')||'')&&
            (await res.json())?.ok===true&&id===generation&&performance.now()<end){
           stop();
-          location.replace(origin+'/?arrival=1');
+          document.documentElement?.classList.add('depart');
+          location.replace(origin+'/?arrival=2');
           return;
         }
       }catch{/* Offline, CORS errors and provider HTML never qualify as ready. */}

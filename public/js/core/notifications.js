@@ -203,7 +203,7 @@
       image.src='/opening/moon.webp';
       image.alt='Zero Two на фоне луны и моря';
       image.loading='lazy';
-      demo.append(image,el('small','Фон при открытии кинозала'));
+      demo.append(image,el('strong','REMEDIUM CINEMA'),el('small','Фон при открытии кинозала'));
     } else if(type==='private'){
       const art=el('span',null,'rc-release-demo-icon');art.append(icon('lock'));
       demo.append(art,el('strong','Частный кинозал'),el('small','Поддерживаются только официальные ссылки VK Видео'));

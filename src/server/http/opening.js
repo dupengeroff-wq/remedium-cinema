@@ -23,28 +23,9 @@ export function mountOpening(app){
   });
 }
 
-const css=readFileSync(path.join(publicDir,'opening','start.css'),'utf8').replace('url(moon.webp)','url(/opening/moon.webp)');
-const header=`
-<link rel="preload" href="/opening/moon.webp" as="image" fetchpriority="high">
-<style id="rc-first-paint">
-html:has(#rc-sky){background:#19040f!important;overflow:hidden!important}
-body:has(#rc-sky) .appearance-gate{visibility:hidden!important}
-${css}
-</style>
-<script defer src="/opening/scene.js"></script>
-<script defer src="/opening/effects.js"></script>
-<script defer src="/opening/sky.js"></script>
-<script defer src="/opening/arrival.js"></script>`;
-function shell(file){
-  return readFileSync(path.join(publicDir,file),'utf8')
-    .replace(/<meta charset="utf-8">/i,tag=>tag+header)
-    .replace(/<body[^>]*>/i,tag=>tag+'<div id="rc-sky" aria-hidden="true"></div>');
-}
-const login=shell('login.html'),cinema=shell('index.html');
-
-// The caller has already selected the permitted document. Never choose by query string.
-export function sendArrival(req,res,member){
-  if(req.originalUrl!=='/?arrival=1')return false;
-  res.set('Cache-Control','private, no-store').type('html').send(member?cinema:login);
-  return true;
-}
+// Keep the public first paint inside the installed worker, independently of Cache Storage.
+// The image and scripts come from the same versioned entry as the static site.
+export const homeDocument=readFileSync(path.join(publicDir,'opening','index.html'),'utf8')
+  .replace('href="moon.webp"','href="/opening/moon.webp"');
+export const workerSource="self.rcHome="+JSON.stringify(homeDocument)+";\n"+
+  readFileSync(path.join(publicDir,'remedium-sw.js'),'utf8');

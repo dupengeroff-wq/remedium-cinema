@@ -8,15 +8,15 @@
   const listeners=new AbortController(), options={signal:listeners.signal};
   const make=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
   let frame=0;
-  function paint(){
-    if(!host.isConnected||!art.naturalWidth)return;
+  function paint(image=art){
+    if(!host.isConnected||!image.naturalWidth)return;
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
     const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(1760000/(w*h)));
     const canvas=make(Math.round(w*ratio),Math.round(h*ratio));
     const ctx=canvas.getContext('2d',{alpha:false});
     if(!ctx)return;
-    MoonScene.paint(ctx,art,canvas.width,canvas.height,make);
+    MoonScene.paint(ctx,image,canvas.width,canvas.height,make);
     host.replaceChildren(canvas);
     if(reduce.matches||!host.animate)return;
     for(const obj of MoonScene.effects(w,h)){
@@ -34,18 +34,14 @@
       if(document.hidden)anim.pause();
     }
   }
-  function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
+  function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>paint(art.naturalWidth?art:preview))}
   function visible(){for(const a of host.getAnimations({subtree:true}))document.hidden?a.pause():a.play()}
   addEventListener('resize',resize,options);
   document.addEventListener('visibilitychange',visible,options);
   reduce.addEventListener('change',resize,options);
-  art.onload=paint;
-  art.src=new URL('moon.webp',document.currentScript.src);
-  window.retireSky=async()=>{
-    listeners.abort();cancelAnimationFrame(frame);
-    art.onload=null;
-    try{
-      if(!reduce.matches&&host.animate)await host.animate([{opacity:1},{opacity:0}],{duration:540,easing:'ease-in-out',fill:'forwards'}).finished;
-    }finally{host.remove()}
-  };
+  const preview=new Image();
+  preview.onload=()=>{if(!art.naturalWidth)paint(preview)};
+  preview.src=document.getElementById('rc-mini').src;
+  art.onload=()=>paint();
+  art.src=document.querySelector('link[as="image"]').href;
 })();

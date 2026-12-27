@@ -1,12 +1,9 @@
 'use strict';
 
 const prefix='remedium-app-public-';
-const cacheName=prefix+'v2';
+const cacheName=prefix+'v3';
 const opening='/opening/index.html';
-const openingTypes=new Map([
-  [opening,'text/html'],['/opening/start.css','text/css'],['/opening/moon.webp','image/webp'],
-  ...['scene','effects','wake','sky','arrival'].map(name=>['/opening/'+name+'.js','text/javascript'])
-]);
+const openingTypes=new Map([[opening,'text/html'],['/opening/moon.webp','image/webp']]);
 const offline='/offline-v1.html';
 const icon='/assets/pwa/remedium-192-v1.png';
 const publicAssets=new Set([...openingTypes.keys(),offline,icon,'/assets/pwa/remedium-512-v1.png',
@@ -15,24 +12,26 @@ const uuid='[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 const deliveryId=new RegExp('^'+uuid+'$','i');
 const appPath=new RegExp('^/(?:index\\.html|friends|achievements|profile(?:/'+uuid+')?|messages(?:/'+uuid+')?)?$','i');
 
+function home(){
+  return new Response(self.rcHome,{headers:{
+    'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY',
+    'Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive'
+  }});
+}
+
 self.addEventListener('install',event=>{
   // This worker only caches public static assets; activate after those are ready.
   event.waitUntil((async()=>{
     const entries=await Promise.all([...publicAssets].map(async path=>{
+      if(path===opening){
+        if(!self.rcHome?.includes('id="rc-sky"'))throw new Error('Public entry missing');
+        return [path,home()];
+      }
       const response=await fetch(path,{credentials:'omit',cache:'reload',redirect:'error'});
       const mime=openingTypes.get(path)||(path===offline?'text/html':'image/png');
       const received=response.headers.get('Content-Type')?.split(';')[0];
       if(!response.ok||!(received===mime||(mime==='text/javascript'&&received==='application/javascript')))
         throw new Error('Public app asset unavailable');
-      if(path===opening){
-        const html=await response.text();
-        if(!html.includes('id="rc-sky"')||!html.includes('src="wake.js"'))throw new Error('Unexpected public document');
-        const body=html.replace(/(src|href)="([a-z]+\.(?:js|css|webp))"/g,'$1="/opening/$2"');
-        return [path,new Response(body,{headers:{
-          'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY',
-          'Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive'
-        }})];
-      }
       // Drain each small asset as it arrives, before waiting for the other fetches.
       return [path,new Response(await response.blob(),{headers:{"Content-Type":mime}})];
     }));
@@ -59,17 +58,9 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(request.mode!=='navigate'||!appPath.test(url.pathname))return;
-  // Only a bare home launch can show the public shell. An arrival, push link
-  // or deep link always goes through the server and is never stored.
-  if(url.pathname==='/'&&!url.search){
-    event.respondWith((async()=>{
-      try{
-        const cache=await caches.open(cacheName);
-        const shell=await cache.match(opening);
-        if(shell&&await cache.match('/opening/wake.js'))return shell;
-      }catch{}
-      return fetch(request);
-    })());
+  // No network document before readiness. Cache eviction alone cannot expose the provider.
+  if((url.pathname==='/'||url.pathname==='/index.html')&&!url.search){
+    event.respondWith(Promise.resolve(home()));
     return;
   }
   event.respondWith(fetch(request).catch(async()=>{

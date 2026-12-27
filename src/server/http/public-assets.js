@@ -1,4 +1,4 @@
-import {sendArrival} from './opening.js';
+import {workerSource} from './opening.js';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {catalogPosters} from '../modules/watch/media.js';
@@ -49,7 +49,6 @@ app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/mess
 });
 app.get(['/', '/index.html'], (req, res) => {
   res.set('Cache-Control', 'private, no-store');
-  if(sendArrival(req,res,true))return;
   if(!compressed.send('index.html',req,res))res.sendFile(path.join(publicDir, 'index.html'));
 });
 app.get('/manifest.webmanifest',(_,res)=>{
@@ -59,7 +58,7 @@ app.get('/manifest.webmanifest',(_,res)=>{
 app.get('/remedium-sw.js',(_,res)=>{
   res.type('js').set({'Cache-Control':'no-cache','Service-Worker-Allowed':'/',
     'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'"});
-  res.sendFile(path.join(publicDir,'remedium-sw.js'));
+  res.send(workerSource);
 });
 app.get('/offline-v1.html',(_,res)=>{
   res.set('Cache-Control','public, max-age=31536000, immutable');

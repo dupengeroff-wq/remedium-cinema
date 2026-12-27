@@ -32,7 +32,7 @@ function harness(answer){
 }
 test('active service: first response, no minimum wait',async()=>{
   const h=harness((_,json)=>json({ok:true}));
-  await h.flush();assert.deepEqual(h.go,[site+'/?arrival=1']);
+  await h.flush();assert.deepEqual(h.go,[site+'/?arrival=2']);
   assert.equal(h.calls.length,1);const {opt,now}=h.calls[0];
   assert.equal(now,0);assert.equal(opt.credentials,'omit');assert.equal(opt.cache,'no-store');
   assert.equal(opt.redirect,'error');assert.equal(opt.referrerPolicy,'no-referrer');
