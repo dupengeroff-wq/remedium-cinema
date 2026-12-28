@@ -14,6 +14,7 @@ test('private pages mask the initial render, without duplicating session lookup 
     assert.match(document,/class="appearance-retry"/);
     assert.doesNotMatch(document,/id="rc-sky"|id="vkReview"/);
   }
+  assert.match(await read('index.html'),/data-from-opening/);
   assert.match(await read('index.html'),/Добро пожаловать .*во Вселенную ♡/);
   const player=await read('js/cinema/app.js');
   assert.match(player,/socket\.timeout\(12000\)\.emit\('join'/);
