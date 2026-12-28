@@ -68,6 +68,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
     p.goto(launcher,wait_until='commit')
     p.wait_for_selector('.auth-universe[open] .auth-submit',timeout=135000)
     p.wait_for_selector('#rc-sky',state='detached',timeout=12000)
+    log('initial login visible',round(monotonic()-t,3))
+    assert 'RC signal provider' not in events and 'RC signal stale' not in events
+    assert events.count('RC signal sky')==1 and events.count('doc app 200')==1
+    assert all('RC signal '+k in events for k in ('title','art','bar'))
     p.wait_for_function('()=>!!navigator.serviceWorker.controller',timeout=20000)
     log('browser entry, seconds',round(monotonic()-t,3))
     session=ctx.new_cdp_session(p)
@@ -98,7 +102,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
         assert 'RC signal stale' not in events,events
         assert events.count('RC signal sky')<=1 and 'RC signal provider' not in events,events
         assert app.url==base and app.locator('#cinemaContent').count()==0
+        log('final worker and navigation',app.evaluate("()=>[!!navigator.serviceWorker.controller,performance.getEntriesByType('navigation').map(n=>[n.name.endsWith('?arrival=3'),Math.round(n.workerStart),Math.round(n.responseStart)])]"))
         if idle and check=='first':
+            code=visitor.wait(timeout=155)
+            assert code==0
             assert events.count('doc app 200')==1,events
             assert all('RC signal '+k in events for k in ('title','art','bar')),events
         else:
