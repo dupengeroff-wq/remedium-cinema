@@ -737,15 +737,18 @@ $('load').onclick = async () => {
   setMovieSourceStatus('Проверяем ссылку…');
   updateHost();
   try {
-    let response = await request('media', {url});
-    if(response.error===CinemaVK.unreviewed&&viewer?.canControl){
-      const current=()=>sourceAttempt===attempt&&inRoom&&isHost&&room===attempt.room&&$('url').value.trim()===url;
-      if(!current())return;
-      setMovieSourceStatus('Ожидаем подтверждения владельца…');
-      if(!await confirmVK(url,current))return finishMovieSourceAttempt(attempt,'Подтверждение отменено.');
-      if(!current())return;
-      response=await request('media',{url});
+    // A cancelled review must not consume a room media-change command.
+    // Previously known links go straight to the authoritative Socket.IO check.
+    const current=()=>sourceAttempt===attempt&&inRoom&&isHost&&room===attempt.room&&$('url').value.trim()===url;
+    if(viewer?.canControl&&watchReview.get(CinemaVK.parse(url).url)!==''){
+      try{
+        const canonical=await checkedWatchSource(url,current);
+        if(current())watchReview.set(canonical,'');
+      }catch(error){return finishMovieSourceAttempt(attempt,error.message);}
     }
+    if(!current())return finishMovieSourceAttempt(attempt,'Контекст комнаты изменился.');
+    const response=await request('media',{url});
+    if(response.error===CinemaVK.unreviewed)watchReview.delete(CinemaVK.parse(url).url);
     if (sourceAttempt !== attempt) return;
     if (!response.ok) return finishMovieSourceAttempt(attempt, response.error || 'Не удалось загрузить видео');
     attempt.accepted = true;
