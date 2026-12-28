@@ -49,7 +49,7 @@ if '--fresh' in sys.argv:
         browser.close()
         sys.exit(0)
 
-with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
+with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
     ctx=pw.chromium.launch_persistent_context(profile,executable_path='/usr/bin/google-chrome',headless=False,
        args=['--no-first-run','--disable-default-apps'],no_viewport=True)
     ctx.add_init_script(script)
