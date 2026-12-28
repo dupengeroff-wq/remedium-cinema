@@ -4,7 +4,6 @@ import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {randomUUID} from 'node:crypto';
 
-const entry=await readFile(new URL('../public/opening/index.html',import.meta.url),'utf8');
 const source=await readFile(new URL('../public/remedium-sw.js',import.meta.url),'utf8');
 
 function harness(){
@@ -20,12 +19,8 @@ function harness(){
     delete:async key=>storage.delete(key)
   };
   const origin='https://cinema.fixture.invalid';
-  let responseFor=async url=>{
-    const types={png:'image/png',js:'application/javascript',webp:'image/webp',css:'text/css',html:'text/html'};
-    const body=url.startsWith('/opening/')?await readFile(new URL('../public'+url,import.meta.url)):url;
-    return new Response(body,{headers:{'Content-Type':types[url.split('.').at(-1)]}});
-  };
-  const self={rcHome:entry.replace('href="moon.webp"','href="/opening/moon.webp"'),location:{origin},skipWaiting:async()=>{skipped++;},addEventListener:(event,fn)=>handlers.set(event,fn),
+  let responseFor=(url)=>new Response(url,{headers:{'Content-Type':url.endsWith('.png')?'image/png':'text/html'}});
+  const self={location:{origin},skipWaiting:async()=>{skipped++;},addEventListener:(event,fn)=>handlers.set(event,fn),
     clients:{claim:async()=>{},matchAll:async()=>[],openWindow:async url=>opened.push(url)},
     registration:{showNotification:async(...value)=>shown.push(value)},
     navigator:{setAppBadge:async n=>badges.push(n),clearAppBadge:async()=>badges.push(0)}};
@@ -44,8 +39,8 @@ test('worker scope only caches public app assets and leaves API, private media a
   const h=harness();
   await h.dispatch('install');
   assert.equal(h.skipped,1);
-  const cache=h.storage.get('remedium-app-public-v3');
-  assert.equal(cache.size,7);
+  const cache=h.storage.get('remedium-app-public-v1');
+  assert.equal(cache.size,5);
   assert(h.requests.every(r=>r.options.credentials==='omit'&&r.options.redirect==='error'));
   h.storage.set('remedium-app-public-old',new Map());h.storage.set('other-site-cache',new Map());
   await h.dispatch('activate');
@@ -59,30 +54,10 @@ test('worker scope only caches public app assets and leaves API, private media a
   assert.equal(h.dispatch('fetch',event('/', 'navigate','POST')),undefined);
   assert.equal(h.dispatch('fetch',event('/assets/pwa/remedium-192-v1.png','cors','GET',{Range:'bytes=0-8'})),undefined);
   assert.equal(h.dispatch('fetch',event('/assets/pwa/remedium-192-v1.png?other=1')),undefined);
-  assert.deepEqual([...cache.keys()].filter(k=>k.startsWith('/opening/')).sort(),
-    ['index.html','moon.webp'].map(x=>'/opening/'+x));
-  const shell=await h.dispatch('fetch',event('/','navigate'));
-  const html=await shell.clone().text();
-  assert.match(html,/href="\/opening\/moon.webp"/);
-  assert.match(html,/aria-label="REMEDIUM CINEMA"/);
-  assert.match(html,/data:image\/webp;base64/);
-  assert.equal((html.match(/id="rc-sky"/g)||[]).length,1);
-  assert.doesNotMatch(html,/privateLogin|cinemaContent/);
-  const original=h.storage.get('remedium-app-public-v3');
-  h.storage.delete('remedium-app-public-v3');
-  const before=h.requests.length;
-  assert.equal(await (await h.dispatch('fetch',event('/','navigate'))).text(),html);
-  assert.equal(h.requests.length,before);
-  h.storage.set('remedium-app-public-v3',original);
-  assert.equal(cache.has('/'),false);
-  assert.equal(cache.has('/?arrival=2'),false);
-  h.respond(()=>new Response('from private gate'));
-  const arrival=await h.dispatch('fetch',event('/?arrival=2','navigate'));
-  assert.equal(await arrival.text(),'from private gate');
   h.respond(()=>{throw Error('offline');});
   const fallback=await h.dispatch('fetch',event('/?room=private&invite=private','navigate'));
   assert.equal(await fallback.text(),'/offline-v1.html');
-  assert.equal(cache.size,7);
+  assert.equal(cache.size,5);
 });
 
 test('worker verifies the current authenticated device before displaying or opening a push',async()=>{

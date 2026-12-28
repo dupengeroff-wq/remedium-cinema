@@ -1,4 +1,3 @@
-import {mountOpening} from './opening.js';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {authFor} from '../modules/auth/index.js';
@@ -10,7 +9,6 @@ const resources=new Set(['/health','/ready','/account.js','/assets/auth/auth.css
 const auth=new Set(['login','recover','recovery-request','recovery-status','recovery-complete'].map(k=>'/api/auth/'+k));
 const documentPath=/^\/(?:index\.html|achievements|friends|profile(?:\/[^/]+)?|messages(?:\/[^/]+)?)?\/?$/;
 export function privateGate(app){
-  mountOpening(app);
   app.get('/robots.txt',(_,res)=>res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
   app.get('/sitemap.xml',(_,res)=>res.sendStatus(404));
   app.all('/api/auth/register',(_,res)=>res.status(403).json({error:'Регистрация закрыта.'}));

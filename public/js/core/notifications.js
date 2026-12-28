@@ -198,13 +198,7 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='opening'){
-      const image=el('img');
-      image.src='/opening/moon.webp';
-      image.alt='Zero Two на фоне луны и моря';
-      image.loading='lazy';
-      demo.append(image,el('strong','REMEDIUM CINEMA'),el('small','Фон при открытии кинозала'));
-    } else if(type==='private'){
+    if(type==='private'){
       const art=el('span',null,'rc-release-demo-icon');art.append(icon('lock'));
       demo.append(art,el('strong','Частный кинозал'),el('small','Поддерживаются только официальные ссылки VK Видео'));
     } else if(type==='push-style'){
