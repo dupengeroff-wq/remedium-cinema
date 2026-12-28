@@ -58,7 +58,7 @@ export function snapshotRoom(room) {
 
 export function createRoomState(reviews) {
 const rooms = new Map();
-function hydrateRoom(record, nickname) {
+function hydrateRoom(record, nickname, approvals=reviews) {
   const {id}=record;
   if(rooms.has(id)) return rooms.get(id);
   const saved=isRecord(record.state)?record.state:{};
@@ -68,7 +68,7 @@ function hydrateRoom(record, nickname) {
   room.guestId=record.guest_id;
   room.guestToken=record.guest_id?.replaceAll('-','') || null;
   room.identityKey=isToken(saved.identityKey)?saved.identityKey:room.identityKey;
-  const checked=reviewSource(saved.media?.url,reviews);
+  const checked=reviewSource(saved.media?.url,approvals);
   room.media=checked.media??null;
   // Keep the original record across unrelated chat/room saves, never emit its URL.
   if(saved.media&&!room.media)room.quarantine={media:saved.media,mediaId:saved.mediaId,error:checked.error};

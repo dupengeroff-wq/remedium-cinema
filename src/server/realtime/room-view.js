@@ -85,7 +85,7 @@ export function sendInbox(room, token) {
 
 export function roomHistory(room) {
   return room.history.slice(-100).reverse().map(({url,id,title,poster,at})=>{
-    const {media,error}=reviewSource(url);
+    const {media,error}=reviewSource(url,room.sourceReviews);
     return {id,title,poster,at,...(media?{url:media.url}:{error})};
   });
 }

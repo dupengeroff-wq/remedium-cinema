@@ -45,7 +45,8 @@ BEGIN
       ('025_remove_zero_two_white_theme.sql', ARRAY[]::text[]),
       ('026_new_year_night_theme.sql', ARRAY[]::text[]),
       ('027_admin_recovery.sql', ARRAY['admin_recovery_settings','admin_recovery_requests']::text[]),
-      ('028_personal_symbols.sql', ARRAY[]::text[])
+      ('028_personal_symbols.sql', ARRAY[]::text[]),
+      ('029_vk_source_reviews.sql', ARRAY['vk_source_reviews']::text[])
     ) AS expected(migration, relations)
   LOOP
     known := array_append(known, required.migration);

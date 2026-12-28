@@ -300,6 +300,7 @@ function enterRoom() {
 }
 
 function clearAccountRoom() {
+  $('vkReview').close();
   clearConnectionIssue();reconnect.suspend();
   inRoom=false;joinFlight=0;viewer=null;isHost=false;selfPublicId=null;
   socket.disconnect();
@@ -610,11 +611,11 @@ movieSourceToggle.onclick = () => {
 };
 $('movieSourceClose').onclick = () => closeMovieSource(true);
 document.addEventListener('pointerdown', event => {
-  if (!movieSourcePanel.hidden && !movieSourcePanel.contains(event.target) &&
+  if (!$('vkReview').open && !movieSourcePanel.hidden && !movieSourcePanel.contains(event.target) &&
       !movieSourceToggle.contains(event.target)) closeMovieSource(false);
 }, true);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !movieSourcePanel.hidden) {
+  if (event.key === 'Escape' && !$('vkReview').open && !movieSourcePanel.hidden) {
     event.preventDefault(); event.stopPropagation(); closeMovieSource(true);
   }
 }, true);
@@ -650,6 +651,13 @@ function finishMovieSourceAttempt(attempt, error = '') {
   if (sourceAttempt !== attempt) return;
   cancelMovieSourceAttempt();
   setMovieSourceStatus(error);
+  if(error&&attempt.accepted&&viewer?.canControl){
+    const fix=RC.button('Указать код плеера VK',async()=>{
+      const current=()=>!sourceAttempt&&inRoom&&isHost&&room===attempt.room&&$('url').value.trim()===attempt.url;
+      if(await confirmVK(attempt.url,current,true)&&current())$('load').click();
+    });
+    movieSourceStatus.append(document.createElement('br'),fix);
+  }
   updateHost();
   if (!error && $('url').value.trim() === attempt.url) closeMovieSource(true);
 }
@@ -672,6 +680,53 @@ const movieSourcePlaybackObserver = new MutationObserver(refreshMovieSourceConfi
 for (const id of ['playerStatus','nativePlaybackHint']) {
   movieSourcePlaybackObserver.observe($(id), {childList:true, characterData:true, subtree:true, attributes:true, attributeFilter:['class']});
 }
+// Never insert the supplied markup. Only the exact VK player address
+// is sent to the server, where the domain and both IDs are checked again.
+function vkPlayerInput(value){
+  const pasted=value.trim();
+  if(!pasted)return '';
+  const src=/^<iframe\s+[^<>]*?\bsrc\s*=\s*(["'])([^"'<>]+)\1[^<>]*>\s*<\/iframe>$/i.exec(pasted);
+  return (src?src[2]:pasted).replaceAll('&amp;','&');
+}
+function confirmVK(raw,current,edit=false){
+  const source=CinemaVK.parse(raw),dialog=$('vkReview'),owner=viewer?.id;
+  if(!viewer?.canControl||!source||!current()||dialog.open)return Promise.resolve(false);
+  $('vkReviewPage').href=source.url;
+  $('vkReviewKey').textContent='Видео '+source.key;
+  $('vkReviewPlayer').value='';
+  $('vkReviewOptions').open=edit;
+  $('vkReviewError').textContent='';
+  const submit=$('vkApprove');
+  submit.disabled=false;
+  return new Promise(resolve=>{
+    let accepted=false,closed=false;
+    const valid=()=>!closed&&dialog.open&&current()&&viewer?.canControl&&owner===viewer.id;
+    dialog.addEventListener('close',()=>{
+      closed=true;submit.onclick=null;
+      $('vkReviewPlayer').value='';
+      resolve(accepted);
+    },{once:true});
+    submit.onclick=async()=>{
+      if(submit.disabled)return;
+      if(!valid()){if(!closed)dialog.close();return;}
+      submit.disabled=true;
+      $('vkReviewError').textContent='';
+      try{
+        const player=vkPlayerInput($('vkReviewPlayer').value);
+        if(edit&&!player)throw Error('Вставьте официальный код плеера VK для этого ролика.');
+        const result=await RC.api('/api/media/approve',{method:'POST',body:{url:source.url,confirmed:true,player},signal:AbortSignal.timeout(15000)});
+        if(!valid()){if(!closed)dialog.close();return;}
+        accepted=result.url===source.url;
+        if(accepted)watchReview.set(source.url,'');
+        dialog.close();
+      }catch(error){
+        if(valid())$('vkReviewError').textContent=error.message||'Не удалось сохранить подтверждение.';
+      }finally{if(valid())submit.disabled=false;}
+    };
+    dialog.showModal();
+  });
+}
+
 $('load').onclick = async () => {
   if (!inRoom || !isHost || sourceAttempt) return;
   const url = $('url').value.trim();
@@ -682,7 +737,15 @@ $('load').onclick = async () => {
   setMovieSourceStatus('Проверяем ссылку…');
   updateHost();
   try {
-    const response = await request('media', {url});
+    let response = await request('media', {url});
+    if(response.error===CinemaVK.unreviewed&&viewer?.canControl){
+      const current=()=>sourceAttempt===attempt&&inRoom&&isHost&&room===attempt.room&&$('url').value.trim()===url;
+      if(!current())return;
+      setMovieSourceStatus('Ожидаем подтверждения владельца…');
+      if(!await confirmVK(url,current))return finishMovieSourceAttempt(attempt,'Подтверждение отменено.');
+      if(!current())return;
+      response=await request('media',{url});
+    }
     if (sourceAttempt !== attempt) return;
     if (!response.ok) return finishMovieSourceAttempt(attempt, response.error || 'Не удалось загрузить видео');
     attempt.accepted = true;
@@ -1815,10 +1878,16 @@ function watchLinkSummaryUpdate(){
  $('watchLinkSummary').textContent=source||'Ссылка не добавлена';
 }
 watchLinkManage.onclick=()=>watchOpenAction('Link');
-async function checkedWatchSource(raw){
+async function checkedWatchSource(raw,current){
  const expected=CinemaVK.parse(raw);
  if(!expected)throw Error(CinemaVK.unsupported);
- const result=await RC.api('/api/media/check',{method:'POST',body:{url:raw}});
+ let result;
+ try{result=await RC.api('/api/media/check',{method:'POST',body:{url:raw}});}
+ catch(error){
+  if(!current||error.status!==422||error.message!==CinemaVK.unreviewed||!viewer?.canControl)throw error;
+  if(!await confirmVK(raw,current))throw Error('Подтверждение отменено.');
+  return expected.url;
+ }
  if(result?.url!==expected.url)throw Error(CinemaVK.unavailable);
  return expected.url;
 }
@@ -1831,7 +1900,7 @@ $('watchLinkForm').onsubmit=async e=>{
   const submit=e.currentTarget.querySelector('[type=submit]');
   if(submit.disabled)return;
   submit.disabled=true;
-  try{value=await checkedWatchSource(raw)}
+  try{value=await checkedWatchSource(raw,()=>watchLinkDialog.open&&watchAction===action&&watchLinkDraft.value.trim()===raw)}
   catch(error){if(watchAction===action)$('watchLinkError').textContent=error.message;return}
   finally{submit.disabled=false}
   if(!watchLinkDialog.open||action!==watchAction||watchLinkDraft.value.trim()!==raw)return;

@@ -582,6 +582,26 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
     <footer><button class="btn" type="button" id="watchEditCancel">Отмена</button><button class="btn" type="submit">Сохранить</button></footer>
   </form>
 </dialog>
+<dialog id="vkReview" class="cinema-tool watch-item-dialog" aria-labelledby="vkReviewTitle">
+  <header class="cinema-tool-head">
+    <h2 id="vkReviewTitle" tabindex="-1" autofocus>Проверка VK Видео</h2>
+    <button class="cinema-tool-close rc-modal-close" type="button" aria-label="Закрыть"></button>
+  </header>
+  <div class="cinema-tool-body">
+    <a id="vkReviewPage" class="btn" target="_blank" rel="noopener noreferrer">Открыть в VK Видео</a>
+    <p class="watch-note" id="vkReviewKey"></p>
+    <p>Проверьте, кто опубликовал видео и разрешил ли правообладатель его показ через встроенный плеер VK.</p>
+    <details id="vkReviewOptions">
+      <summary>Код плеера VK (необязательно)</summary>
+      <label>Если VK выдал код встраивания, вставьте его сюда.
+        <input id="vkReviewPlayer" class="field" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="Код или адрес плеера VK">
+      </label>
+    </details>
+    <p class="watch-note">Нажимая «Подтвердить», я подтверждаю правомерность публикации и встраивания этого видео для обоих зрителей.</p>
+    <div role="alert" id="vkReviewError"></div>
+    <footer><button type="button" class="btn">Отмена</button><button type="button" class="btn primary" id="vkApprove">Подтвердить</button></footer>
+  </div>
+</dialog>
 <dialog id="watchLinkDialog" class="cinema-tool watch-item-dialog" aria-labelledby="watchLinkTitle" aria-describedby="watchLinkName">
   <header class="cinema-tool-head">
     <h2 id="watchLinkTitle" tabindex="-1">Ссылка на фильм</h2>

@@ -25,7 +25,7 @@ export async function transaction(work){
   return db.transaction(tx=>work(client(tx)));
 }
 
-export async function reserveFixture(tls,{reviews={},setup}={}){
+export async function reserveFixture(tls,{reviews={},setup,withVK=false}={}){
   if(db||process.env.REMEDIUM_TEST_NEON_QA==='1')throw Error('Requires a fresh local test process');
   const owner=randomUUID(),member=randomUUID(),outside=randomUUID();
   const secret=()=>randomBytes(24).toString('base64url');
@@ -41,10 +41,10 @@ export async function reserveFixture(tls,{reviews={},setup}={}){
   const io=new Server(server);
   const close=async()=>{await io.close();await db.close();};
   try{
-    const end=migrationFiles.indexOf('027_admin_recovery.sql');
+    const end=migrationFiles.indexOf(withVK?'029_vk_source_reviews.sql':'027_admin_recovery.sql');
     if(end<0)throw Error('Missing recovery schema');
     for(const name of migrationFiles.slice(0,end+1)){
-      if(Number(name.slice(0,3))>27)throw Error('Unexpected migration');
+      if(Number(name.slice(0,3))>(withVK?29:27))throw Error('Unexpected migration');
       await db.exec(await fixtureMigration(name,owner));
       if(name==='001_accounts.sql'){
         for(const [i,id] of [owner,member,outside].entries()){

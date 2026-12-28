@@ -4,7 +4,7 @@ import {personalSymbols} from '../config/personal-symbols.js';
 import {validatedZone,startAwards} from '../modules/achievements/index.js';
 import {touchReturnActivity} from '../modules/auth/return-welcome.js';
 import {query} from '../db/pool.js';
-import {reviewSource} from '../modules/playback/media.js';
+import {reviewSource,sourceReviews} from '../modules/playback/media.js';
 import {authFor,sessionActive} from '../modules/auth/index.js';
 import {HttpError,sameOrigin,uuid} from '../http/helpers.js';
 import {ownRoom,getRoomRecord,admitGuest,newInvite,saveRoom} from '../modules/rooms/index.js';
@@ -183,11 +183,14 @@ io.on('connection', socket => {
         if(free) rooms.delete(free.id);
         else return fail('Сервер пока не может открыть ещё одну комнату.');
       }
-      const room=hydrateRoom(record,record.owner_id===auth.id?auth.nickname:null);
+      const recent=Array.isArray(record.history)?record.history.slice(-100).map(item=>item?.url):[];
+      const approvals=await sourceReviews(query,[record.state?.media?.url,...recent]);
+      const room=hydrateRoom(record,record.owner_id===auth.id?auth.nickname:null,approvals);
       await inRoomOrder(room,async ()=>{
         const access=await admitGuest(record.id,auth.id,payload?.invite,
           ()=>[...room.users.values()].some(user=>!user.isHost && user.accountId!==auth.id));
         if(!socket.connected)return;
+        room.sourceReviews={...approvals,...room.sourceReviews};
         await openChat(room,access.guest_id);
         if(!socket.connected)return;
         const isHost=access.owner_id===auth.id;
@@ -233,7 +236,8 @@ io.on('connection', socket => {
     const room = roomFor(socket);
     if (!member(socket)?.isHost) return fail('Менять фильм может только создатель');
     if(room.finishing) return fail('Завершаем текущий фильм.');
-    const {media,error}=reviewSource(payload?.url);
+    const reviews=await sourceReviews(query,[payload?.url]);
+    const {media,error}=reviewSource(payload?.url,reviews);
     if(error)return fail(error);
     const nextMediaId=uid();
     await openChat(room,room.guestId,{mediaId:nextMediaId,renew:true});
@@ -245,6 +249,7 @@ io.on('connection', socket => {
     }
     room.playbackKey=nextMediaId;
     room.quarantine=null;
+    room.sourceReviews={...room.sourceReviews,[media.key]:reviews[media.key]};
     room.media = media;
     room.mediaId = nextMediaId;
     room.title = clean(payload?.title, 120) || defaultTitle(media);
@@ -470,11 +475,12 @@ io.on('connection', socket => {
         && Date.now() < room.roulette.startedAt + room.roulette.duration) {
       return fail('Рулетка уже крутится');
     }
+    const reviews=await sourceReviews(query,entries.slice(0,180).map(item=>item?.source));
     const items = entries.slice(0, 180)
       .filter(isRecord)
       .map(item => {
         const name=clean(item.name,120);
-        const source=reviewSource(item.source).media;
+        const source=reviewSource(item.source,reviews).media;
         return {name,poster:posterUrl(item.poster)||catalogPoster(name),movie:source?movieKey(source):null};
       })
       .filter(item => item.name);
