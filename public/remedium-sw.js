@@ -1,22 +1,37 @@
 'use strict';
 
 const prefix='remedium-app-public-';
-const cacheName=prefix+'v1';
+const cacheName=prefix+'v4';
+const opening='/opening/index.html';
+const openingTypes=new Map([[opening,'text/html'],['/opening/moon.webp','image/webp']]);
 const offline='/offline-v1.html';
 const icon='/assets/pwa/remedium-192-v1.png';
-const publicAssets=new Set([offline,icon,'/assets/pwa/remedium-512-v1.png',
+const publicAssets=new Set([...openingTypes.keys(),offline,icon,'/assets/pwa/remedium-512-v1.png',
   '/assets/pwa/remedium-touch-v1.png','/assets/pwa/remedium-maskable-v1.png']);
 const uuid='[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 const deliveryId=new RegExp('^'+uuid+'$','i');
 const appPath=new RegExp('^/(?:index\\.html|friends|achievements|profile(?:/'+uuid+')?|messages(?:/'+uuid+')?)?$','i');
 
+function home(){
+  return new Response(self.rcHome,{headers:{
+    'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY',
+    'Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive'
+  }});
+}
+
 self.addEventListener('install',event=>{
   // This worker only caches public static assets; activate after those are ready.
   event.waitUntil((async()=>{
     const entries=await Promise.all([...publicAssets].map(async path=>{
+      if(path===opening){
+        if(!self.rcHome?.includes('id="rc-sky"'))throw new Error('Public entry missing');
+        return [path,home()];
+      }
       const response=await fetch(path,{credentials:'omit',cache:'reload',redirect:'error'});
-      const mime=path===offline?'text/html':'image/png';
-      if(!response.ok||!response.headers.get('Content-Type')?.startsWith(mime))throw new Error('Public app asset unavailable');
+      const mime=openingTypes.get(path)||(path===offline?'text/html':'image/png');
+      const received=response.headers.get('Content-Type')?.split(';')[0];
+      if(!response.ok||!(received===mime||(mime==='text/javascript'&&received==='application/javascript')))
+        throw new Error('Public app asset unavailable');
       // Drain each small asset as it arrives, before waiting for the other fetches.
       return [path,new Response(await response.blob(),{headers:{"Content-Type":mime}})];
     }));
@@ -43,6 +58,23 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(request.mode!=='navigate'||!appPath.test(url.pathname))return;
+  // The actual authenticated navigation doubles as the warm check. Never put
+  // a personalized response in Cache Storage or issue a second warm request.
+  const inside=request.referrer?.startsWith(self.location.origin+'/');
+  if(!inside&&!url.search&&(url.pathname==='/'||url.pathname==='/index.html')){
+    event.respondWith((async()=>{
+      try{
+        const page=await fetch(request);
+        if(page.headers.get('X-RC-Document')==='1'||page.type==='opaqueredirect')return page;
+        // A provider interstitial is HTML too. Only the application's marker
+        // distinguishes it from the real login and private documents.
+        if(page.status<500&&page.status!==200)return page;
+        page.body?.cancel().catch(()=>{});
+      }catch{/* The inline shell also offers a network retry. */}
+      return home();
+    })());
+    return;
+  }
   event.respondWith(fetch(request).catch(async()=>{
     const fallback=await (await caches.open(cacheName)).match(offline);
     return fallback||new Response('Нет подключения. Повтори попытку после восстановления сети.',

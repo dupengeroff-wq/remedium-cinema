@@ -1,3 +1,4 @@
+import {workerSource} from './opening.js';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {catalogPosters} from '../modules/watch/media.js';
@@ -26,7 +27,7 @@ const publicFiles = Object.freeze({
 
 const appearanceText = Object.freeze([
   'achievement-notice.css','achievement-notice.js','directory.css','appearance.js','stage7-viewport.js','site.css','approved-tokens.css','approved-layout.css',
-  'default.css','zero-two.css','coraline.css','appearance-gate.css','stage6-motion.css','stage7-responsive.css','stage8-ratings.css'
+  'default.css','zero-two.css','coraline.css','stage6-motion.css','stage7-responsive.css','stage8-ratings.css'
 ]);
 const catalogBody='const LOCAL_POSTERS = Object.freeze('+JSON.stringify(catalogPosters)+');';
 const themeBody='window.CinemaThemeContract = '+JSON.stringify(browserThemeContract)+';';
@@ -57,7 +58,7 @@ app.get('/manifest.webmanifest',(_,res)=>{
 app.get('/remedium-sw.js',(_,res)=>{
   res.type('js').set({'Cache-Control':'no-cache','Service-Worker-Allowed':'/',
     'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'"});
-  res.sendFile(path.join(publicDir,'remedium-sw.js'));
+  res.send(workerSource);
 });
 app.get('/offline-v1.html',(_,res)=>{
   res.set('Cache-Control','public, max-age=31536000, immutable');

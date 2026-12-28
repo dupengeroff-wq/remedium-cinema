@@ -78,7 +78,7 @@ html[data-site-theme="coraline"] :is(.profile-tools .profile-edit,.profile-edit,
 html[data-site-theme="coraline"] .profile-view .profile-actions .btn{
  background:var(--coraline-control)!important;color:var(--rc-ink)!important;border:1px solid var(--coraline-quiet)!important;box-shadow:var(--coraline-glow)!important;
 }
-html[data-site-theme="coraline"] :is(.cinema-tool:not(#watchlist),.social-dialog,.picker,.site-question,#finishMovieDialog,.auth-about,#entry .modal,.ac-detail){
+html[data-site-theme="coraline"] :is(.cinema-tool:not(#watchlist),.social-dialog,.picker,.site-question,#finishMovieDialog,.auth-about,.ac-detail){
  background:var(--coraline-dialog)!important;border:1px solid var(--coraline-edge)!important;box-shadow:var(--coraline-glow),0 16px 40px #0008!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--rc-ink);
 }

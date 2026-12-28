@@ -40,7 +40,7 @@ html:not([data-site-theme]) .own-profile-card .profile-tools .profile-edit .soci
 }
 html:not([data-site-theme]) .profile-view .profile-actions .btn{background:var(--rc-default-micro)!important;color:var(--rc-ink)!important;border:1px solid var(--rc-default-edge)!important;box-shadow:var(--rc-default-reflect)!important}
 html:not([data-site-theme]) .profile-actions .profile-friend-status .social-icon{color:var(--rc-ink)}
-html:not([data-site-theme]) :is(.cinema-tool,.social-dialog,.picker,.site-question,#finishMovieDialog,.auth-about,#entry .modal){
+html:not([data-site-theme]) :is(.cinema-tool,.social-dialog,.picker,.site-question,#finishMovieDialog,.auth-about){
  background:var(--rc-default-dialog)!important;border:1px solid var(--rc-default-edge)!important;box-shadow:inset 0 1px #ffffff28,0 16px 40px #0008!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--rc-ink)
 }

@@ -88,7 +88,7 @@ html[data-site-theme="hello-kitty-pink"] :is(.social-panel,.profile-view .profil
 html[data-site-theme="hello-kitty-pink"] :is(.stat,.person-row,.history-row,.feature-entry,#watchlist .watch-item,.roulette-stage,.roulette-card,.direct-bubble,.social-avatar,.watch-poster,.rating-summary){
   background:var(--kitty-field)!important;border-color:var(--kitty-soft-line)!important;box-shadow:var(--kitty-glow)!important;
 }
-html[data-site-theme="hello-kitty-pink"] :is(.cinema-tool,.social-dialog,#finishMovieDialog,.picker,.site-question,.auth-about,#entry .modal,#watchlist.cinema-tool){
+html[data-site-theme="hello-kitty-pink"] :is(.cinema-tool,.social-dialog,#finishMovieDialog,.picker,.site-question,.auth-about,#watchlist.cinema-tool){
   border:1px solid var(--kitty-line)!important;border-radius:var(--rc-radius-dialog);background:var(--kitty-dialog)!important;box-shadow:var(--kitty-glow)!important;
 }
 html[data-site-theme="hello-kitty-pink"] .profile-kitty .profile-name-heart{position:absolute;margin-inline-start:.27em;pointer-events:none}

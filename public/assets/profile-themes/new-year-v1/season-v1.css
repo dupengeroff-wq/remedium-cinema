@@ -139,10 +139,6 @@ html[data-winter-theme] body #wishSend .btn.primary:not(:disabled){
   background:linear-gradient(152deg,#507ba5,#12314c 76%)!important;
   border-color:#e4f6ff!important;box-shadow:inset 0 0 9px #cce9ffaa,0 0 7px #8acbff7d!important;
 }
-html[data-winter-theme] body #entry.overlay:not(.hidden){
-  background:linear-gradient(#03091309,#03091225),url('./welcome-night.webp') center/cover no-repeat,#050b14!important;
-}
-html[data-winter-theme] body #entry .modal{background-color:#0a1422!important;}
 html[data-winter-theme] .ac-page button.ac-flip::after{
   content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
   background:var(--winter-snow) center -2px/100% 34px no-repeat,
@@ -167,19 +163,6 @@ html[data-winter-theme] body.social-page .direct-room::before{
 }
 /* Reference states: animated page behind the welcome panel, scene embedded only
    in cinema chat, and stronger treatments for chat controls with older overrides. */
-html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden)){
-  --winter-night:url('./welcome-night.webp');
-}
-html[data-winter-theme] body.cinema-page #entry.overlay:not(.hidden){
-  background:transparent!important;
-}
-html[data-winter-theme] body.cinema-page #entry.overlay .modal{
-  background:var(--winter-snow) center -3px/100% 83px no-repeat,
-    var(--winter-corner) left bottom/69px 69px no-repeat,
-    radial-gradient(ellipse 52px 7px at 57% 100%,#eacfa35e,transparent 95%),
-    linear-gradient(147deg,#142232e0,#07111cdd 53%,#122335da)!important;
-  border-color:var(--winter-edge)!important;box-shadow:var(--winter-glass)!important;
-}
 html[data-winter-theme] body.cinema-page #cinemaChat .messages{
   background:transparent!important;
 }
@@ -223,9 +206,6 @@ html[data-winter-theme] body :is(dialog#wishCompose,dialog#wishInbox,dialog#soci
 }
 html[data-winter-theme] :is(#cinemaChat,#playerShell:not(.has-media):not(.is-fullscreen),.direct-room)::after{
   background-size:100% 78px,59px 59px,auto;
-}
-html[data-winter-theme] body.cinema-page:has(#entry:not(.hidden)) #cinemaContent > :not(.cinema-header){
-  visibility:hidden;
 }
 html[data-winter-theme] body.cinema-page #cinemaContent :is(.brand,.hero h1) .accent{color:inherit;}
 html[data-winter-theme] body.cinema-page #cinemaChat:not([hidden])::before{

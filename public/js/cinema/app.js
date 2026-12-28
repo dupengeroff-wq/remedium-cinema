@@ -236,40 +236,34 @@ for (const panel of document.querySelectorAll('.cinema-tool')) {
   });
 }
 
-let entryNoticeTimer=null;
-function clearEntryNotice(){clearTimeout(entryNoticeTimer);entryNoticeTimer=null;}
+// Authentication and room membership are independent. Only failures need UI.
+function clearConnectionIssue(){
+  $('connectionIssue').replaceChildren();
+}
 function showConnectionWait(text){
-  const status=$('entryStatus');
+  if(!viewer||inRoom)return;
+  const status=$('connectionIssue');
   status.textContent=text;
   status.append(document.createTextNode(' '),RC.button('Повторить',()=>{
     if(!viewer||inRoom||joinFlight)return;
+    clearConnectionIssue();
     if(socket.connected)enterRoom();
-    else {showConnectionWait('Подключаемся…');reconnect.schedule();}
+    else reconnect.schedule();
   }));
-}
-function waitNotice(flight=0){
-  clearEntryNotice();
-  entryNoticeTimer=setTimeout(()=>{
-    if(!viewer||inRoom||(flight&&joinFlight!==flight))return;
-    if(flight)$('entryStatus').textContent='Комната отвечает медленнее обычного…';
-    else showConnectionWait('Связь устанавливается медленнее обычного…');
-  },4000);
 }
 function enterRoom() {
   if(!viewer || !socket.connected || inRoom || joinFlight) return;
   const flight=++joinSequence;
   joinFlight=flight;
   const sent=Date.now();
-  $('entry').dataset.entryPhase='connecting';
-  $('entryStatus').textContent='Открываем кинозал…';
-  waitNotice(flight);
+  clearConnectionIssue();
+  $('status').textContent='Подключаемся…';
   socket.timeout(12000).emit('join',roomTarget,(error,response)=>{
     if(joinFlight!==flight) return;
-    clearEntryNotice();joinFlight=0;
+    joinFlight=0;
     if(error || !response?.ok || typeof response.state?.room!=='string'){
-      $('entry').classList.remove('hidden');
-      $('entry').dataset.entryPhase='error';
-      const status=$('entryStatus');
+      $('status').textContent='Не подключено';
+      const status=$('connectionIssue');
       status.textContent=response?.error||'Связь с комнатой не установилась.';
       status.append(document.createTextNode(' '),
         RC.button('Повторить',enterRoom));
@@ -293,7 +287,7 @@ function enterRoom() {
     }
     CinemaNav.setRoom(isHost?null:id);
     history.replaceState(null,'',location.pathname+(isHost?'':'?room='+encodeURIComponent(id))+location.hash);
-    $('entry').classList.add('hidden');
+    clearConnectionIssue();
     $('roomInfo').textContent='КОМНАТА · '+id;
     $('status').textContent='Подключено';
     $('status').classList.add('is-online');
@@ -306,7 +300,7 @@ function enterRoom() {
 }
 
 function clearAccountRoom() {
-  clearEntryNotice();reconnect.suspend();
+  clearConnectionIssue();reconnect.suspend();
   inRoom=false;joinFlight=0;viewer=null;isHost=false;selfPublicId=null;
   socket.disconnect();
   room=null;
@@ -322,12 +316,10 @@ function showAccountForm() {
   accountSequence++;
   document.querySelector('.cinema-tool[open]')?.close();
   clearAccountRoom();
-  $('entry').classList.remove('hidden');
-  $('entry').dataset.entryPhase='auth';
   CinemaNav.show(false);
   CinemaNav.clearUnread();
   CinemaNav.setRoom(null);
-  $('entryStatus').textContent='';
+  clearConnectionIssue();
   RC.mount($('accountEntry'),openAccount);
 }
 function openAccount(user) {
@@ -339,14 +331,13 @@ function openAccount(user) {
   CinemaNav.setUser(user);
   $('accountEntry').replaceChildren();
   CinemaNav.show(true);
-  if(!inRoom)$('entry').classList.remove('hidden');
-  $('entry').dataset.entryPhase='connecting';
-  $('entryStatus').textContent='Подключаемся…';
-  waitNotice();
+  clearConnectionIssue();
+  if(!inRoom)$('status').textContent='Подключаемся…';
   if(socket.connected) enterRoom();
   else socket.connect();
 }
 async function initAccount() {
+  clearConnectionIssue();
   CinemaAppearance.pending();
   const sequence=++accountSequence;
   try {
@@ -357,11 +348,9 @@ async function initAccount() {
   } catch (error) {
     if(sequence!==accountSequence)return;
     if(viewer){clearAccountRoom();CinemaNav.show(false);}
-    $('entry').classList.remove('hidden');
     CinemaAppearance.reveal(CinemaAppearance.defaultTheme);
-    $('entry').dataset.entryPhase='error';
-    $('entryStatus').textContent=error.message;
-    $('entryStatus').append(RC.button('Повторить',initAccount));
+    $('connectionIssue').textContent=error.message;
+    $('connectionIssue').append(RC.button('Повторить',initAccount));
   }
 }
 
@@ -1475,8 +1464,8 @@ socket.on('disconnect',()=>{
   stopTyping();clearTyping();clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
   hideReactions();
   clearPlaybackAttempt();
-  joinFlight=0;clearEntryNotice();
-  if(viewer&&!$('entry').classList.contains('hidden'))showConnectionWait('Восстанавливаем соединение…');
+  joinFlight=0;clearConnectionIssue();
+  
   $('status').textContent='Переподключение…';
   $('status').classList.remove('is-online');
   $('online').textContent='0 онлайн';
@@ -1490,7 +1479,6 @@ window.addEventListener('pageshow',event=>{
   if(event.persisted){initAccount();}
 });
 socket.on('connect_error',()=>{
-  clearEntryNotice();
   if(!inRoom&&!joinFlight)showConnectionWait('Связь с сервером пока недоступна.');
   reconnect.schedule();
 });

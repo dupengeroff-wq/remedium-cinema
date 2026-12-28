@@ -313,7 +313,7 @@
     function draw(){
       renderGuide(side,mode);
       screen.dataset.mode=mode;
-      const title=el('h2','Добро пожаловать во Вселенную ♡');
+      const title=el('h2',mode==='login'?'Вход в кинозал':'Восстановление доступа');
       title.id='auth-title';
       card.replaceChildren(el('small','✦ REMEDIUM CINEMA'),title);
       if(mode==='codes'){

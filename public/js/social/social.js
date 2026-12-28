@@ -2142,6 +2142,5 @@
       }
     }
   }
-  main.append(empty('Загружаем…'));
   initAccount();
 })();

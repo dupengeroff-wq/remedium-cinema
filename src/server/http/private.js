@@ -1,3 +1,4 @@
+import {mountOpening} from './opening.js';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {authFor} from '../modules/auth/index.js';
@@ -9,11 +10,13 @@ const resources=new Set(['/health','/ready','/account.js','/assets/auth/auth.css
 const auth=new Set(['login','recover','recovery-request','recovery-status','recovery-complete'].map(k=>'/api/auth/'+k));
 const documentPath=/^\/(?:index\.html|achievements|friends|profile(?:\/[^/]+)?|messages(?:\/[^/]+)?)?\/?$/;
 export function privateGate(app){
+  mountOpening(app);
   app.get('/robots.txt',(_,res)=>res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
   app.get('/sitemap.xml',(_,res)=>res.sendStatus(404));
   app.all('/api/auth/register',(_,res)=>res.status(403).json({error:'Регистрация закрыта.'}));
   app.use(wrap(async(req,res,next)=>{
     const read=['GET','HEAD'].includes(req.method);
+    if(read&&documentPath.test(req.path))res.set('X-RC-Document','1');
     if(read&&(resources.has(req.path)||/^\/assets\/pwa\/remedium-[a-z0-9-]+\.png$/.test(req.path)))return next();
     if(req.method==='POST'&&auth.has(req.path))return next();
     const member=await authFor(req,{touch:false});
