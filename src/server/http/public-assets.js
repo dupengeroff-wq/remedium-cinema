@@ -1,4 +1,3 @@
-import {workerSource} from './opening.js';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {catalogPosters} from '../modules/watch/media.js';
@@ -58,7 +57,7 @@ app.get('/manifest.webmanifest',(_,res)=>{
 app.get('/remedium-sw.js',(_,res)=>{
   res.type('js').set({'Cache-Control':'no-cache','Service-Worker-Allowed':'/',
     'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'"});
-  res.send(workerSource);
+  res.sendFile(path.join(publicDir,'remedium-sw.js'));
 });
 app.get('/offline-v1.html',(_,res)=>{
   res.set('Cache-Control','public, max-age=31536000, immutable');
