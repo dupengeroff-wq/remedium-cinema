@@ -482,6 +482,13 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   <nav aria-label="Разделы кинозала"><ul class="cinema-menu-list"></ul></nav>
 </aside>
 <div id="entry" class="overlay"><div class="modal"><div class="eyebrow">✦ REMEDIUM CINEMA</div><h2>Добро пожаловать <span class="accent">во Вселенную ♡</span></h2><div id="accountEntry"></div><p id="entryStatus" role="status"></p></div></div>
+<script>
+if(document.documentElement.hasAttribute('data-from-opening')){
+  const entry=document.getElementById('entry');
+  entry.dataset.entryPhase='connecting';
+  document.getElementById('entryStatus').textContent='Подключаемся…';
+}
+</script>
 <dialog id="personalSymbol" class="cinema-tool" aria-labelledby="symbolTitle" aria-describedby="symbolHint">
   <div class="cinema-tool-head">
     <h2 id="symbolTitle" tabindex="-1" autofocus>Персональный символ</h2>
