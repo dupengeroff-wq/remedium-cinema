@@ -199,8 +199,8 @@ export function mountCollection(main,socket,accountId,active,fail){
   window.addEventListener('online',refresh);
   window.addEventListener('offline',status);
   status();
-  const ready=refresh();
-  const dispose=()=>{
+  refresh();
+  return ()=>{
     disposed=true;
     for(const view of tiles.values())view.dispose();
     tiles.clear();
@@ -213,6 +213,4 @@ export function mountCollection(main,socket,accountId,active,fail){
     window.removeEventListener('offline',status);
     main.classList.remove('ac-page');
   };
-  dispose.ready=ready;
-  return dispose;
 }

@@ -18,12 +18,17 @@ test('private pages mask the initial render, without duplicating session lookup 
   const player=await read('js/cinema/app.js');
   assert.match(player,/socket\.timeout\(12000\)\.emit\('join'/);
   assert.doesNotMatch(player,/confirmVK|vkReview|media\/approve/);
-  assert.match(await read('js/social/social.js'),/CinemaAppearance\.hold\(\)/);
+  assert.doesNotMatch(await read('js/social/social.js'),/CinemaAppearance\.hold\(\)/);
+  assert.doesNotMatch(await read('assets/profile-themes/appearance.js'),/pageHold/);
+  assert.match(await read('assets/profile-themes/appearance-gate.css'),/rc-entry-loading 1\.65s/);
+  assert.match(player,/entryStatus'\)\.textContent='Открываем кинозал…'/);
 });
 test('public shell includes current scene and only indeterminate motion',async()=>{
   const shell=await read('opening/index.html');
   for(const name of ['start.css','scene.js','effects.js','sky.js','layers.js','wake.js'])
     assert.ok(shell.includes(await read('opening/'+name)),name+' requires rebuild');
+  // No timed removal of the wordmark or dimmed plate before document replacement.
+  assert.doesNotMatch(shell,/\bdepart\b/);
   assert.match(shell,/class="rc-beam" aria-hidden="true"/);
   assert.doesNotMatch(shell,/aria-valuenow|<progress|<meter/);
 });

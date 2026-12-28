@@ -23,7 +23,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:#16030b;color-scheme:d
 @media(prefers-reduced-motion:reduce){.rc-beam::before,.rc-beam::after{animation:none;transform:translateX(69%)}}
 html[data-paused] .rc-beam::before,html[data-paused] .rc-beam::after{animation-play-state:paused}
 #rc-again:not([hidden])~.rc-beam{display:none}
-.depart .rc-beam{opacity:0}
 
 .rc-brand{position:fixed;z-index:2;pointer-events:none;left:50%;bottom:max(10.8%,calc(53px + env(safe-area-inset-bottom,0px)));
  transform:translateX(-50%);margin:0;white-space:nowrap;text-align:center;color:#fff4ea;
@@ -44,8 +43,3 @@ html[data-paused] .rc-beam::before,html[data-paused] .rc-beam::after{animation-p
  .rc-brand{font-size:min(4.5vw,8.2vh,80px);bottom:max(13.6%,calc(34px + env(safe-area-inset-bottom,0px)))}
 }
 @media(max-height:550px) and (orientation:portrait){.rc-brand{font-size:min(7vw,5.6vh)}}
-@media(prefers-reduced-motion:no-preference){
- .rc-beam{transition:opacity .2s ease}
- .depart .rc-brand{opacity:0;transform:translate(-50%,3px);transition:opacity .21s ease,transform .24s ease}
- .depart #rc-sky{opacity:.42;transition:opacity .31s ease-in-out}
-}

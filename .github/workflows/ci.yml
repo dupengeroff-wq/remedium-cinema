@@ -67,7 +67,7 @@ jobs:
           tools_line=$(grep -Fn 'href="/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2-modal-15"' /tmp/remedium-index.html | cut -d: -f1)
           last_theme_line=$(grep -Fn 'href="/assets/profile-themes/coraline.css?v=3"' /tmp/remedium-index.html | cut -d: -f1)
           test "$tools_line" -gt "$last_theme_line"
-          grep -Fq 'src="/social.js?v=settings-layout-2-history-cards-17-1-154"' /tmp/remedium-index.html
+          grep -Fq 'src="/social.js?v=settings-layout-2-history-cards-17-1-cs41-155"' /tmp/remedium-index.html
           grep -Fq '<dialog id="socialDialog"' /tmp/remedium-index.html
       - name: Verify original dark Zero Two stylesheet
         run: |
@@ -113,7 +113,7 @@ jobs:
             "$BASE_URL/assets/profile-themes/site.css?v=settings-layout-2"
             "$BASE_URL/assets/profile-themes/zero-two.css?v=154"
             "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2-modal-15"
-            "$BASE_URL/social.js?v=settings-layout-2-history-cards-17-1-154"
+            "$BASE_URL/social.js?v=settings-layout-2-history-cards-17-1-cs41-155"
             "$BASE_URL/assets/profile-themes/zero-two-original.jpeg"
             "$BASE_URL/assets/profile-themes/zero-two-white.webp"
             "$BASE_URL/app.js" "$BASE_URL/api/dialogs" "$BASE_URL/admin"

@@ -6,10 +6,10 @@
   function stop(){
     ++generation;clearTimeout(timer);active?.abort();
   }
-  function failed(){stop();document.documentElement?.classList.remove('depart');retry.hidden=false}
+  function failed(){stop();retry.hidden=false}
   function begin(){
     if(window.top!==window.self)return;
-    stop();retry.hidden=true;document.documentElement?.classList.remove('depart');
+    stop();retry.hidden=true;
     const id=generation, end=performance.now()+105000;
     let backoff=850;
     async function probe(){
@@ -25,7 +25,6 @@
         if(res.status===200&&/^application\/json(?:;|$)/i.test(res.headers.get('content-type')||'')&&
            (await res.json())?.ok===true&&id===generation&&performance.now()<end){
           stop();
-          document.documentElement?.classList.add('depart');
           location.replace(origin+'/?arrival=3');
           return;
         }

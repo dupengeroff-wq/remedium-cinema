@@ -51,18 +51,7 @@
     if(quality()==='light')document.documentElement.dataset.glassQuality='light';
     else delete document.documentElement.dataset.glassQuality;
   }
-  // Keep the first render covered until this page has its initial data.
-  let pageHold=null;
-  function hold(){
-    const token=pageHold={};
-    return ()=>{
-      if(pageHold!==token)return;
-      pageHold=null;
-      reveal(activeTheme());
-    };
-  }
-  function pending(reset=false) {
-    if(reset)pageHold=null;
+  function pending() {
     paintGeneration++;
     const root=document.documentElement;
     delete root.dataset.appearanceRevealed;
@@ -112,10 +101,6 @@
     if(!wasPending&&!changed){presentation();return selected;}
     if(changed&&!wasPending)pending();
     apply(selected);
-    if(pageHold){
-      prepare(selected);
-      return selected;
-    }
     const generation=++paintGeneration;
     root.dataset.appearancePhase='art';
     const waitForArt=selected==='zero-two'&&!artReady;
@@ -161,5 +146,5 @@
     };
   }
   apply(defaultTheme);
-  window.CinemaAppearance=Object.freeze({defaultTheme,choices,activeTheme,normalize,keyFor,remember,apply,createPageState,pending,hold,reveal,prepare,quality,setGlassQuality});
+  window.CinemaAppearance=Object.freeze({defaultTheme,choices,activeTheme,normalize,keyFor,remember,apply,createPageState,pending,reveal,prepare,quality,setGlassQuality});
 })();

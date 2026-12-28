@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.5',date:'2026-12-28',title:'Загрузка кинозала',
+    summary:'Вернули прежнюю загрузку разделов. Приветственная карточка и верхняя полоса при входе в кинозал сохранены.',
+    features:[],improvements:[],
+    fixes:['При запуске название и нижняя полоса остаются на фоне до перехода на сайт. Отдельный затемнённый кадр убран.']
+  },
+  {
     version:'1.5.4',date:'2026-12-28',title:'Приветствие и запуск VK Видео',
     summary:'При входе снова встречает приветствие, а во время переходов видна заставка.',
     features:[],improvements:[{title:'Переходы между разделами',description:'Заставка остаётся до загрузки основных данных страницы.'}],
