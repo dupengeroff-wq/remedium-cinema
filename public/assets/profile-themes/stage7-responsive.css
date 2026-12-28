@@ -50,20 +50,14 @@ html .auth-layout{min-width:0;padding-bottom:max(24px,var(--rc-safe-bottom))}
 @media(max-width:780px){html .auth-layout{padding-inline:max(14px,var(--rc-safe-left)) max(14px,var(--rc-safe-right))}}
 html[data-viewport-short] .auth-layout{margin-block:0 auto;flex:none;padding-top:10px}
 html[data-viewport-short] .auth-universe .auth-guide{min-height:0}
-html :is(#entry,.picker-overlay,.appearance-gate){
+html .picker-overlay{
  max-height:var(--rc-vh);box-sizing:border-box
 }
-html:is([data-appearance-pending],[data-appearance-revealed]) .appearance-gate{
- top:var(--rc-vtop);bottom:var(--rc-vbottom);
- padding:max(18px,var(--rc-safe-top)) max(14px,var(--rc-safe-right)) max(18px,var(--rc-safe-bottom)) max(14px,var(--rc-safe-left));
-}
-html #entry:not(.hidden),html .picker-overlay:not(.hidden){
+html .picker-overlay:not(.hidden){
  top:var(--rc-vtop);bottom:var(--rc-vbottom);overflow-y:auto;overscroll-behavior:contain;
  padding-left:max(14px,var(--rc-safe-left));padding-right:max(14px,var(--rc-safe-right))
 }
-html #entry .modal,html .picker{max-width:100%;min-width:0;overflow-wrap:anywhere}
-html[data-viewport-short] #entry:not(.hidden){align-items:safe center;padding-block:max(12px,var(--rc-safe-top)) max(12px,var(--rc-safe-bottom))}
-html[data-viewport-short] #entry .modal{max-height:max(0px,calc(var(--rc-vh) - var(--rc-safe-top) - var(--rc-safe-bottom) - 24px));overflow-y:auto}
+html .picker{max-width:100%;min-width:0;overflow-wrap:anywhere}
 /* Reflow long text and keep composer outside the scrollable history. */
 html :is(.profile-details,.direct-head,.direct-head .grow,.person-row .grow,.dialog-row .grow,.history-row .grow,.watch-info,.profile-settings,.auth-panel){min-width:0;overflow-wrap:anywhere}
 html :is(.direct-head,.direct-compose,.chatinput,.chathead){flex-shrink:0;min-width:0}

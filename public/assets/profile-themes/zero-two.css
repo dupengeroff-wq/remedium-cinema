@@ -88,7 +88,7 @@ html[data-site-theme="zero-two"] .profile-avatar-frame::after{
 }
 html[data-site-theme="zero-two"] .profile-crown{color:var(--rc-accent)}
 html[data-site-theme="zero-two"] .profile-history-tile{border-color:var(--zt-edge-quiet);box-shadow:var(--zt-quiet-reflection)}
-html[data-site-theme="zero-two"] :is(.cinema-tool,.social-dialog,#finishMovieDialog,.picker,.site-question,.auth-about,.auth-menu,#entry .modal,#watchlist.cinema-tool){
+html[data-site-theme="zero-two"] :is(.cinema-tool,.social-dialog,#finishMovieDialog,.picker,.site-question,.auth-about,.auth-menu,#watchlist.cinema-tool){
  background:var(--zt-glass-dialog)!important;color:var(--rc-ink);border:1px solid #ff6899c0!important;border-radius:var(--rc-radius-dialog);box-shadow:inset 0 1px 0 #ffb0cd64,inset 0 -1px 7px #ff4b7c49,0 0 17px #ff326c40,0 15px 40px #0008!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;clip-path:none
 }
@@ -142,12 +142,8 @@ html[data-site-theme="zero-two"] .cinema-nav-count:not(:empty){
   min-width:24px;height:21px;padding:0 7px;flex:none;font-variant-numeric:tabular-nums;
 }
 html[data-site-theme="zero-two"] .toast{background:var(--zt-glass-dialog)!important;color:var(--rc-ink);border-color:var(--zt-edge)!important}
-html[data-site-theme="zero-two"] :is(.auth-universe[open],#entry.overlay){background:linear-gradient(#09010608,#09010604 53%,#0801057d 100%),var(--zt-wallpaper) center/cover no-repeat!important}
+html[data-site-theme="zero-two"] :is(.auth-universe[open]){background:linear-gradient(#09010608,#09010604 53%,#0801057d 100%),var(--zt-wallpaper) center/cover no-repeat!important}
 html[data-site-theme="zero-two"] .auth-universe .auth-sky{display:none}
-html[data-site-theme="zero-two"] #entry.overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html[data-site-theme="zero-two"] #entry .modal{background:linear-gradient(145deg,#2b0618a0,#0b0108ac 55%,#510c2696)!important;-webkit-backdrop-filter:blur(var(--zt-blur-panel))!important;backdrop-filter:blur(var(--zt-blur-panel))!important}
-html[data-site-theme="zero-two"] #entry .modal h2{font-size:25px;line-height:1.16}
-html[data-site-theme="zero-two"] #entry .accent{color:var(--rc-ink)}
 html[data-site-theme="zero-two"] .auth-universe .auth-panel{animation:none}
 html[data-site-theme="zero-two"] .auth-universe .auth-input .btn{background:transparent!important;border:0!important;box-shadow:none!important}
 html[data-site-theme="zero-two"] .auth-guide small::before{background:var(--rc-accent)}
@@ -160,7 +156,7 @@ html[data-site-theme="zero-two"] .profile-theme-picker .profile-theme-descriptio
 .profile-theme-card[data-theme="none"] .profile-theme-sample{background:radial-gradient(circle at 68% 28%,#454545,#0c0c0c 45%,#020203 75%)}
 @media(min-width:700px){
  html[data-site-theme="zero-two"]:has(:is(.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about)[open]) .stage5-wallpaper{background:linear-gradient(90deg,#070105,#07010581 29%,transparent 64%),var(--zt-wallpaper) right center/auto 112% no-repeat}
- html[data-site-theme="zero-two"] :is(.auth-universe[open],#entry.overlay){background:linear-gradient(90deg,#070105,#07010581 29%,transparent 64%),var(--zt-wallpaper) right center/auto 112% no-repeat!important}
+ html[data-site-theme="zero-two"] :is(.auth-universe[open]){background:linear-gradient(90deg,#070105,#07010581 29%,transparent 64%),var(--zt-wallpaper) right center/auto 112% no-repeat!important}
 }
 @media(max-width:699px){html[data-site-theme="zero-two"] .dialogs-layout.open .direct-room{border:0!important}}
 html[data-site-theme="zero-two"][data-glass-quality="light"]{
@@ -171,7 +167,7 @@ html[data-site-theme="zero-two"][data-glass-quality="light"]{
  html[data-site-theme="zero-two"]{--zt-blur-panel:0px;--zt-blur-drawer:0px;--zt-blur-modal:4px;--zt-reflection:inset 0 1px 0 #ffa2bc32,0 1px 5px #0007;--zt-glass:linear-gradient(145deg,#320a1bd6,#11030bcc);--zt-glass-dialog:linear-gradient(145deg,#320a1bde,#0d0209e0)}
 }
 @media(prefers-reduced-motion:reduce){
- html[data-site-theme="zero-two"] :is(.cinema-menu,.star-point,.star-bridge,.auth-universe *,#entry *){animation:none!important;transition:none!important}
+ html[data-site-theme="zero-two"] :is(.cinema-menu,.star-point,.star-bridge,.auth-universe *){animation:none!important;transition:none!important}
 }
 @media(prefers-contrast:more){html[data-site-theme="zero-two"]{--zt-glass:linear-gradient(145deg,#2f0819e8,#0f0309e8);--zt-edge:#ff95b7;--zt-edge-quiet:#f77ca3}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){

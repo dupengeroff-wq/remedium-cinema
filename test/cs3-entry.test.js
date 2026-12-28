@@ -3,22 +3,20 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const read=path=>readFile(new URL('../public/'+path,import.meta.url),'utf8');
 
-test('private pages mask the initial render, without duplicating session lookup or the cold start',async()=>{
+test('private routes retain session lookup and never mount a loading screen',async()=>{
   for(const name of ['index.html','social.html']){
     const document=await read(name);
     assert.equal(document.split("fetch('/api/auth/me'").length,2);
     assert.match(document,/data-appearance-pending/);
     assert.match(document,/apple-mobile-web-app-status-bar-style" content="black-translucent"/);
-    assert.match(document,/class="appearance-gate" role="status"/);
-    assert.match(document,/class="appearance-progress"/);
-    assert.match(document,/class="appearance-retry"/);
-    assert.doesNotMatch(document,/id="rc-sky"|id="vkReview"/);
+    assert.doesNotMatch(document,/id="(?:rc-sky|entry|entryStatus|vkReview)"|appearance-gate|appearance-progress|Открываем кинозал/);
   }
-  assert.match(await read('index.html'),/Добро пожаловать .*во Вселенную ♡/);
-  const player=await read('js/cinema/app.js');
-  assert.match(player,/socket\.timeout\(12000\)\.emit\('join'/);
-  assert.doesNotMatch(player,/confirmVK|vkReview|media\/approve/);
-  assert.match(await read('js/social/social.js'),/CinemaAppearance\.hold\(\)/);
+  for(const file of ['js/cinema/app.js','js/social/social.js','js/core/account.js','assets/profile-themes/appearance.js','login.html']){
+    assert.doesNotMatch(await read(file),/['"]entryStatus['"]|appearance-gate|rc-gate-out|Открываем кинозал|Добро пожаловать во Вселенную|id="rc-sky"/);
+  }
+  assert.doesNotMatch(await read('js/cinema/app.js'),/confirmVK|vkReview|media\/approve/);
+  assert.doesNotMatch(await read('js/social/social.js'),/CinemaAppearance\.hold\(\)/);
+  assert.match(await read('js/cinema/app.js'),/socket\.timeout\(12000\)\.emit\('join'/);
 });
 test('public shell includes current scene and only indeterminate motion',async()=>{
   const shell=await read('opening/index.html');

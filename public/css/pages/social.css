@@ -7,7 +7,7 @@
 .account-owner{font-size:13px;color:#bbb}
 .account-owner summary{cursor:pointer;margin:0 0 8px}
 .form-status{font-size:13px;line-height:1.5;color:#ccc;margin:0}
-.form-status:empty,#entryStatus:empty{display:none}
+.form-status:empty{display:none}
 .recovery-list{background:#151515;border:1px solid #ffffff22;border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .cinema-header .brand{
   display:flex;align-items:baseline;gap:.45em;width:100%;
