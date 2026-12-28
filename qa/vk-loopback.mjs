@@ -1,6 +1,5 @@
-// Optional PC.10 SDK test on schema 027. No bootstrap, remote database or migrations beyond 027.
+// Local HTTP, Socket.IO and VK browser fixture on schema 029.
 import {execFileSync} from 'node:child_process';
-import {registerHooks} from 'node:module';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {reserveFixture} from '../test/reserve-fixture.js';
 
@@ -11,18 +10,9 @@ const reviews=Object.fromEntries([20,23].map(id=>['-10_'+id,
   {rights:true,available:true,embed:'https://vkvideo.ru/video_ext.php?oid=-10&id='+id}]));
 reviews['-10_21']={available:false};
 let shutdown;
-const f=await reserveFixture({cert:pem,key:pem},{reviews,async setup(io){
-  // The missing 028 preference is unrelated to playback. Use the existing default badges.
-  const symbols=new URL('../src/server/realtime/personal-symbols.js',import.meta.url).href;
-  const hook=registerHooks({resolve(spec,ctx,next){
-    if(spec!=='./personal-symbols.js'||!ctx.parentURL?.endsWith('/realtime/index.js'))return next(spec,ctx);
-    const stub='export * from '+JSON.stringify(symbols)+';export async function loadSymbols(){}';
-    return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(stub)};
-  }});
-  try{
-    const {installRealtime}=await import('../src/server/realtime/index.js');
-    ({shutdown}=installRealtime(io,async()=>{}));
-  }finally{hook.deregister();}
+const f=await reserveFixture({cert:pem,key:pem},{reviews,withVK:true,async setup(io){
+  const {installRealtime}=await import('../src/server/realtime/index.js');
+  ({shutdown}=installRealtime(io,async()=>{}));
 }});
 async function session(id){
   const token=randomBytes(32).toString('base64url');

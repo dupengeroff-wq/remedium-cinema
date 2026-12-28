@@ -9,9 +9,9 @@ const approved={rights:true,available:true,embed};
 const reviews={'-10_20':approved,'-10_21':{available:false},
   '-10_23':{...approved,embed:embed+'&id=23'},'-10_24':approved};
 
-test('VK only · authenticated HTTP and shared watch accounting on schema 027',{timeout:90000},async t=>{
+test('VK only · authenticated HTTP and shared watch accounting on schema 029',{timeout:90000},async t=>{
   let createWatchTracker;
-  const f=await reserveFixture(null,{reviews,async setup(){
+  const f=await reserveFixture(null,{reviews,withVK:true,async setup(){
     ({createWatchTracker}=await import('../src/server/modules/watch/tracker.js'));
   }});
   t.after(f.close);
@@ -55,6 +55,42 @@ test('VK only · authenticated HTTP and shared watch accounting on schema 027',{
     const batch=await check({urls:[page,...cases.map(([url])=>url)],...approved});
     assert.deepEqual((await batch.json()).results,[{url:page},...cases.map(([,error])=>({error}))]);
     assert.equal((await check({urls:Array(101).fill(page)})).status,413);
+  });
+  await t.test('only the site owner can approve a source, independently of room ownership',async()=>{
+    const source='https://m.vkvideo.ru/video-10_42';
+    const canonical='https://vkvideo.ru/video-10_42';
+    const body={url:source,confirmed:true};
+    const endpoint='/api/media/approve';
+    const ownerLogin=await send('/api/auth/login',{login:'fixture_0',password:f.passwords[0]});
+    assert.equal(ownerLogin.status,200);
+    const cookie=ownerLogin.headers.get('set-cookie').split(';')[0];
+    const approve=payload=>send(endpoint,payload,cookie);
+    assert.equal((await send(endpoint,body)).status,401);
+    assert.equal((await send(endpoint,{...body,canControl:true,role:'creator'},session)).status,403);
+    assert.equal((await send(endpoint,body,cookie,'https://other.invalid')).status,403);
+    assert.equal((await approve({url:source})).status,422);
+    for(const url of ['https://other.invalid/video-10_42','https://vkvideo.ru/video-10_21',embed])
+      assert.equal((await approve({...body,url})).status,422);
+    for(const player of [embed,'https://example.invalid/video_ext.php?oid=-10&id=42',embed+'&id=42','<iframe>'])
+      assert.equal((await approve({...body,player})).status,422);
+    assert.equal((await check(body)).status,422);
+    assert.deepEqual(await (await approve(body)).json(),{url:canonical});
+    assert.deepEqual(await (await approve(body)).json(),{url:canonical});
+    const aliases=['https://m.vk.com/video-10_42','https://vk.com/video-10_42?from=post',
+      'https://vkvideo.ru/video-10_42?t=1m','https://m.vkvideo.ru/video-10_42/?list=abc'];
+    assert.deepEqual(await (await check({urls:aliases})).json(),{results:aliases.map(()=>({url:canonical}))});
+    assert.equal((await check({url:'https://vk.com/video-11_42'})).status,422);
+    assert.equal((await check({url:'https://vk.com/video-10_43'})).status,422);
+    const {sourceReviews}=await import('../src/server/modules/playback/media.js');
+    const {createRoomState}=await import('../src/server/realtime/room-state.js');
+    const read=async()=>createRoomState().hydrateRoom({id:'restored',owner_id:owner,state:{media:{url:source}}},null,
+      await sourceReviews(query,[canonical])).media.embed;
+    const base='https://vkvideo.ru/video_ext.php?oid=-10&id=42';
+    assert.equal(await read(),base+'&js_api=1');
+    assert.equal((await approve({...body,player:base+'&hash=example&hd=2'})).status,200);
+    await approve(body);
+    assert.equal(await read(),base+'&hash=example&hd=2&js_api=1');
+    assert.equal((await query('SELECT video_key FROM vk_source_reviews')).rows.length,1);
   });
   await t.test('two viewers, pause, stale heartbeat, restored playback and one verified finish',async t=>{
     const {confirmEnding}=await import('../src/server/modules/achievements/verification.js');

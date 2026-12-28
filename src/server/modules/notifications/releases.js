@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.2',date:'2026-12-28',title:'Проверка VK Видео',
+    summary:'Владелец сайта может подтвердить источник прямо при добавлении ссылки в кинозале или коллекции.',
+    features:[],improvements:[],
+    fixes:['Мобильная и обычная ссылки на один ролик используют общее подтверждение для обоих зрителей. Если VK ограничивает показ, плеер сохраняет эти ограничения.']
+  },
+  {
     version:'1.4.1',date:'2026-12-27',title:'Сведения о фильмах',
     summary:'Открой постер в коллекции или истории, чтобы увидеть описание, длительность фильма и учтённое время просмотра.',
     features:[],improvements:[],
