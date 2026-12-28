@@ -1,9 +1,20 @@
 /* Stage 6 motion only. Palette, artwork, dimensions and theme ownership remain
    in the approved Stage 5 layers. Never interpolate backdrop-filter or blur. */
+html[data-appearance-phase="identity"] .appearance-gate{background:#060606;color:#f5f5f5}
+html[data-appearance-phase="identity"] .appearance-progress::before{background:#fff;box-shadow:none}
 html[data-appearance-pending] #cinemaContent{visibility:hidden}
 html[data-appearance-pending][data-appearance-phase="identity"] .stage5-wallpaper{visibility:hidden}
 /* Do not request the Default decorative moon until account/owner is resolved. */
-html[data-appearance-pending] :is(#cinemaChat,.direct-room)::before{background-image:none!important}
+html[data-appearance-pending]:not([data-appearance-phase="art"]) :is(#cinemaChat,.direct-room)::before{background-image:none!important}
+html[data-appearance-revealed]:not([data-appearance-pending]) .appearance-gate{
+ pointer-events:none;animation:rc-gate-out var(--rc-motion-fast,180ms) ease-out both
+}
+html[data-appearance-revealed]:not([data-appearance-pending]) .appearance-progress::before{animation:none}
+@keyframes rc-gate-out{from{opacity:1}to{opacity:0;visibility:hidden}}
+.appearance-slow{font-size:12px;color:inherit;opacity:.8;max-width:36ch;text-align:center}
+html[data-boot-retry][data-appearance-pending] .appearance-retry{pointer-events:auto}
+.appearance-retry:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
 /* Only a transform and separate scrim opacity are animated; surfaces retain their
    actual Liquid Glass material. Menu inert/focus/ARIA remains synchronous. */
 .cinema-menu:not(.is-pinned){transition:transform var(--rc-motion-standard,260ms) cubic-bezier(.22,.8,.2,1),visibility 0s var(--rc-motion-standard,260ms)}
@@ -36,6 +47,7 @@ html[data-appearance-pending] :is(#cinemaChat,.direct-room)::before{background-i
  .cinema-menu-scrim:not([hidden]){opacity:1;pointer-events:auto;animation:none}
  @starting-style{.cinema-menu-scrim:not([hidden]){opacity:0}}
 }
+#entry:not(.hidden)[data-entry-phase="connecting"] .modal{animation:rc-dialog-in var(--rc-motion-standard,260ms) cubic-bezier(.22,.8,.2,1) both}
 
 /* Decorative motion only; avoid animated shadows/filters and layout top.
    Auth art and stars retain the same approved artwork and still positions. */
@@ -44,20 +56,23 @@ html[data-appearance-pending] :is(#cinemaChat,.direct-room)::before{background-i
 .wish-visual.is-new::before{animation:starPulse 1s ease-in-out 4 alternate}
 @keyframes starPulse{to{opacity:.55;transform:scale(.87)}}
 html:is([data-page-hidden],[data-appearance-pending]) :is(.planet,.star-point,.star-bridge,.auth-sky i,.wish-visual){animation-play-state:paused}
-html[data-page-hidden] .auth-water::before,html[data-page-hidden] .auth-water::after,html[data-page-hidden] .star-bridge::after,html[data-page-hidden] #cinemaChat::before,html[data-page-hidden] .direct-room::before{animation-play-state:paused}
+html[data-appearance-pending]:not([data-page-hidden]) .appearance-progress::before{animation-play-state:running}
+html[data-page-hidden] .auth-water::before,html[data-page-hidden] .auth-water::after,html[data-page-hidden] .star-bridge::after,html[data-page-hidden] #cinemaChat::before,html[data-page-hidden] .direct-room::before,html[data-page-hidden] .appearance-progress::before{animation-play-state:paused}
 html.cinema-menu-open :is(.planet,.star-point,.star-bridge),html.cinema-menu-open #cinemaChat::before,html.cinema-menu-open .direct-room::before{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){
- html :is(.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field){animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ html :is(.appearance-gate,.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,#entry .modal,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field){animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ html[data-appearance-revealed]:not([data-appearance-pending]) .appearance-gate{display:none}
  html .twin-stars.connected .star-bridge{opacity:.8;transform:scaleX(1)}
  html .twin-stars.connected .star-bridge::after{opacity:1;transform:translate(-50%,-50%) scale(1)}
 }
-html[data-glass-quality="light"] :is(.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field){
+html[data-glass-quality="light"] :is(.appearance-gate,.cinema-menu,.cinema-menu-scrim,.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about,#entry .modal,.planet,.star-point,.star-bridge,.wish-visual,.auth-universe *,.btn,.iconbtn,.field){
  animation:none!important;transition:none!important
 }
+html[data-glass-quality="light"][data-appearance-revealed]:not([data-appearance-pending]) .appearance-gate{display:none}
 html[data-glass-quality="light"] .twin-stars.connected .star-bridge{opacity:.8;transform:scaleX(1)}
 html[data-glass-quality="light"] .twin-stars.connected .star-bridge::after{opacity:1;transform:translate(-50%,-50%) scale(1)}
 
 @media(prefers-reduced-motion:reduce){
- .star-bridge::after,.wish-visual::before,#cinemaChat::before,.direct-room::before,.auth-water::before,.auth-water::after{animation:none!important;transition:none!important}
+ .appearance-progress::before,.star-bridge::after,.wish-visual::before,#cinemaChat::before,.direct-room::before,.auth-water::before,.auth-water::after{animation:none!important;transition:none!important}
 }
-html[data-glass-quality="light"] .star-bridge::after,html[data-glass-quality="light"] .wish-visual::before,html[data-glass-quality="light"] #cinemaChat::before,html[data-glass-quality="light"] .direct-room::before,html[data-glass-quality="light"] .auth-water::before,html[data-glass-quality="light"] .auth-water::after{animation:none!important;transition:none!important}
+html[data-glass-quality="light"] .appearance-progress::before,html[data-glass-quality="light"] .star-bridge::after,html[data-glass-quality="light"] .wish-visual::before,html[data-glass-quality="light"] #cinemaChat::before,html[data-glass-quality="light"] .direct-room::before,html[data-glass-quality="light"] .auth-water::before,html[data-glass-quality="light"] .auth-water::after{animation:none!important;transition:none!important}

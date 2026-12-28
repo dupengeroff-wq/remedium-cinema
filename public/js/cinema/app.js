@@ -236,34 +236,40 @@ for (const panel of document.querySelectorAll('.cinema-tool')) {
   });
 }
 
-// Authentication and room membership are independent. Only failures need UI.
-function clearConnectionIssue(){
-  $('connectionIssue').replaceChildren();
-}
+let entryNoticeTimer=null;
+function clearEntryNotice(){clearTimeout(entryNoticeTimer);entryNoticeTimer=null;}
 function showConnectionWait(text){
-  if(!viewer||inRoom)return;
-  const status=$('connectionIssue');
+  const status=$('entryStatus');
   status.textContent=text;
   status.append(document.createTextNode(' '),RC.button('Повторить',()=>{
     if(!viewer||inRoom||joinFlight)return;
-    clearConnectionIssue();
     if(socket.connected)enterRoom();
-    else reconnect.schedule();
+    else {showConnectionWait('Подключаемся…');reconnect.schedule();}
   }));
+}
+function waitNotice(flight=0){
+  clearEntryNotice();
+  entryNoticeTimer=setTimeout(()=>{
+    if(!viewer||inRoom||(flight&&joinFlight!==flight))return;
+    if(flight)$('entryStatus').textContent='Комната отвечает медленнее обычного…';
+    else showConnectionWait('Связь устанавливается медленнее обычного…');
+  },4000);
 }
 function enterRoom() {
   if(!viewer || !socket.connected || inRoom || joinFlight) return;
   const flight=++joinSequence;
   joinFlight=flight;
   const sent=Date.now();
-  clearConnectionIssue();
-  $('status').textContent='Подключаемся…';
+  $('entry').dataset.entryPhase='connecting';
+  $('entryStatus').textContent='Открываем кинозал…';
+  waitNotice(flight);
   socket.timeout(12000).emit('join',roomTarget,(error,response)=>{
     if(joinFlight!==flight) return;
-    joinFlight=0;
+    clearEntryNotice();joinFlight=0;
     if(error || !response?.ok || typeof response.state?.room!=='string'){
-      $('status').textContent='Не подключено';
-      const status=$('connectionIssue');
+      $('entry').classList.remove('hidden');
+      $('entry').dataset.entryPhase='error';
+      const status=$('entryStatus');
       status.textContent=response?.error||'Связь с комнатой не установилась.';
       status.append(document.createTextNode(' '),
         RC.button('Повторить',enterRoom));
@@ -287,7 +293,7 @@ function enterRoom() {
     }
     CinemaNav.setRoom(isHost?null:id);
     history.replaceState(null,'',location.pathname+(isHost?'':'?room='+encodeURIComponent(id))+location.hash);
-    clearConnectionIssue();
+    $('entry').classList.add('hidden');
     $('roomInfo').textContent='КОМНАТА · '+id;
     $('status').textContent='Подключено';
     $('status').classList.add('is-online');
@@ -300,8 +306,7 @@ function enterRoom() {
 }
 
 function clearAccountRoom() {
-  $('vkReview').close();
-  clearConnectionIssue();reconnect.suspend();
+  clearEntryNotice();reconnect.suspend();
   inRoom=false;joinFlight=0;viewer=null;isHost=false;selfPublicId=null;
   socket.disconnect();
   room=null;
@@ -317,10 +322,12 @@ function showAccountForm() {
   accountSequence++;
   document.querySelector('.cinema-tool[open]')?.close();
   clearAccountRoom();
+  $('entry').classList.remove('hidden');
+  $('entry').dataset.entryPhase='auth';
   CinemaNav.show(false);
   CinemaNav.clearUnread();
   CinemaNav.setRoom(null);
-  clearConnectionIssue();
+  $('entryStatus').textContent='';
   RC.mount($('accountEntry'),openAccount);
 }
 function openAccount(user) {
@@ -332,13 +339,14 @@ function openAccount(user) {
   CinemaNav.setUser(user);
   $('accountEntry').replaceChildren();
   CinemaNav.show(true);
-  clearConnectionIssue();
-  if(!inRoom)$('status').textContent='Подключаемся…';
+  if(!inRoom)$('entry').classList.remove('hidden');
+  $('entry').dataset.entryPhase='connecting';
+  $('entryStatus').textContent='Подключаемся…';
+  waitNotice();
   if(socket.connected) enterRoom();
   else socket.connect();
 }
 async function initAccount() {
-  clearConnectionIssue();
   CinemaAppearance.pending();
   const sequence=++accountSequence;
   try {
@@ -349,9 +357,11 @@ async function initAccount() {
   } catch (error) {
     if(sequence!==accountSequence)return;
     if(viewer){clearAccountRoom();CinemaNav.show(false);}
+    $('entry').classList.remove('hidden');
     CinemaAppearance.reveal(CinemaAppearance.defaultTheme);
-    $('connectionIssue').textContent=error.message;
-    $('connectionIssue').append(RC.button('Повторить',initAccount));
+    $('entry').dataset.entryPhase='error';
+    $('entryStatus').textContent=error.message;
+    $('entryStatus').append(RC.button('Повторить',initAccount));
   }
 }
 
@@ -611,11 +621,11 @@ movieSourceToggle.onclick = () => {
 };
 $('movieSourceClose').onclick = () => closeMovieSource(true);
 document.addEventListener('pointerdown', event => {
-  if (!$('vkReview').open && !movieSourcePanel.hidden && !movieSourcePanel.contains(event.target) &&
+  if (!movieSourcePanel.hidden && !movieSourcePanel.contains(event.target) &&
       !movieSourceToggle.contains(event.target)) closeMovieSource(false);
 }, true);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !$('vkReview').open && !movieSourcePanel.hidden) {
+  if (event.key === 'Escape' && !movieSourcePanel.hidden) {
     event.preventDefault(); event.stopPropagation(); closeMovieSource(true);
   }
 }, true);
@@ -647,16 +657,42 @@ function cancelMovieSourceAttempt() {
   if (sourceAttempt) clearTimeout(sourceAttempt.timer);
   sourceAttempt = null;
 }
+// Never insert the supplied markup. Only the exact VK player address
+// is sent to the server, where the domain and both IDs are checked again.
+function vkPlayerInput(value){
+  const pasted=value.trim();
+  if(!pasted)return '';
+  const src=/^<iframe\s+[^<>]*?\bsrc\s*=\s*(["'])([^"'<>]+)\1[^<>]*>\s*<\/iframe>$/i.exec(pasted);
+  return (src?src[2]:pasted).replaceAll('&amp;','&');
+}
 function finishMovieSourceAttempt(attempt, error = '') {
   if (sourceAttempt !== attempt) return;
   cancelMovieSourceAttempt();
   setMovieSourceStatus(error);
   if(error&&attempt.accepted&&viewer?.canControl){
-    const fix=RC.button('Указать код плеера VK',async()=>{
-      const current=()=>!sourceAttempt&&inRoom&&isHost&&room===attempt.room&&$('url').value.trim()===attempt.url;
-      if(await confirmVK(attempt.url,current,true)&&current())$('load').click();
+    // Optional recovery for videos where VK provides a specific embed code.
+    const input=document.createElement('input');
+    input.className='field';
+    input.placeholder='Код плеера VK (необязательно)';
+    input.setAttribute('aria-label',input.placeholder);
+    input.maxLength=4096;
+    input.autocomplete='off';
+    const feedback=document.createElement('span');
+    const retry=RC.button('Применить код VK',async()=>{
+      const current=()=>input.isConnected&&!sourceAttempt&&inRoom&&isHost&&room===attempt.room&&$('url').value.trim()===attempt.url;
+      if(!current()||retry.disabled)return;
+      const player=vkPlayerInput(input.value);
+      if(!player){input.focus();return;}
+      retry.disabled=true;
+      try{
+        await RC.api('/api/media/player',{method:'POST',body:{url:attempt.url,player},signal:AbortSignal.timeout(15000)});
+        if(current())$('load').click();
+      }catch(reason){
+        if(current())feedback.textContent=reason.message||'Не удалось применить код VK.';
+      }finally{retry.disabled=false;}
     });
-    movieSourceStatus.append(document.createElement('br'),fix);
+    movieSourceStatus.append(document.createElement('br'),input,retry,feedback);
+    scheduleMovieSourcePosition();
   }
   updateHost();
   if (!error && $('url').value.trim() === attempt.url) closeMovieSource(true);
@@ -680,53 +716,6 @@ const movieSourcePlaybackObserver = new MutationObserver(refreshMovieSourceConfi
 for (const id of ['playerStatus','nativePlaybackHint']) {
   movieSourcePlaybackObserver.observe($(id), {childList:true, characterData:true, subtree:true, attributes:true, attributeFilter:['class']});
 }
-// Never insert the supplied markup. Only the exact VK player address
-// is sent to the server, where the domain and both IDs are checked again.
-function vkPlayerInput(value){
-  const pasted=value.trim();
-  if(!pasted)return '';
-  const src=/^<iframe\s+[^<>]*?\bsrc\s*=\s*(["'])([^"'<>]+)\1[^<>]*>\s*<\/iframe>$/i.exec(pasted);
-  return (src?src[2]:pasted).replaceAll('&amp;','&');
-}
-function confirmVK(raw,current,edit=false){
-  const source=CinemaVK.parse(raw),dialog=$('vkReview'),owner=viewer?.id;
-  if(!viewer?.canControl||!source||!current()||dialog.open)return Promise.resolve(false);
-  $('vkReviewPage').href=source.url;
-  $('vkReviewKey').textContent='Видео '+source.key;
-  $('vkReviewPlayer').value='';
-  $('vkReviewOptions').open=edit;
-  $('vkReviewError').textContent='';
-  const submit=$('vkApprove');
-  submit.disabled=false;
-  return new Promise(resolve=>{
-    let accepted=false,closed=false;
-    const valid=()=>!closed&&dialog.open&&current()&&viewer?.canControl&&owner===viewer.id;
-    dialog.addEventListener('close',()=>{
-      closed=true;submit.onclick=null;
-      $('vkReviewPlayer').value='';
-      resolve(accepted);
-    },{once:true});
-    submit.onclick=async()=>{
-      if(submit.disabled)return;
-      if(!valid()){if(!closed)dialog.close();return;}
-      submit.disabled=true;
-      $('vkReviewError').textContent='';
-      try{
-        const player=vkPlayerInput($('vkReviewPlayer').value);
-        if(edit&&!player)throw Error('Вставьте официальный код плеера VK для этого ролика.');
-        const result=await RC.api('/api/media/approve',{method:'POST',body:{url:source.url,confirmed:true,player},signal:AbortSignal.timeout(15000)});
-        if(!valid()){if(!closed)dialog.close();return;}
-        accepted=result.url===source.url;
-        if(accepted)watchReview.set(source.url,'');
-        dialog.close();
-      }catch(error){
-        if(valid())$('vkReviewError').textContent=error.message||'Не удалось сохранить подтверждение.';
-      }finally{if(valid())submit.disabled=false;}
-    };
-    dialog.showModal();
-  });
-}
-
 $('load').onclick = async () => {
   if (!inRoom || !isHost || sourceAttempt) return;
   const url = $('url').value.trim();
@@ -737,18 +726,7 @@ $('load').onclick = async () => {
   setMovieSourceStatus('Проверяем ссылку…');
   updateHost();
   try {
-    // A cancelled review must not consume a room media-change command.
-    // Previously known links go straight to the authoritative Socket.IO check.
-    const current=()=>sourceAttempt===attempt&&inRoom&&isHost&&room===attempt.room&&$('url').value.trim()===url;
-    if(viewer?.canControl&&watchReview.get(CinemaVK.parse(url).url)!==''){
-      try{
-        const canonical=await checkedWatchSource(url,current);
-        if(current())watchReview.set(canonical,'');
-      }catch(error){return finishMovieSourceAttempt(attempt,error.message);}
-    }
-    if(!current())return finishMovieSourceAttempt(attempt,'Контекст комнаты изменился.');
-    const response=await request('media',{url});
-    if(response.error===CinemaVK.unreviewed)watchReview.delete(CinemaVK.parse(url).url);
+    const response = await request('media', {url});
     if (sourceAttempt !== attempt) return;
     if (!response.ok) return finishMovieSourceAttempt(attempt, response.error || 'Не удалось загрузить видео');
     attempt.accepted = true;
@@ -1530,8 +1508,8 @@ socket.on('disconnect',()=>{
   stopTyping();clearTyping();clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
   hideReactions();
   clearPlaybackAttempt();
-  joinFlight=0;clearConnectionIssue();
-  
+  joinFlight=0;clearEntryNotice();
+  if(viewer&&!$('entry').classList.contains('hidden'))showConnectionWait('Восстанавливаем соединение…');
   $('status').textContent='Переподключение…';
   $('status').classList.remove('is-online');
   $('online').textContent='0 онлайн';
@@ -1545,6 +1523,7 @@ window.addEventListener('pageshow',event=>{
   if(event.persisted){initAccount();}
 });
 socket.on('connect_error',()=>{
+  clearEntryNotice();
   if(!inRoom&&!joinFlight)showConnectionWait('Связь с сервером пока недоступна.');
   reconnect.schedule();
 });
@@ -1881,16 +1860,10 @@ function watchLinkSummaryUpdate(){
  $('watchLinkSummary').textContent=source||'Ссылка не добавлена';
 }
 watchLinkManage.onclick=()=>watchOpenAction('Link');
-async function checkedWatchSource(raw,current){
+async function checkedWatchSource(raw){
  const expected=CinemaVK.parse(raw);
  if(!expected)throw Error(CinemaVK.unsupported);
- let result;
- try{result=await RC.api('/api/media/check',{method:'POST',body:{url:raw}});}
- catch(error){
-  if(!current||error.status!==422||error.message!==CinemaVK.unreviewed||!viewer?.canControl)throw error;
-  if(!await confirmVK(raw,current))throw Error('Подтверждение отменено.');
-  return expected.url;
- }
+ const result=await RC.api('/api/media/check',{method:'POST',body:{url:raw}});
  if(result?.url!==expected.url)throw Error(CinemaVK.unavailable);
  return expected.url;
 }
@@ -1903,7 +1876,7 @@ $('watchLinkForm').onsubmit=async e=>{
   const submit=e.currentTarget.querySelector('[type=submit]');
   if(submit.disabled)return;
   submit.disabled=true;
-  try{value=await checkedWatchSource(raw,()=>watchLinkDialog.open&&watchAction===action&&watchLinkDraft.value.trim()===raw)}
+  try{value=await checkedWatchSource(raw)}
   catch(error){if(watchAction===action)$('watchLinkError').textContent=error.message;return}
   finally{submit.disabled=false}
   if(!watchLinkDialog.open||action!==watchAction||watchLinkDraft.value.trim()!==raw)return;

@@ -292,6 +292,7 @@
   });
   function failure(error,node=main) {
     if(error.status===401){
+      CinemaAppearance.pending(true);
       accountGeneration++;profileRender++;
       reconnect?.suspend();
       displayedProfile=null;viewer=null;
@@ -2074,6 +2075,7 @@
       onInvalid:()=>{if(active())failure({status:401});},
       onChanged:()=>{if(active()){failure({status:401});location.reload();}}
     });
+    const ready=CinemaAppearance.hold();
     CinemaNav.setUser(user,{invalidateOwner:onProfile});
     CinemaNav.show(true);
     CinemaNav.watchUnread(current);
@@ -2108,11 +2110,15 @@
     try {
       if(segment[0]==='achievements'){
         const {mountCollection}=await import('/achievements.js');
-        if(active())disposeCollection=mountCollection(main,current,user.id,active,handleError);
+        if(active()){
+          disposeCollection=mountCollection(main,current,user.id,active,handleError);
+          await disposeCollection.ready;
+        }
       }else if(segment[0]==='friends') await renderFriends();
       else if(segment[0]==='messages') await renderMessages();
       else { profileId=segment[1]; await renderProfile(); }
     }catch(error){handleError(error)}
+    finally{if(active())ready();}
   }
 
   window.addEventListener('pagehide',()=>{disposeCollection?.();disposeCollection=null;
@@ -2121,7 +2127,7 @@
     if(event.persisted){initAccount();}
   });
   async function initAccount(){
-    CinemaAppearance.pending();
+    CinemaAppearance.pending(true);
     const generation=++accountGeneration;
     try{
       const {user}=await RC.initialAccount();
@@ -2142,5 +2148,6 @@
       }
     }
   }
+  main.append(empty('Загружаем…'));
   initAccount();
 })();

@@ -26,8 +26,9 @@
     else root.dataset.siteTheme=selected;
     return selected;
   }
-  // The account or profile owner determines the theme. Artwork is never a UI barrier.
-  let preview;
+  // Presentation only. Never read a theme from storage. One original art decode
+  // per document; a generation guard prevents a late decode revealing another owner.
+  let paintGeneration=0,artPromise=null,artReady=false;
   const artUrl='/assets/profile-themes/zero-two-original.jpeg';
   function presentation(){if(typeof window.dispatchEvent==='function'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('cinema-presentation'));}
   let deviceQuality='full',qualityLoaded=false;
@@ -50,30 +51,97 @@
     if(quality()==='light')document.documentElement.dataset.glassQuality='light';
     else delete document.documentElement.dataset.glassQuality;
   }
-  function pending() {
+  // Keep the first render covered until this page has its initial data.
+  let pageHold=null;
+  function hold(){
+    const token=pageHold={};
+    return ()=>{
+      if(pageHold!==token)return;
+      pageHold=null;
+      reveal(activeTheme());
+    };
+  }
+  function pending(reset=false) {
+    if(reset)pageHold=null;
+    paintGeneration++;
     const root=document.documentElement;
+    delete root.dataset.appearanceRevealed;
     root.dataset.appearancePhase='identity';
     root.dataset.appearancePending='';
     window.CinemaBoot?.arm();
     presentation();
   }
+  function loadZeroArt() {
+    if(artReady)return Promise.resolve(true);
+    if(artPromise)return artPromise;
+    if(typeof Image!=='function')return Promise.resolve(false);
+    let settle;
+    const task=new Promise(resolve=>{settle=resolve});
+    artPromise=task;
+    const img=new Image();
+    let settled=false, decoding=false;
+    const done=(ready,terminal=true)=>{
+      if(ready)artReady=true;
+      if(!settled){settled=true;clearTimeout(timer);settle(ready);}
+      if(terminal&&artPromise===task)artPromise=null;
+    };
+    // Deadline only releases the UI; never claims the file decoded.
+    const timer=setTimeout(()=>done(false,false),3500);
+    img.onload=()=>{
+      if(decoding)return;decoding=true;
+      if(typeof img.decode==='function')Promise.resolve(img.decode()).then(()=>done(true),()=>done(false));
+      else done(img.naturalWidth>0);
+    };
+    img.onerror=()=>done(false);
+    if('fetchPriority' in img)img.fetchPriority='high';
+    img.src=artUrl;
+    if(img.complete&&img.naturalWidth>0)img.onload();
+    return task;
+  }
   function activeTheme() {const root=document.documentElement;return Object.hasOwn(root.dataset,'winterTheme')?'new-year-night':(root.dataset.siteTheme||defaultTheme);}
   function prepare(theme) {
-    if(normalize(theme)==='zero-two'&&!preview&&typeof Image==='function'){
-      preview=new Image();
-      preview.onerror=()=>{preview=null};
-      preview.src=artUrl;
-    }
+    if(normalize(theme)==='zero-two')return loadZeroArt();
+    return Promise.resolve(true);
   }
   function reveal(theme) {
     syncQuality();
     const root=document.documentElement;
     const selected=normalize(theme);
+    const wasPending=Object.hasOwn(root.dataset,'appearancePending');
+    const changed=activeTheme()!==selected;
+    if(!wasPending&&!changed){presentation();return selected;}
+    if(changed&&!wasPending)pending();
     apply(selected);
-    delete root.dataset.appearancePending;
-    delete root.dataset.appearancePhase;
-    window.CinemaBoot?.finish();
-    presentation();
+    if(pageHold){
+      prepare(selected);
+      return selected;
+    }
+    const generation=++paintGeneration;
+    root.dataset.appearancePhase='art';
+    const waitForArt=selected==='zero-two'&&!artReady;
+    const finish=()=>{
+      if(generation!==paintGeneration)return;
+      delete root.dataset.appearancePending;
+      delete root.dataset.appearancePhase;
+      // A synchronous change never showed the gate. Retire a real fade on
+      // completion or cancellation so a motion/quality change cannot replay it.
+      if(wasPending||waitForArt){
+        root.dataset.appearanceRevealed='';
+        const retire=()=>{
+          if(generation===paintGeneration)delete root.dataset.appearanceRevealed;
+        };
+        const fade=document.querySelector?.('.appearance-gate')?.getAnimations?.()
+          .find(animation=>animation.animationName==='rc-gate-out');
+        if(fade)fade.finished.then(retire,retire);
+        else retire();
+      }
+      window.CinemaBoot?.finish();
+      presentation();
+    };
+    if(waitForArt){
+      root.dataset.appearancePending='';
+      loadZeroArt().then(finish);
+    } else finish();
     return selected;
   }
   function createPageState(isProfile) {
@@ -93,5 +161,5 @@
     };
   }
   apply(defaultTheme);
-  window.CinemaAppearance=Object.freeze({defaultTheme,choices,activeTheme,normalize,keyFor,remember,apply,createPageState,pending,reveal,prepare,quality,setGlassQuality});
+  window.CinemaAppearance=Object.freeze({defaultTheme,choices,activeTheme,normalize,keyFor,remember,apply,createPageState,pending,hold,reveal,prepare,quality,setGlassQuality});
 })();

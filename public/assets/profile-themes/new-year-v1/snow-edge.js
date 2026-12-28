@@ -7,6 +7,7 @@
   const overlays = new WeakMap();
   const root = document.documentElement;
   const selectors = [
+    ['hero','#entry .modal'],
     ['large','dialog[open],.directory-list,.profile-card,.dialogs-layout.open,.cinema-menu:not([hidden]),body:has(#view,#refresh) :is(article,.metric,.sample),#cinemaChat:not([hidden]),#playerShell:not(.has-media):not(.is-fullscreen),.ac-page button.ac-flip'],
     ['sample','.profile-theme-card[data-theme="new-year-night"] .profile-theme-sample'],
     ['small','.cinema-menu-toggle,.rc-notifications-toggle,.direct-send,.directory-action,.friend-actions button,.cinema-tool-close,.rc-notifications-close,.rc-modal-close,.dialog-close'],
@@ -31,7 +32,7 @@
   });
   const split = value => value.match(/(?:[^,(]+|\((?:[^()]|\([^()]*\))*\))+/g) || [];
   const variants = {
-    large:[9,2.4,10],medium:[5.5,1.25,7],
+    hero:[12,3,12],large:[9,2.4,10],medium:[5.5,1.25,7],
     small:[3.8,1.8,5],sample:[2.15,.85,3.8],strip:[3.3,1.4,4]
   };
   const n = x => Math.max(0,Number.parseFloat(x)||0);
@@ -79,7 +80,7 @@
       const shoulder=bump(x,left,flank)+bump(x,right,flank*.87);
       const drifts=kind==='sample'?0:.71*bump(x,w*.23,flank*1.08)+.54*bump(x,w*.66,flank*1.33);
       const crest=clamp(low+shoulder*(maxDepth-low)*.88+drifts*maxDepth*.42+noise(x)*.68,.65,maxDepth)*taper;
-      const drip=(kind==='large')?1.35*bump(x,left+5,.67)+1.2*bump(x,right-5,.74):0;
+      const drip=(kind==='hero'||kind==='large')?1.35*bump(x,left+5,.67)+1.2*bump(x,right-5,.74):0;
       const y=contour(x);
       rows.push([x,tight?y-.22:y-crest,y+taper*(tight?Math.max(.7,crest*.72):.65+Math.min(crest*.24,1.9)+drip)]);
       if(x===u1)break;

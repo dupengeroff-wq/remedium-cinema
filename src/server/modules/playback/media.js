@@ -19,10 +19,9 @@ export function parseMedia(input){
 
 export const unsupported='Этот источник не поддерживается. Используйте ссылку VK Видео';
 export const unavailable='Видео недоступно для воспроизведения через официальный плеер VK Видео';
-export const unreviewed='Правомерность публикации не подтверждена. Просмотр закрыт до проверки владельцем.';
 
-// A human review binds one video to a specific embed supplied by VK.
-// Normal playback requests may never supply their own review or player.
+// Explicit source restrictions and previously supplied VK embeds take priority.
+// A normal link uses VK's own player without recording any rights decision.
 function loadReviews(){
   try{
     const value=JSON.parse(process.env.REMEDIUM_VK_REVIEWS||'{}');
@@ -34,9 +33,12 @@ const registry=loadReviews();
 export function reviewSource(input,reviews=registry){
   const media=parseMedia(input);
   if(!media)return {error:unsupported};
-  const entry=Object.hasOwn(reviews,media.key)?reviews[media.key]:null;
-  if(entry?.available===false)return {error:unavailable};
-  if(entry?.rights!==true)return {error:unreviewed};
+  if(!Object.hasOwn(reviews,media.key)){
+    const embed=playerAddress(media.key);
+    return embed?{media:{...media,embed}}:{error:unavailable};
+  }
+  const entry=reviews[media.key];
+  if(entry?.rights!==true)return {error:unavailable};
   const embed=entry.available===true&&validatedEmbed(entry.embed,media.key);
   return embed?{media:{...media,embed}}:{error:unavailable};
 }

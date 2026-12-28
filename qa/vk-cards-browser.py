@@ -48,7 +48,7 @@ def check(engine):
               };
             }""")
             for url, error in [('https://other.invalid/file.mp4', 'не поддерживается'),
-                               ('https://vk.com/video-10_22', 'Правомерность'),
+                               ('https://vk.com/video-10_22.mp4', 'не поддерживается'),
                                ('https://m.vkvideo.ru/video-10_21', 'недоступно')]:
                 assert error in p.evaluate('url=>saveCard(url)', url)
                 assert p.evaluate('localStorage.getItem(WATCH_KEY)===beforeCards && !$("watchCommit").disabled')

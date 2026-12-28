@@ -61,10 +61,10 @@ def scenario(engine,runner):
         assert inv
         b=page('alice',inv)
         assert a.evaluate('isHost') and not b.evaluate('isHost')
-        for url in ('https://vkvideo.ru.evil.invalid/video-10_20', 'https://vk.com/video-10_22'):
+        for url in ('https://vkvideo.ru.evil.invalid/video-10_20', 'https://vk.com/video-10_21'):
             denied=a.evaluate('''url=>request('media',{url,rights:true,available:true,
                 embed:'https://vkvideo.ru/video_ext.php?oid=-10&id=20'})''',url)
-            assert not denied['ok'] and ('источник' in denied['error'] or 'Правомерность' in denied['error'])
+            assert not denied['ok'] and ('источник' in denied['error'] or 'недоступно' in denied['error'])
         assert not b.evaluate('''()=>request('media',{url:'https://vk.com/video-10_20'})''')['ok']
         assert not seen
         def load_video(key):

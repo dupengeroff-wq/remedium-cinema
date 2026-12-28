@@ -5,16 +5,16 @@
 <meta charset="UTF-8">
 <style id="stage6-critical">/* First paint is neutral even while styles/scripts are still arriving. */
 html{color-scheme:dark;background:#060606}
+.appearance-gate{display:none}
 html[data-appearance-pending] #cinemaContent{visibility:hidden}
-#bootRetry{display:none}
-html[data-boot-retry][data-appearance-pending] #bootRetry{
- display:block;position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);
- z-index:101;color:white;background:#202025;border:1px solid #ffffff50;border-radius:22px;min-height:44px;padding:8px 18px
-}
-#connectionIssue:empty{display:none}
-#connectionIssue:not(:empty){position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:90;
- width:max-content;max-width:90%;background:#15151bed;color:#fff;padding:12px;border-radius:14px}
-#connectionIssue button{min-height:44px}
+html[data-appearance-pending] .appearance-gate{position:fixed;inset:0;z-index:101;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f5f5f5;background:#060606;font:14px/1.4 system-ui,-apple-system,sans-serif;padding:18px 14px;text-align:center}
+.appearance-gate strong{font-size:13px;letter-spacing:.16em}
+.appearance-progress{width:min(260px,70vw);height:2px;background:#ffffff25;border-radius:4px;overflow:hidden}
+.appearance-progress::before{content:"";display:block;width:38%;height:100%;background:#fff;border-radius:4px}
+.appearance-slow,.appearance-retry{display:none}
+html[data-boot-slow][data-appearance-pending] .appearance-slow{display:block}
+html[data-boot-retry][data-appearance-pending] .appearance-retry{display:block}
+.appearance-retry{font:inherit;color:inherit;background:transparent;border:1px solid #777;border-radius:11px;min-height:44px;padding:8px 14px}
 </style>
 <script id="stage6-bootstrap">/* Stage6: one early, credentialed, no-store identity read; no theme cache. */
 (()=>{
@@ -22,7 +22,7 @@ html[data-boot-retry][data-appearance-pending] #bootRetry{
  if(/^\?arrival=[123]$/.test(location.search)){
    try{history.replaceState(history.state,'','/'+location.hash)}catch{}
  }
- let retryTimer, armed=false;
+ let slowTimer, retryTimer, armed=false;
  const ctrl=typeof AbortController==='function'?new AbortController():null;
  const deadline=setTimeout(()=>ctrl?.abort(),16000);
  let first=fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',...(ctrl?{signal:ctrl.signal}:{})})
@@ -31,16 +31,17 @@ html[data-boot-retry][data-appearance-pending] #bootRetry{
  first.catch(()=>{}); // the ordered client consumes the same rejection
  function arm(){
    if(armed)return;armed=true;
+   slowTimer=setTimeout(()=>{if(root.hasAttribute('data-appearance-pending'))root.dataset.bootSlow='';},5000);
    retryTimer=setTimeout(()=>{if(root.hasAttribute('data-appearance-pending'))root.dataset.bootRetry='';},20000);
  }
- function finish(){clearTimeout(retryTimer);armed=false;delete root.dataset.bootRetry;}
+ function finish(){clearTimeout(slowTimer);clearTimeout(retryTimer);armed=false;delete root.dataset.bootSlow;delete root.dataset.bootRetry;}
  window.CinemaBoot=Object.freeze({take(){const value=first;first=null;return value;},arm,finish});
  const visibility=()=>{if(document.hidden)root.dataset.pageHidden='';else delete root.dataset.pageHidden;};
  document.addEventListener('visibilitychange',visibility);visibility();
  arm();
 })();</script>
 <script defer src="/theme-contract.js?v=new-year-1"></script>
-<script defer src="/assets/profile-themes/appearance.js?v=cs3-152"></script>
+<script defer src="/assets/profile-themes/appearance.js?v=154"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
 <meta name="description" content="REMEDIUM CINEMA — ваш космический кинозал для двоих">
@@ -118,6 +119,10 @@ body{background:#000000!important}
 
 
 /* Экран входа — чёрное жидкое стекло */
+#entry.overlay{background:rgba(0,0,0,.64);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#entry .modal{background:rgba(8,8,8,.32);border:1px solid rgba(218,218,218,.20);box-shadow:0 24px 90px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(28px) saturate(115%);-webkit-backdrop-filter:blur(28px) saturate(115%)}
+#entry .field{background:rgba(0,0,0,.28);border-color:rgba(233,233,233,.17)}
+#entry .field:focus{border-color:rgba(177,177,177,.65)}
 
 /* REMEDIUM CINEMA — MONOCHROME BLACK GLASS */
 :root{color-scheme:dark;--bg:#000;--surface:rgba(18,18,18,.30);--surface2:rgba(25,25,25,.32);--border:rgba(255,255,255,.16);--text:#f5f5f5;--muted:#a4a4a4;--accent:#f3f3f3;--pink:#dedede;--cyan:#f0f0f0}
@@ -128,13 +133,15 @@ html,body{background:#000!important;color:#f5f5f5}
 .controls,.movieform,.watchlist{background:rgba(22,22,22,.30)!important}
 .watchlist{border-color:rgba(255,255,255,.17)!important}
 .watch-item,.chip,
-.field,.watch-item select{background:rgba(13,13,13,.30)!important;border-color:rgba(255,255,255,.17)!important;color:#fff!important}
-.field:focus{border-color:rgba(255,255,255,.65)!important;box-shadow:0 0 0 3px rgba(255,255,255,.08)!important}
+.field,#entry .field,.watch-item select{background:rgba(13,13,13,.30)!important;border-color:rgba(255,255,255,.17)!important;color:#fff!important}
+.field:focus,#entry .field:focus{border-color:rgba(255,255,255,.65)!important;box-shadow:0 0 0 3px rgba(255,255,255,.08)!important}
 .btn.primary{background:linear-gradient(125deg,#fff 0%,#d9d9d9 50%,#969696 100%)!important;color:#080808!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:0 8px 25px rgba(255,255,255,.08)!important}
 .btn.primary:hover:not(:disabled){background:linear-gradient(125deg,#e6e6e6,#fff)!important}
 .btn,.iconbtn{border-color:rgba(255,255,255,.19)!important;background:rgba(255,255,255,.055)!important;color:#f5f5f5}
 .btn.primary{color:#080808!important}
 .btn:hover:not(:disabled),.iconbtn:hover:not(:disabled){background:rgba(255,255,255,.15)!important}
+#entry.overlay{background:rgba(0,0,0,.68)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+#entry .modal{background:rgba(17,17,17,.30)!important;border:1px solid rgba(255,255,255,.24)!important;box-shadow:0 25px 95px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.07)!important;backdrop-filter:blur(30px) saturate(0%)!important;-webkit-backdrop-filter:blur(30px) saturate(0%)!important}
 .modal{background:rgba(20,20,20,.52)!important;border-color:rgba(255,255,255,.22)!important;backdrop-filter:blur(28px)!important;-webkit-backdrop-filter:blur(28px)!important}
 .planet{background:radial-gradient(circle at 30% 25%,#ddd,#696969 48%,#191919 80%)!important;box-shadow:inset -18px -15px 30px #0009,0 0 35px #ffffff24!important}
 .planet:after{border-color:#ffffff66!important;box-shadow:0 0 14px #ffffff25!important}
@@ -153,6 +160,7 @@ html,body{background:#000!important}
 .btn.primary,#load,#send{background:linear-gradient(130deg,#fff 0%,#bcbcbc 100%)!important;color:#111!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:0 6px 20px rgba(255,255,255,.08)!important}
 .field{background:rgba(10,10,10,.38)!important;border-color:rgba(255,255,255,.15)!important}
 .chip{background:rgba(14,14,14,.45)!important;border-color:rgba(255,255,255,.16)!important}
+#entry .modal{background:rgba(16,16,16,.35)!important}
 
 /* Full-viewport cinema mode: player fills the available display. */
 
@@ -366,15 +374,16 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  font-size:21px;background:none!important;box-shadow:none!important;border:0}
 .room-reactions .btn[aria-pressed=true]{background:#ffffff21!important}
 </style>
-<link rel="stylesheet" href="/player.css?v=cs3-152"><link rel="stylesheet" href="/social.css?v=cs3-152">
+<link rel="stylesheet" href="/player.css?v=154"><link rel="stylesheet" href="/social.css?v=154">
 <link rel="stylesheet" href="/assets/auth/auth.css?v=002">
 <link rel="stylesheet" href="/assets/profile-themes/site.css?v=zero-two-dark-only-1">
 <link rel="stylesheet" href="/assets/profile-themes/approved-tokens.css?v=coraline-1">
 <link rel="stylesheet" href="/assets/profile-themes/approved-layout.css?v=coraline-2">
 <link rel="stylesheet" href="/assets/profile-themes/default.css?v=041">
-<link rel="stylesheet" href="/assets/profile-themes/zero-two.css?v=cs3-152">
-<link rel="stylesheet" href="/assets/profile-themes/stage6-motion.css?v=cs3-152">
-<link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=cs3-152">
+<link rel="stylesheet" href="/assets/profile-themes/zero-two.css?v=041-visibility-13">
+<link rel="stylesheet" href="/assets/profile-themes/appearance-gate.css?v=154">
+<link rel="stylesheet" href="/assets/profile-themes/stage6-motion.css?v=154">
+<link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=154">
 <link rel="stylesheet" href="/assets/profile-themes/return-welcome.css?v=1">
 <link rel="stylesheet" href="/assets/profile-themes/achievement-notice.css?v=4">
 <link rel="stylesheet" href="/watchlist.css?v=close-14">
@@ -415,16 +424,16 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RC">
 <link rel="stylesheet" href="/pwa.css?v=1">
-<link rel="stylesheet" href="/assets/profile-themes/new-year-v1/season-v1.css?v=cs3-152">
-<link rel="stylesheet" href="/assets/profile-themes/new-year-v1/finish-materials.css?v=cs3-152">
+<link rel="stylesheet" href="/assets/profile-themes/new-year-v1/season-v1.css?v=154">
+<link rel="stylesheet" href="/assets/profile-themes/new-year-v1/finish-materials.css?v=154">
 <link rel="stylesheet" href="/assets/profile-themes/new-year-v1/snow-edge.css?v=edge-1">
-<script defer src="/assets/profile-themes/new-year-v1/snow-edge.js?v=cs3-152"></script>
+<script defer src="/assets/profile-themes/new-year-v1/snow-edge.js?v=154"></script>
 <link rel="stylesheet" href="/assets/profile-themes/controls-standard.css?v=3">
 </head>
 <body class="cinema-page">
 <div class="stage5-wallpaper" aria-hidden="true"><i class="zt-moon"></i><i class="zt-character"></i><i class="zt-water"></i><i class="zt-ambient"></i><i class="zt-veil"></i></div>
-<button id="bootRetry" type="button" onclick="location.reload()">Повторить</button>
 <noscript>Для входа необходим JavaScript.</noscript>
+<div class="appearance-gate" role="status"><strong>✦ REMEDIUM CINEMA</strong><span class="appearance-progress" aria-hidden="true"></span><span id="appearanceStatus">Открываем кинозал…</span><span class="appearance-slow">Сеть отвечает медленнее обычного…</span><button type="button" class="appearance-retry" onclick="location.reload()">Повторить загрузку</button><noscript>Для входа необходим JavaScript.</noscript></div>
 <canvas id="cosmos" aria-hidden="true"></canvas><div class="nebula"></div>
 <div class="wrap" id="cinemaContent">
 <header class="cinema-header">
@@ -466,8 +475,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   </div>
   <nav aria-label="Разделы кинозала"><ul class="cinema-menu-list"></ul></nav>
 </aside>
-<div id="accountEntry" hidden></div>
-<div id="connectionIssue" role="alert"></div>
+<div id="entry" class="overlay"><div class="modal"><div class="eyebrow">✦ REMEDIUM CINEMA</div><h2>Добро пожаловать <span class="accent">во Вселенную ♡</span></h2><div id="accountEntry"></div><p id="entryStatus" role="status"></p></div></div>
 <dialog id="personalSymbol" class="cinema-tool" aria-labelledby="symbolTitle" aria-describedby="symbolHint">
   <div class="cinema-tool-head">
     <h2 id="symbolTitle" tabindex="-1" autofocus>Персональный символ</h2>
@@ -582,26 +590,6 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
     <footer><button class="btn" type="button" id="watchEditCancel">Отмена</button><button class="btn" type="submit">Сохранить</button></footer>
   </form>
 </dialog>
-<dialog id="vkReview" class="cinema-tool watch-item-dialog" aria-labelledby="vkReviewTitle">
-  <header class="cinema-tool-head">
-    <h2 id="vkReviewTitle" tabindex="-1" autofocus>Проверка VK Видео</h2>
-    <button class="cinema-tool-close rc-modal-close" type="button" aria-label="Закрыть"></button>
-  </header>
-  <div class="cinema-tool-body">
-    <a id="vkReviewPage" class="btn" target="_blank" rel="noopener noreferrer">Открыть в VK Видео</a>
-    <p class="watch-note" id="vkReviewKey"></p>
-    <p>Проверьте, кто опубликовал видео и разрешил ли правообладатель его показ через встроенный плеер VK.</p>
-    <details id="vkReviewOptions">
-      <summary>Код плеера VK (необязательно)</summary>
-      <label>Если VK выдал код встраивания, вставьте его сюда.
-        <input id="vkReviewPlayer" class="field" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="Код или адрес плеера VK">
-      </label>
-    </details>
-    <p class="watch-note">Нажимая «Подтвердить», я подтверждаю правомерность публикации и встраивания этого видео для обоих зрителей.</p>
-    <div role="alert" id="vkReviewError"></div>
-    <footer><button type="button" class="btn">Отмена</button><button type="button" class="btn primary" id="vkApprove">Подтвердить</button></footer>
-  </div>
-</dialog>
 <dialog id="watchLinkDialog" class="cinema-tool watch-item-dialog" aria-labelledby="watchLinkTitle" aria-describedby="watchLinkName">
   <header class="cinema-tool-head">
     <h2 id="watchLinkTitle" tabindex="-1">Ссылка на фильм</h2>
@@ -670,17 +658,17 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
 <div id="toast" class="toast" role="status"></div>
 <script defer src="/socket.io/socket.io.js"></script>
 <script defer src="/cinema-ui.js?v=notifications-1"></script>
-<script defer src="/account.js?v=cs3-152"></script>
+<script defer src="/account.js?v=154"></script>
 <script defer src="/assets/profile-themes/stage7-viewport.js?v=chat-anchor-1"></script>
 <script defer src="/assets/profile-themes/return-welcome.js?v=close-14-new-year-1"></script>
 <script defer src="/assets/profile-themes/achievement-notice.js?v=private-recipient-1"></script>
 <script defer src="/pwa.js?v=final-push-1"></script>
-<script defer src="/notifications.js?v=cs3-152"></script>
+<script defer src="/notifications.js?v=154"></script>
 <script defer src="/navigation.js?v=whats-new-1"></script>
 <script defer src="/reconnect.js?v=stage3"></script>
 <script defer src="/catalog-posters.js?v=watch-history-1"></script>
-<script defer src="/vk-source.js?v=1"></script>
-<script defer src="/app.js?v=cs3-152"></script>
+<script defer src="/vk-source.js?v=154"></script>
+<script defer src="/app.js?v=154"></script>
 
 </body>
 </html>

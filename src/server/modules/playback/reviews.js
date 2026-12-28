@@ -18,23 +18,18 @@ export function mountReviews(app){
     res.status(results[0].error?422:200).json(results[0]);
   }));
 
-  app.post('/api/media/approve',requireUser(async(req,res)=>{
-    ensure(req.user.can_control===true,403,'Подтвердить источник может только владелец сайта.');
+  app.post('/api/media/player',requireUser(async(req,res)=>{
+    ensure(req.user.can_control===true,403,'Код плеера может изменить только владелец сайта.');
     limit(req);
     const media=parseMedia(req.body?.url);
     ensure(media,422,unsupported);
-    ensure(req.body.confirmed===true,422,'Сначала проверьте публикацию и разрешение на встраивание.');
-    if(configuredSource(media.key)){
-      ensure(reviewSource(media.url).media,422,unavailable);
-      return res.json({url:media.url});
-    }
-    const embed=playerAddress(media.key,req.body.player);
+    ensure(!configuredSource(media.key),422,unavailable);
+    const player=req.body.player;
+    const embed=typeof player==='string'&&player.trim()&&playerAddress(media.key,player);
     ensure(embed,422,'Проверьте адрес официального плеера VK. Он должен относиться к этому видео.');
-    // Repeat submissions must not overwrite an existing player with a default.
     await query(`INSERT INTO vk_source_reviews(video_key,embed) VALUES($1,$2)
       ON CONFLICT(video_key) DO UPDATE SET embed=excluded.embed,approved_at=now()
-      WHERE $3::boolean AND vk_source_reviews.embed<>excluded.embed`,
-      [media.key,embed,Boolean(req.body.player)]);
+      WHERE vk_source_reviews.embed<>excluded.embed`,[media.key,embed]);
     res.json({url:media.url});
   }));
 }

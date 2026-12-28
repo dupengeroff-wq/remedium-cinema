@@ -15,7 +15,7 @@ test('VK only · authenticated HTTP and shared watch accounting on schema 029',{
     ({createWatchTracker}=await import('../src/server/modules/watch/tracker.js'));
   }});
   t.after(f.close);
-  const {reviewSource,unsupported,unavailable,unreviewed}=await import('../src/server/modules/playback/media.js');
+  const {reviewSource,unsupported,unavailable}=await import('../src/server/modules/playback/media.js');
   const {origin,owner,member,query}=f;
   const send=(path,body,cookie='',site=origin)=>fetch(origin+path,{
     method:'POST',headers:{Origin:site,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify(body)
@@ -45,7 +45,7 @@ test('VK only · authenticated HTTP and shared watch accounting on schema 029',{
       'https://vk.com/%76ideo-10_20','https://vk.com:443/video-10_20','<iframe src="'+embed+'">',
       embed,'http://vkvideo.ru/video-10_20',null,{url:page},[page]];
     const cases=invalid.map(url=>[url,unsupported]);
-    for(const [id,error] of [[21,unavailable],[22,unreviewed],[23,unavailable],[24,unavailable]])
+    for(const [id,error] of [[21,unavailable],[23,unavailable],[24,unavailable]])
       cases.push(['https://vk.com/video-10_'+id,error]);
     for(const [url,error] of cases){
       const res=await check({url,...approved});
@@ -56,11 +56,11 @@ test('VK only · authenticated HTTP and shared watch accounting on schema 029',{
     assert.deepEqual((await batch.json()).results,[{url:page},...cases.map(([,error])=>({error}))]);
     assert.equal((await check({urls:Array(101).fill(page)})).status,413);
   });
-  await t.test('only the site owner can approve a source, independently of room ownership',async()=>{
+  await t.test('direct links need no approval and only the owner can supply an optional VK embed',async()=>{
     const source='https://m.vkvideo.ru/video-10_42';
     const canonical='https://vkvideo.ru/video-10_42';
-    const body={url:source,confirmed:true};
-    const endpoint='/api/media/approve';
+    const body={url:source,player:'https://vkvideo.ru/video_ext.php?oid=-10&id=42'};
+    const endpoint='/api/media/player';
     const ownerLogin=await send('/api/auth/login',{login:'fixture_0',password:f.passwords[0]});
     assert.equal(ownerLogin.status,200);
     const cookie=ownerLogin.headers.get('set-cookie').split(';')[0];
@@ -73,14 +73,15 @@ test('VK only · authenticated HTTP and shared watch accounting on schema 029',{
       assert.equal((await approve({...body,url})).status,422);
     for(const player of [embed,'https://example.invalid/video_ext.php?oid=-10&id=42',embed+'&id=42','<iframe>'])
       assert.equal((await approve({...body,player})).status,422);
-    assert.equal((await check(body)).status,422);
+    assert.equal((await check(body)).status,200);
+    assert.equal((await query('SELECT video_key FROM vk_source_reviews')).rows.length,0);
     assert.deepEqual(await (await approve(body)).json(),{url:canonical});
     assert.deepEqual(await (await approve(body)).json(),{url:canonical});
     const aliases=['https://m.vk.com/video-10_42','https://vk.com/video-10_42?from=post',
       'https://vkvideo.ru/video-10_42?t=1m','https://m.vkvideo.ru/video-10_42/?list=abc'];
     assert.deepEqual(await (await check({urls:aliases})).json(),{results:aliases.map(()=>({url:canonical}))});
-    assert.equal((await check({url:'https://vk.com/video-11_42'})).status,422);
-    assert.equal((await check({url:'https://vk.com/video-10_43'})).status,422);
+    assert.equal((await check({url:'https://vk.com/video-11_42'})).status,200);
+    assert.equal((await check({url:'https://vk.com/video-10_43'})).status,200);
     const {sourceReviews}=await import('../src/server/modules/playback/media.js');
     const {createRoomState}=await import('../src/server/realtime/room-state.js');
     const read=async()=>createRoomState().hydrateRoom({id:'restored',owner_id:owner,state:{media:{url:source}}},null,
@@ -88,7 +89,8 @@ test('VK only · authenticated HTTP and shared watch accounting on schema 029',{
     const base='https://vkvideo.ru/video_ext.php?oid=-10&id=42';
     assert.equal(await read(),base+'&js_api=1');
     assert.equal((await approve({...body,player:base+'&hash=example&hd=2'})).status,200);
-    await approve(body);
+    await check({url:source});
+    assert.equal((await approve({url:source,player:''})).status,422);
     assert.equal(await read(),base+'&hash=example&hd=2&js_api=1');
     assert.equal((await query('SELECT video_key FROM vk_source_reviews')).rows.length,1);
   });

@@ -7,13 +7,13 @@ import {io} from 'socket.io-client';
 import {notificationFixture} from './notification-fixture.js';
 import {assertPrivateRoster} from '../src/server/db/pool.js';
 import {readPair} from '../src/server/config/private.js';
-import {parseMedia,reviewSource,unavailable,unreviewed,unsupported} from '../src/server/modules/playback/media.js';
+import {parseMedia,reviewSource,unavailable,unsupported} from '../src/server/modules/playback/media.js';
 import {createRoomState,snapshotRoom} from '../src/server/realtime/room-state.js';
 import {sharedState,roomHistory} from '../src/server/realtime/room-view.js';
 
 const page='https://vkvideo.ru/video-10_20';
 const embed='https://vkvideo.ru/video_ext.php?oid=-10&id=20';
-const reviews={'-10_20':{rights:true,available:true,embed},'-10_21':{available:false}};
+const reviews={'-10_20':{rights:true,available:true,embed},'-10_21':{available:false},'-10_22':{rights:false}};
 const blocked=['https://youtube.com/video-10_20','https://rutube.ru/video-10_20',
   'https://vimeo.com/20','https://example.org/a.mp4','https://vk.com/a.m3u8',
   'https://vk.com.invalid/video-10_20','https://unlisted.vk.com/video-10_20',
@@ -35,7 +35,9 @@ test('VK normalization, review, availability and embed binding',()=>{
     assert.equal(reviewSource(value,reviews).media.embed,embed+'&js_api=1');
   }
   for(const value of blocked)assert.equal(reviewSource(value,reviews).error,unsupported);
-  assert.equal(reviewSource(page,{}).error,unreviewed);
+  assert.equal(reviewSource(page,{}).media.embed,embed+'&js_api=1');
+  assert.equal(reviewSource('https://m.vkvideo.ru/video-100000000_400000001',{}).media.embed,
+    'https://vkvideo.ru/video_ext.php?oid=-100000000&id=400000001&js_api=1');
   assert.equal(reviewSource('https://vk.com/video-10_21',reviews).error,unavailable);
   for(const invalid of [embed+'0',embed+'&id=20',page,'https://other.test/',embed+'&redirect=bad'])
     assert.equal(reviewSource(page,{'-10_20':{rights:true,available:true,embed:invalid}}).error,unavailable);
@@ -43,7 +45,7 @@ test('VK normalization, review, availability and embed binding',()=>{
 test('quarantine survives a room save without returning an old iframe or damaging history',()=>{
   const media={url:page,type:'vk',embed:'https://invalid.test/'};
   const record={id:'old',owner_id:randomUUID(),state:{media,title:'Сеанс'},history:[{title:'Сеанс',url:page}]};
-  const room=createRoomState({}).hydrateRoom(record);
+  const room=createRoomState({'-10_20':{rights:false}}).hydrateRoom(record);
   assert.equal(sharedState(room).media,null);
   assert.equal(roomHistory(room)[0].url,undefined);
   assert.equal(roomHistory(room)[0].title,'Сеанс');
@@ -97,7 +99,7 @@ test('production pair policy on synthetic PostgreSQL, private documents, invite,
   }
   assert.equal((await call('/api/media/check',a,{url:page})).status,200);
   const batch=await call('/api/media/check',b,{urls:[page,blocked[0],'https://vk.com/video-10_22']});
-  assert.deepEqual((await batch.json()).results,[{url:page},{error:unsupported},{error:unreviewed}]);
+  assert.deepEqual((await batch.json()).results,[{url:page},{error:unsupported},{error:unavailable}]);
   for(const url of [...blocked,'https://vk.com/video-10_21','https://vk.com/video-10_22'])
     assert.equal((await call('/api/media/check',a,{url,rights:true,embed})).status,422);
   function socket(cookie){
@@ -112,7 +114,7 @@ test('production pair policy on synthetic PostgreSQL, private documents, invite,
   assert.equal((await send(guest,'join',{room})).ok,false);
   const invite=await send(host,'invite');
   assert.equal((await send(guest,'join',invite)).ok,true);
-  for(const [url,error] of [[blocked[0],unsupported],['https://vk.com/video-10_22',unreviewed],['https://vk.com/video-10_21',unavailable]])
+  for(const [url,error] of [[blocked[0],unsupported],['https://vk.com/video-10_22',unavailable],['https://vk.com/video-10_21',unavailable]])
     assert.equal((await send(host,'media',{url,rights:true,embed})).error,error);
   const event=once(guest,'room-state');
   assert.equal((await send(host,'media',{url:page})).ok,true);
