@@ -64,6 +64,7 @@ self.addEventListener('fetch',event=>{
   if(!inside&&!url.search&&(url.pathname==='/'||url.pathname==='/index.html')){
     event.respondWith((async()=>{
       try{
+        if(self.navigator.onLine===false)return home();
         const page=await fetch(request);
         if(page.headers.get('X-RC-Document')==='1'||page.type==='opaqueredirect')return page;
         // A provider interstitial is HTML too. Only the application's marker
