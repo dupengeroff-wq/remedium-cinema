@@ -2,6 +2,7 @@ import {mountOpening} from './opening.js';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {authFor} from '../modules/auth/index.js';
+import {displayTheme} from '../modules/profiles/theme-contract.js';
 import {wrap} from './helpers.js';
 
 const resources=new Set(['/health','/ready','/account.js','/assets/auth/auth.css',
@@ -27,6 +28,10 @@ export function privateGate(app){
       }
       return res.status(401).json({error:'Войди в аккаунт.'});
     }
+    // The existing check already read the theme. Only the authenticated
+    // one-shot arrival needs it before the first paint of the welcome card.
+    if(read && /^\/\?arrival=[123]$/.test(req.originalUrl))
+      res.locals.openingTheme=displayTheme(member.profile_theme);
     next();
   }));
 }

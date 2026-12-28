@@ -1,4 +1,5 @@
 import {workerSource} from './opening.js';
+import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {catalogPosters} from '../modules/watch/media.js';
@@ -43,12 +44,19 @@ export function publicTextInputs(){
 }
 export function registerPublicAssets(app,express) {
 const compressed=createPublicTextStore(publicTextInputs());
+const cinemaDocument=readFileSync(path.join(publicDir,'index.html'),'utf8');
 app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/messages/:id'],(req,res)=>{
   res.set('Cache-Control','private, no-store');
   if(!compressed.send('social.html',req,res))res.sendFile(path.join(publicDir,'social.html'));
 });
 app.get(['/', '/index.html'], (req, res) => {
   res.set('Cache-Control', 'private, no-store');
+  const theme=res.locals.openingTheme;
+  if(theme && theme!==browserThemeContract.defaultTheme && Object.hasOwn(browserThemeContract.choices,theme)){
+    const attribute=theme==='new-year-night'?'data-winter-theme':'data-site-theme="'+theme+'"';
+    if(theme==='zero-two')res.set('Link','</assets/profile-themes/zero-two-original.jpeg>; rel=preload; as=image; fetchpriority=high');
+    return res.type('html').send(cinemaDocument.replace('<html lang="ru"', '<html lang="ru" '+attribute));
+  }
   if(!compressed.send('index.html',req,res))res.sendFile(path.join(publicDir, 'index.html'));
 });
 app.get('/manifest.webmanifest',(_,res)=>{
