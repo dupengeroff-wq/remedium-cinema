@@ -40,7 +40,7 @@ jobs:
           cp public/assets/profile-themes/zero-two-original.jpeg /tmp/zero-two-original.jpeg
           test ! -e public/assets/profile-themes/zero-two-white.webp
           grep -Fq 'href="/assets/profile-themes/site.css?v=settings-layout-2"' /tmp/remedium-index.html
-          grep -Fq 'href="/assets/profile-themes/zero-two.css?v=043-dialog-visibility-13"' /tmp/remedium-index.html
+          grep -Fq 'href="/assets/profile-themes/zero-two.css?v=cs3-152"' /tmp/remedium-index.html
       - name: Verify profile tools and native settings dialog layering
         run: |
           grep -Fq "const tools=el('div',null,'profile-tools')" /tmp/remedium-social.js
@@ -63,11 +63,11 @@ jobs:
           grep -Fq '.social-dialog[open]{z-index:1000}' /tmp/remedium-social.css
           grep -Fq '.own-profile-card{position:relative;isolation:isolate}' /tmp/remedium-social.css
           grep -Fq 'href="/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2-modal-15"' /tmp/remedium-index.html
-          grep -Fq 'href="/social.css?v=history-cards-17-1"' /tmp/remedium-index.html
+          grep -Fq 'href="/social.css?v=cs3-152"' /tmp/remedium-index.html
           tools_line=$(grep -Fn 'href="/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2-modal-15"' /tmp/remedium-index.html | cut -d: -f1)
           last_theme_line=$(grep -Fn 'href="/assets/profile-themes/coraline.css?v=3"' /tmp/remedium-index.html | cut -d: -f1)
           test "$tools_line" -gt "$last_theme_line"
-          grep -Fq 'src="/social.js?v=settings-layout-2-history-cards-17-1"' /tmp/remedium-index.html
+          grep -Fq 'src="/social.js?v=settings-layout-2-history-cards-17-1-cs3"' /tmp/remedium-index.html
           grep -Fq '<dialog id="socialDialog"' /tmp/remedium-index.html
       - name: Verify original dark Zero Two stylesheet
         run: |
@@ -109,11 +109,11 @@ jobs:
           if grep -Eq 'cinemaContent|socialDialog' /tmp/rc-login; then exit 1; fi
           curl --fail --silent --show-error "$BASE_URL/ready" >/dev/null
           blocked=(
-            "$BASE_URL/social.css?v=history-cards-17-1"
+            "$BASE_URL/social.css?v=cs3-152"
             "$BASE_URL/assets/profile-themes/site.css?v=settings-layout-2"
-            "$BASE_URL/assets/profile-themes/zero-two.css?v=043-dialog-visibility-13"
+            "$BASE_URL/assets/profile-themes/zero-two.css?v=cs3-152"
             "$BASE_URL/assets/profile-themes/profile-tools.css?v=dialog-top-layer-2-modal-15"
-            "$BASE_URL/social.js?v=settings-layout-2-history-cards-17-1"
+            "$BASE_URL/social.js?v=settings-layout-2-history-cards-17-1-cs3"
             "$BASE_URL/assets/profile-themes/zero-two-original.jpeg"
             "$BASE_URL/assets/profile-themes/zero-two-white.webp"
             "$BASE_URL/app.js" "$BASE_URL/api/dialogs" "$BASE_URL/admin"
