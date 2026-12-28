@@ -84,6 +84,23 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
     if idle:
         log('No application requests during idle interval, seconds',idle)
         sleep(idle)
+        # Remain offline with respect to the app until a separate inspection
+        # of Render's metrics confirms idle. Only check this public test ref.
+        if os.environ.get('RC_CONFIRM_SLEEP')=='1':
+            ref='refs/heads/qa/cs3-standalone-20261228'
+            assert os.environ['GITHUB_REF']==ref
+            for _ in range(72):
+                try:
+                    output=subprocess.check_output(['git','ls-remote','--heads','https://github.com/dupengeroff-wq/remedium-cinema.git',ref],timeout=10,text=True)
+                    if output.strip() and output.split()[0]!=os.environ['GITHUB_SHA']:
+                        log('Idle confirmed externally')
+                        break
+                except (subprocess.SubprocessError, OSError):
+                    pass
+                sleep(25)
+            else:
+                ctx.close()
+                raise RuntimeError('No confirmed sleep within the observation window')
     for check in ['first','repeat']:
         events.clear()
         t=monotonic()
