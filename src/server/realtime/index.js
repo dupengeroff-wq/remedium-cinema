@@ -249,7 +249,7 @@ io.on('connection', socket => {
     }
     room.playbackKey=nextMediaId;
     room.quarantine=null;
-    room.sourceReviews={...room.sourceReviews,[media.key]:reviews[media.key]};
+    room.sourceReviews={...room.sourceReviews,...reviews};
     room.media = media;
     room.mediaId = nextMediaId;
     room.title = clean(payload?.title, 120) || defaultTitle(media);

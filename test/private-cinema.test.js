@@ -52,6 +52,9 @@ test('quarantine survives a room save without returning an old iframe or damagin
   assert.deepEqual(snapshotRoom(room).media,media);
   assert.deepEqual(room.history,record.history);
   assert.equal(createRoomState(reviews).hydrateRoom(record).media.embed,embed+'&js_api=1');
+  const direct=createRoomState({}).hydrateRoom(record);
+  assert.equal(direct.media.embed,embed+'&js_api=1');
+  assert.equal(roomHistory(direct)[0].url,page);
 });
 test('production pair policy on synthetic PostgreSQL, private documents, invite, recovery and old sessions',{timeout:120000},async t=>{
   const f=await notificationFixture();t.after(f.close);

@@ -68,6 +68,7 @@ function hydrateRoom(record, nickname, approvals=reviews) {
   room.guestId=record.guest_id;
   room.guestToken=record.guest_id?.replaceAll('-','') || null;
   room.identityKey=isToken(saved.identityKey)?saved.identityKey:room.identityKey;
+  room.sourceReviews=approvals;
   const checked=reviewSource(saved.media?.url,approvals);
   room.media=checked.media??null;
   // Keep the original record across unrelated chat/room saves, never emit its URL.
