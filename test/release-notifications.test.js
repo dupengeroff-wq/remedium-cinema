@@ -39,6 +39,21 @@ test('release notifications reach all four accounts, respect read state and pref
     assert.equal(res.status,status);
     return res.json();
   }
+  // A full release history can span multiple 20-item notification pages.
+  async function releaseItems(user){
+    const items=[];
+    let path='';
+    do{
+      const page=await req(path,user);
+      assert.equal(page.items.length,Math.min(20,releases.length-items.length));
+      items.push(...page.items);
+      if(page.next===null)break;
+      assert.ok(page.next && items.length<releases.length);
+      path='?before='+encodeURIComponent(page.next);
+    }while(true);
+    assert.deepEqual(items.map(i=>i.releaseVersion).sort(),releases.map(r=>r.version).sort());
+    return items;
+  }
   await req('/releases',null,'GET',undefined,401);
   for(const user of users){
     const history=await req('/releases',user);
@@ -46,10 +61,9 @@ test('release notifications reach all four accounts, respect read state and pref
     assert.deepEqual(history.releases,releases);
     const first=await req('/unread',user);
     assert.equal(first.unread,releases.length);
-    const page=await req('',user);
-    assert.equal(page.items.length,releases.length);
-    assert.equal(new Set(page.items.map(i=>i.releaseVersion)).size,releases.length);
-    assert(page.items.every(i=>i.kind==='system'&&i.title.startsWith('Что нового')));
+    const items=await releaseItems(user);
+    assert.equal(new Set(items.map(i=>i.id)).size,releases.length);
+    assert(items.every(i=>i.kind==='system'&&i.title.startsWith('Что нового')));
   }
   const [a,b]=users;
   const [page1,page2]=await Promise.all([req('',a),req('',a)]);
@@ -61,7 +75,7 @@ test('release notifications reach all four accounts, respect read state and pref
   assert.equal((await req('/unread',b)).unread,releases.length);
   await req('/settings',b,'PATCH',{accountId:b.id,settings:{updates:false}});
   assert.equal((await req('/unread',b)).unread,0);
-  assert.equal((await req('',b)).items.length,releases.length);
+  await releaseItems(b);
   assert.equal(Number((await f.db.query("SELECT count(*) AS n FROM notifications WHERE source_key LIKE 'release:%'")).rows[0].n),4*releases.length);
   assert.equal(Number((await f.db.query('SELECT count(*) AS n FROM push_deliveries')).rows[0].n),releases.length);
   await app.stop();
