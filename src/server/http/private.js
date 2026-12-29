@@ -1,4 +1,4 @@
-import {mountOpening} from './opening.js';
+import {mountOpening,initialVisit,loginOpening} from './opening.js';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
 import {authFor} from '../modules/auth/index.js';
@@ -24,6 +24,7 @@ export function privateGate(app){
     if(!member){
       if(read&&documentPath.test(req.path)){
         res.set('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'");
+        if(initialVisit(req))return res.type('html').send(loginOpening);
         return res.sendFile(path.join(publicDir,'login.html'),{cacheControl:false});
       }
       return res.status(401).json({error:'Войди в аккаунт.'});

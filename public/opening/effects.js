@@ -1,47 +1,38 @@
-(function(scope){
-  'use strict';
-  // A single cycle sampled into compositor keyframes. Sizes are in CSS pixels.
-  function effects(w,h) {
-    const {mx,my,portrait,width,sky,horizon,eyeX,eyeY}=scope.MoonScene.layout(w,h);
-    const unit=Math.min(w,h)/420, tau=2*Math.PI;
-    const out=[];
-    const pulse=(t,phase=0)=>(1-Math.cos(t*tau+phase))/2;
-    const lamp=(x,y,r,s,color,fn)=>out.push({kind:'mist',x,y,w:r*2,h:s*2,color,fn});
-    const disc=(portrait?width:sky)*187/864;
-    lamp(mx,my,disc*1.72,disc*1.65,'#ff577b',t=>[0,0,.03+.15*pulse(2*t),1+.08*pulse(t)]);
-    lamp(mx,my+disc*.72,disc*1.4,disc*.58,'#ff8398',t=>[-disc*.2*Math.sin(t*tau),0,.19*pulse(2*t,-1),1]);
-    lamp(portrait?w*.05:mx,horizon,w*.32,h*.115,'#ff3e63',t=>[0,0,.07+.22*pulse(2*t,-.55),.91+.14*pulse(t)]);
-    lamp(eyeX-width*.145,eyeY+width*.04,width*.16,width*.18,'#ff9d8c',t=>[0,0,.012+.087*pulse(2*t,-.78),1]);
-    lamp(eyeX-.097*width,eyeY-.157*width,width*.19,width*.085,'#ffabb1',
-      t=>[.02*width*Math.sin(t*tau),0,.035+.22*pulse(2*t,-.48),1]);
-    lamp(mx-.21*disc,my-.55*disc,.84*disc,.5*disc,'#ffd7bc',t=>[0,0,.12*pulse(2*t,-.07),1]);
-    for(let i=0;i<13;i++){
-      const x=w*((i*.618+.04)%1),y=h*(.037+.30*((i*.396)%1));
-      if(Math.hypot(x-mx,y-my)<disc*1.07||(!portrait&&x>eyeX-width*.26))continue;
-      const r=unit*(1.4+(i%3)*.65);
-      out.push({kind:'spark',x,y,w:r,h:r,color:'#ffd5c8',fn:t=>[0,0,.14+.72*pulse((2+i%3)*t,i*1.62),.65+.54*pulse((2+i%3)*t,i*1.62)]});
-    }
-    const fogX=portrait?w*.2:mx*.88;
-    for(let i=0;i<5;i++){
-      const depth=i/4;
-      lamp(fogX+(depth-.5)*w*.67,horizon-h*(.022+.086*(i%2)),w*(.27+i*.019),h*(.028+.028*(i%3)),'#d66884',
-        t=>[w*.095*Math.sin(t*tau+i*.78),h*.021*Math.cos(t*tau+i),.02+.11*pulse(t,i*.81),1+.16*pulse(t,i)]);
-    }
-    lamp(w*.19,h*.91,w*.55,h*.09,'#ed5c74',t=>[w*.17*Math.cos(t*tau),-.022*h*Math.sin(t*tau),.035+.08*pulse(t),1]);
-    let seed=2175;
-    const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    for(let i=0;i<(portrait?22:31);i++){
-      const x=w*rnd(),y=h*(.04+1.04*rnd());
-      const depth=rnd(),phase=rnd(),petal=i%8===0;
-      const r=unit*(petal?3.2+rnd()*3:.65+2.35*depth**3);
-      const rise=h*(.07+.22*depth),travel=(.04+.05*depth)*w;
-      if(x>eyeX-.175*width&&x<eyeX+.18*width&&y>eyeY-width*.17&&y-rise<eyeY+width*.18)continue;
-      out.push({kind:petal?'petal':'spark',x,y,w:r*2,h:r*2,color:i%3?'#ff8b9b':'#ffd9ae',phase,
-        fn:t=>[travel*(t-.5+.23*Math.sin(t*tau+phase*6)), -rise*t,
-          (.5+depth*.46)*Math.sin(t*Math.PI)**1.4*(.72+.28*pulse(t*3,phase*9)),
-          .86+.17*pulse(t*2,phase*8),-36+29*Math.sin(t*tau+phase*9)]});
-    }
-    return out;
+window.MoonScene.petals=function({host,motion,w,h,light,layout}){
+  const {x,y,width,mx,my,sky,portrait}=layout;
+  // Use two irregular arcs per fall. Opacity eases away well before the text or moon.
+  const paths=portrait?[
+    [.118,.060,.30, .032,.032,11,.83, 9800,.15,-24],
+    [.887,.037,.315, .016,.040, 7,.72, 9800,.50, 26],
+    [.055,.303,.63, .066,.050, 9,.73, 9800,.74,-42],
+    [.905,.275,.495, .046,.033,13,.67, 9800,.30,-21],
+    [.189,.322,.538,-.093,.040, 6,.60, 9800,.13, 30],
+    [.070,.560,.800, .113,.034,12,.76, 9800,.51, 24],
+    [.922,.507,.785,-.042,.039, 8,.62, 9800,.84,-35],
+    [.830,.066,.288, .083,.025, 5,.52, 4900,.02, 26]
+  ]:[
+    [.055,.040,.62,.030,.023, 9,.73,9800,.14,-24],
+    [.536,.020,.63,-.04,.022,10,.64,9800,.52,26],
+    [.103,.43,.69,.048,.03,8,.56,9800,.24,-28],
+    [.934,.03,.35,.027,.02,9,.69,9800,.2,-12],
+    [.468,.425,.805,.03,.02,11,.77,9800,.35,26]
+  ];
+  const r=(sky||width)*187/864;
+  for(const [i,[start,from,to,delta,sway,size,strength,dur,phase,tilt]] of paths.entries()){
+   if(light&&(i%2||i===4))continue;
+   const el=document.createElement('i');el.className='fall';
+   const len=size*Math.min(1.35,Math.min(w,h)/420);
+   el.style.cssText='top:0;left:0;width:'+len+'px;height:'+len*.485+'px;';
+   const frames=Array.from({length:65},(_,j)=>{
+    const t=j/64,a=t*2*Math.PI,phi=phase*6.28;
+    const X=w*(start+delta*t+sway*(Math.sin(a*1.63+phi)*.72+.35*Math.sin(a*.84-phi)));
+    const Y=h*(from+(to-from)*(t+.017*Math.sin(2*a)));
+    const dist=Math.hypot(X-mx,Y-my);
+    const face=portrait?(X>x+width*.335&&X<x+width*.86&&Y>y+width*.63&&Y<y+width*1.14):(X>x+width*.27&&X<x+width*.91&&Y>.2*h&&Y<.75*h);
+    const alpha=Math.min(1,Math.max(0,(dist-r-len*1.75)/(len*2.7)));
+    const opacity=face?0:strength*Math.sin(Math.PI*t)**.86*alpha;
+    return {transform:'translate3d('+X+'px,'+Y+'px,0) rotate('+(tilt+31*Math.sin(a*1.61+phi)+10*Math.sin(a*2.6))+'deg) scaleY('+(.3+.70*(.5+.5*Math.cos(a*2.7+phi)))+')',opacity};
+   });
+   host.append(el);motion(el,frames,dur,phase);
   }
-  scope.MoonScene.effects=effects;
-})(typeof window==='undefined'?require('./scene.js'):window);
+};

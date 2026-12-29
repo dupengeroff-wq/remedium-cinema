@@ -4,12 +4,12 @@ import vm from "node:vm";
 import fs from "node:fs";
 const code=fs.readFileSync(new URL('../public/opening/wake.js',import.meta.url),'utf8');
 const site='https://remedium-cinema-em75.onrender.com';
-function harness(answer){
+function harness(answer,search=''){
   let now=0,id=0;
   const calls=[],go=[],jobs=new Map(),on={},button={};
   const json=(data,status=200,type='application/json')=>({status,headers:{get:()=>type},json:async()=>data});
   const env={
-    AbortController,window:{},location:{replace:url=>go.push(url)},navigator:{onLine:true},
+    AbortController,window:{},location:{search,replace:url=>go.push(url)},navigator:{onLine:true},
     setTimeout(fn,delay){jobs.set(++id,{fn,at:now+delay});return id},
     clearTimeout(id){jobs.delete(id)},performance:{now:()=>now},
     addEventListener(name,fn){on[name]=fn},document:{getElementById(){return button}},
@@ -40,6 +40,16 @@ test('active service: first response, no minimum wait',async()=>{
 test('90 second cold start requires positive readiness',async()=>{
   const h=harness((t,json)=>t<90000?json({ok:true},200,'text/html'):json({ok:true}));
   await h.flush();assert.ok(h.calls.at(-1).now>=90000);assert.equal(h.go.length,1);
+});
+test('a failed post-wake navigation waits for explicit retry instead of redirecting forever',async()=>{
+  const h=harness((_,json)=>json({ok:true}),'?arrival=3');
+  await h.flush();
+  assert.equal(h.button.hidden,false);
+  assert.equal(h.calls.length,0);
+  assert.deepEqual(h.go,[]);
+  h.button.onclick();
+  await h.flush();
+  assert.deepEqual(h.go,[site+'/?arrival=3']);
 });
 test('long outage: stop after budget and allow manual retry',async()=>{
   let ok=false;

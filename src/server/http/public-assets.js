@@ -1,4 +1,4 @@
-import {workerSource} from './opening.js';
+import {workerSource,initialVisit,withOpening} from './opening.js';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {publicDir} from '../paths.js';
@@ -56,6 +56,13 @@ for(const theme of Object.keys(browserThemeContract.choices)){
   inputs.virtual.push({key,body,type:'html'});
   themedDocuments.set(theme,{key,body});
 }
+const firstVisits=new Map();
+for(const theme of Object.keys(browserThemeContract.choices)){
+  const body=withOpening(themedDocuments.get(theme)?.body||cinemaDocument);
+  const key='opening:'+theme;
+  inputs.virtual.push({key,body,type:'html'});
+  firstVisits.set(theme,{key,body});
+}
 const compressed=createPublicTextStore(inputs);
 app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/messages/:id'],(req,res)=>{
   res.set('Cache-Control','private, no-store');
@@ -64,7 +71,7 @@ app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/mess
 app.get(['/', '/index.html'], (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   const theme=res.locals.cinemaTheme;
-  const variant=themedDocuments.get(theme);
+  const variant=initialVisit(req)?firstVisits.get(theme||browserThemeContract.defaultTheme):themedDocuments.get(theme);
   if(variant){
     if(theme==='zero-two')res.set('Link','</assets/profile-themes/zero-two-original.jpeg>; rel=preload; as=image; fetchpriority=high');
     if(!compressed.send(variant.key,req,res))res.type('html').send(variant.body);

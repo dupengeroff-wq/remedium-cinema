@@ -29,7 +29,7 @@ function harness(){
     clients:{claim:async()=>{},matchAll:async()=>[],openWindow:async url=>opened.push(url)},
     registration:{showNotification:async(...value)=>shown.push(value)},
     navigator:{setAppBadge:async n=>badges.push(n),clearAppBadge:async()=>badges.push(0)}};
-  runInNewContext(source,{self,caches,URL,Response,AbortSignal,fetch:async(url,options)=>{
+  runInNewContext(source,{self,caches,URL,Response,AbortSignal,AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{
     requests.push({url,options});return responseFor(url,options);
   }});
   function dispatch(type,fields={}){
@@ -44,7 +44,7 @@ test('worker scope only caches public app assets and leaves API, private media a
   const h=harness();
   await h.dispatch('install');
   assert.equal(h.skipped,1);
-  const cache=h.storage.get('remedium-app-public-v4');
+  const cache=h.storage.get('remedium-app-public-v5');
   assert.equal(cache.size,7);
   assert(h.requests.every(r=>r.options.credentials==='omit'&&r.options.redirect==='error'));
   h.storage.set('remedium-app-public-old',new Map());h.storage.set('other-site-cache',new Map());
@@ -64,6 +64,7 @@ test('worker scope only caches public app assets and leaves API, private media a
   h.respond(()=>new Response('private',{headers:{'X-RC-Document':'1'}}));
   const warm=await h.dispatch('fetch',event('/','navigate'));
   assert.equal(await warm.text(),'private');
+  assert.equal(h.requests.at(-1).options.referrer,'');
   h.respond(()=>new Response('provider',{headers:{'Content-Type':'text/html'}}));
   const internal=event('/','navigate');
   internal.request.referrer=h.origin+'/profile';
@@ -75,22 +76,37 @@ test('worker scope only caches public app assets and leaves API, private media a
   assert.match(html,/data:image\/webp;base64/);
   assert.equal((html.match(/id="rc-sky"/g)||[]).length,1);
   assert.doesNotMatch(html,/privateLogin|cinemaContent/);
-  const original=h.storage.get('remedium-app-public-v4');
-  h.storage.delete('remedium-app-public-v4');
+  const original=h.storage.get('remedium-app-public-v5');
+  h.storage.delete('remedium-app-public-v5');
   h.respond(()=>{throw Error('offline')});
   const before=h.requests.length;
   assert.equal(await (await h.dispatch('fetch',event('/','navigate'))).text(),html);
   assert.equal(h.requests.length,before+1);
-  h.storage.set('remedium-app-public-v4',original);
+  h.storage.set('remedium-app-public-v5',original);
   assert.equal(cache.has('/'),false);
   assert.equal(cache.has('/?arrival=3'),false);
-  h.respond(()=>new Response('from private gate'));
+  h.respond(()=>new Response('from private gate',{headers:{'X-RC-Document':'1'}}));
   const arrival=await h.dispatch('fetch',event('/?arrival=3','navigate'));
   assert.equal(await arrival.text(),'from private gate');
+  h.respond(()=>new Response('unavailable',{status:503,headers:{'X-RC-Document':'1'}}));
+  assert.equal(await (await h.dispatch('fetch',event('/?arrival=3','navigate'))).text(),html);
   h.respond(()=>{throw Error('offline');});
+  assert.equal(await (await h.dispatch('fetch',event('/?arrival=3','navigate'))).text(),html);
   const fallback=await h.dispatch('fetch',event('/?room=private&invite=private','navigate'));
   assert.equal(await fallback.text(),'/offline-v1.html');
   assert.equal(cache.size,7);
+});
+
+test('a stalled external start releases the cached public scene without waiting for headers',async()=>{
+  const h=harness();
+  h.respond((_,{signal})=>new Promise((resolve,reject)=>{
+    signal.addEventListener('abort',()=>reject(Error('timed out')));
+  }));
+  const request={url:h.origin+'/',mode:'navigate',method:'GET',headers:new Headers()};
+  const response=await h.dispatch('fetch',{request});
+  assert.match(await response.text(),/id="rc-opening"/);
+  assert.equal(h.requests.length,1);
+  assert.equal(h.requests[0].options.signal.aborted,true);
 });
 
 test('worker verifies the current authenticated device before displaying or opening a push',async()=>{

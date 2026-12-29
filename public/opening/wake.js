@@ -40,5 +40,6 @@
   addEventListener('offline',failed);
   addEventListener('pagehide',stop);
   addEventListener('pageshow',e=>{if(e.persisted)begin()});
-  begin();
+  if(/^\?arrival=[123]$/.test(location.search))failed();
+  else begin();
 })();

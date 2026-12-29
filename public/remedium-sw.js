@@ -1,7 +1,7 @@
 'use strict';
 
 const prefix='remedium-app-public-';
-const cacheName=prefix+'v4';
+const cacheName=prefix+'v5';
 const opening='/opening/index.html';
 const openingTypes=new Map([[opening,'text/html'],['/opening/moon.webp','image/webp']]);
 const offline='/offline-v1.html';
@@ -58,20 +58,29 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(request.mode!=='navigate'||!appPath.test(url.pathname))return;
-  // The actual authenticated navigation doubles as the warm check. Never put
-  // a personalized response in Cache Storage or issue a second warm request.
+  // A fast navigation wins immediately. While the provider wakes, bound the wait
+  // for headers so the cached public scene can paint even with no response at all.
+  // Never cache a personalized document and never intercept an internal transition.
   const inside=request.referrer?.startsWith(self.location.origin+'/');
-  if(!inside&&!url.search&&(url.pathname==='/'||url.pathname==='/index.html')){
+  const fresh=!inside&&!url.search&&(url.pathname==='/'||url.pathname==='/index.html');
+  const handoff=/^\?arrival=[123]$/.test(url.search)&&url.pathname==='/';
+  if(fresh||handoff){
     event.respondWith((async()=>{
+      if(self.navigator.onLine===false)return home();
+      // Give a confirmed wake longer to finish. A second failure shows a manual
+      // retry in this same scene instead of automatically redirecting again.
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),handoff?24000:650);
       try{
-        if(self.navigator.onLine===false)return home();
-        const page=await fetch(request);
-        if(page.headers.get('X-RC-Document')==='1'||page.type==='opaqueredirect')return page;
-        // A provider interstitial is HTML too. Only the application's marker
-        // distinguishes it from the real login and private documents.
-        if(page.status<500&&page.status!==200)return page;
+        // Passing a signal alone makes the worker URL the referrer in Chromium.
+        // These are external starts. Preserve ordinary referrers on internal links below.
+        const page=await fetch(request,{signal:controller.signal,referrer:''});
+        if(page.type==='opaqueredirect'||(page.status<500&&
+           (page.status!==200||page.headers.get('X-RC-Document')==='1')))return page;
+        // A provider interstitial is also HTML. Require the application's marker.
         page.body?.cancel().catch(()=>{});
       }catch{/* The inline shell also offers a network retry. */}
+      finally{clearTimeout(timer)}
       return home();
     })());
     return;

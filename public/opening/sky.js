@@ -1,55 +1,67 @@
 (()=>{
   'use strict';
-  const host=document.getElementById('rc-sky');
-  if(!host)return;
+  const root=document.getElementById('rc-opening');
+  if(!root)return;
+  const host=root.querySelector('#rc-sky'),mini=root.querySelector('#rc-mini');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const art=new Image();
-  art.fetchPriority='high';
-  const listeners=new AbortController(), options={signal:listeners.signal};
+  const events=new AbortController(),options={signal:events.signal};
   const make=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-  let frame=0;
   const light=(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=2||navigator.connection?.saveData;
-  const epoch=performance.now();
-  function play(el,fn){
-    const keys=Array.from({length:49},(_,i)=>{
-      const [x,y,opacity,scale,angle=0]=fn(i/48);
-      return {opacity,transform:'translate3d('+x+'px,'+y+'px,0) scale('+scale+') rotate('+angle+'deg)'};
-    });
-    const anim=el.animate(keys,{iterations:Infinity,duration:12000});
-    anim.currentTime=(performance.now()-epoch)%12000;
-    if(document.hidden)anim.pause();
+  // Keep the same point in the cycle across the two origins. No storage or URL state.
+  root.style.setProperty('--rc-phase',-(Date.now()%4900)+'ms');
+  const source=document.querySelector('link[data-rc-art]').href;
+  const art=mini.src===source?mini:new Image();
+  art.fetchPriority='high';
+  let raf=0,previous='';
+  function motion(el,keyframes,period,phase=0){
+    const delay=-((Date.now()+period*phase)%period);
+    const a=el.animate(keyframes,{iterations:Infinity,duration:period,delay,fill:'both'});
+    if(document.hidden)a.pause();
   }
-  function paint(image=art){
-    if(!host.isConnected||!image.naturalWidth)return;
+  function compose(){
+    if(!root.isConnected||events.signal.aborted)return;
     const w=host.clientWidth,h=host.clientHeight;
-    if(!w||!h)return;
-    const ratio=Math.min(devicePixelRatio||1,light?1.25:2,Math.sqrt((light?850000:1760000)/(w*h)));
-    const canvas=make(Math.round(w*ratio),Math.round(h*ratio));
-    const ctx=canvas.getContext('2d',{alpha:false});
-    if(!ctx)return;
-    MoonScene.paint(ctx,image,canvas.width,canvas.height,make);
-    host.replaceChildren(canvas);
-    if(reduce.matches||!host.animate)return;
-    if(!light&&image===art&&typeof Path2D==='function')MoonScene.layers(host,canvas,make,play);
-    const fx=MoonScene.effects(w,h);
-    for(const obj of (light?fx.slice(0,5):fx)){
-      const el=document.createElement('i');
-      const height=obj.kind==='petal'?obj.h*.43:obj.h;
-      el.className=obj.kind;
-      Object.assign(el.style,{left:obj.x-obj.w/2+'px',top:obj.y-height/2+'px',width:obj.w+'px',height:height+'px',color:obj.color});
-      host.append(el);
-      play(el,t=>obj.fn((t+(obj.phase||0))%1));
-    }
+    const img=art.naturalWidth?art:mini;
+    if(!w||!h||!img.naturalWidth)return;
+    const key=[w,h,devicePixelRatio,img.naturalWidth,reduce.matches].join('-');
+    if(previous===key)return;
+    const dpr=Math.min(devicePixelRatio||1,Math.sqrt((light?1e6:2350000)/(w*h)),img.naturalWidth>300?3:1.75);
+    const c=make(Math.round(w*dpr),Math.round(h*dpr)),g=c.getContext('2d',{alpha:false});
+    if(!g)return;
+    MoonScene.paint(g,img,c.width,c.height,make);
+    previous=key;
+    host.replaceChildren(c);
+    if(reduce.matches||!host.animate||img!==art)return;
+    const params={host,c,make,motion,w,h,dpr,light,layout:MoonScene.layout(w,h)};
+    if(!light)MoonScene.clouds(params);
+    MoonScene.petals(params);
   }
-  function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>paint(art.naturalWidth?art:preview))}
-  function visible(){document.documentElement.toggleAttribute('data-paused',document.hidden);for(const a of host.getAnimations({subtree:true}))document.hidden?a.pause():a.play()}
-  addEventListener('resize',resize,options);
-  document.addEventListener('visibilitychange',visible,options);
-  if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(host);
-  reduce.addEventListener('change',resize,options);
-  const preview=new Image();
-  preview.onload=()=>{if(!art.naturalWidth)paint(preview)};
-  preview.src=document.getElementById('rc-mini').src;
-  art.onload=()=>paint();
-  art.src=document.querySelector('link[as="image"]').href;
+  function redraw(){
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(compose);
+  }
+  function visibility(){
+    root.toggleAttribute('data-paused',document.hidden);
+    for(const a of host.getAnimations({subtree:true}))document.hidden?a.pause():a.play();
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(redraw):null;
+  observer?.observe(host);
+  addEventListener('resize',redraw,options);
+  reduce.addEventListener('change',redraw,options);
+  document.addEventListener('visibilitychange',visibility,options);
+  root.addEventListener('rc-release',()=>{
+    cancelAnimationFrame(raf);
+    observer?.disconnect();
+    events.abort();
+    for(const a of root.getAnimations({subtree:true}))a.cancel();
+    host.replaceChildren();
+    delete window.MoonScene;
+  },{once:true});
+  art.addEventListener('load',compose,options);
+  if(art!==mini){
+    mini.addEventListener('load',redraw,options);
+    art.src=source;
+  }
+  if(art.complete&&art.naturalWidth)compose();
+  else redraw();
 })();

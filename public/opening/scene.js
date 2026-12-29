@@ -69,11 +69,11 @@
     ctx.fillStyle=relief;ctx.fillRect(0,0,w,h);
     // Leave the face still. Light falls off toward the edges.
     const shade=ctx.createLinearGradient(0,0,0,h);
-    shade.addColorStop(0,'#12010a8f');shade.addColorStop(.11,'#20021211');shade.addColorStop(.4,'#20021206');
+    shade.addColorStop(0,'#10010928');shade.addColorStop(.11,'#20021211');shade.addColorStop(.4,'#20021206');
     shade.addColorStop(.71,'#1c010e30');shade.addColorStop(1,'#0e010ac9');
     ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
     const edge=ctx.createRadialGradient(w*.5,h*.45,.09*h,w*.5,h*.45,Math.hypot(w*.5,h*.55));
-    edge.addColorStop(0,'#15010800');edge.addColorStop(.68,'#13010923');edge.addColorStop(1,'#0b0009a8');
+    edge.addColorStop(0,'#15010800');edge.addColorStop(.68,'#13010923');edge.addColorStop(1,'#0b00095c');
     ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
   }
   scope.MoonScene={paint,layout};

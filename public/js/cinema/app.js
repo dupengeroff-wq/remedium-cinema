@@ -246,6 +246,7 @@ function showConnectionWait(text){
     if(socket.connected)enterRoom();
     else {showConnectionWait('Подключаемся…');reconnect.schedule();}
   }));
+  window.CinemaOpening?.recover(status);
 }
 function waitNotice(flight=0){
   clearEntryNotice();
@@ -257,6 +258,7 @@ function waitNotice(flight=0){
 }
 function enterRoom() {
   if(!viewer || !socket.connected || inRoom || joinFlight) return;
+  window.CinemaOpening?.waiting();
   const flight=++joinSequence;
   joinFlight=flight;
   const sent=Date.now();
@@ -275,6 +277,7 @@ function enterRoom() {
         RC.button('Повторить',enterRoom));
       if(roomTarget.room) status.append(document.createTextNode(' '),
         RC.button('Открыть мой кинозал',()=>{roomTarget={};enterRoom();}));
+      window.CinemaOpening?.recover(status);
       return;
     }
     const id=response.state?.room;
@@ -300,6 +303,7 @@ function enterRoom() {
     wishMessages=response.inbox||[];
     renderWishInbox();
     applyRoomState(response.state,true);
+    window.CinemaOpening?.joined();
     if(personalDialog.open)updateSymbolSave();
     if(location.hash) openLinkedPanel();
   });
@@ -329,6 +333,7 @@ function showAccountForm() {
   CinemaNav.setRoom(null);
   $('entryStatus').textContent='';
   RC.mount($('accountEntry'),openAccount);
+  window.CinemaOpening?.login();
 }
 function openAccount(user) {
   accountSequence++;
@@ -347,6 +352,7 @@ function openAccount(user) {
   else socket.connect();
 }
 async function initAccount() {
+  window.CinemaOpening?.waiting();
   CinemaAppearance.pending();
   const sequence=++accountSequence;
   try {
@@ -362,6 +368,7 @@ async function initAccount() {
     $('entry').dataset.entryPhase='error';
     $('entryStatus').textContent=error.message;
     $('entryStatus').append(RC.button('Повторить',initAccount));
+    window.CinemaOpening?.recover($('entryStatus'));
   }
 }
 
