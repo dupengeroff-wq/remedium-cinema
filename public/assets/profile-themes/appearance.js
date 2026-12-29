@@ -145,7 +145,7 @@
       effective
     };
   }
-  // Keep the private document's verified theme during the cold handoff only.
-  apply(Object.hasOwn(document.documentElement.dataset,'fromOpening')?activeTheme():defaultTheme);
+  // Keep the verified cinema theme while the original welcome is visible.
+  apply(Object.hasOwn(document.documentElement.dataset,'entryWelcome')?activeTheme():defaultTheme);
   window.CinemaAppearance=Object.freeze({defaultTheme,choices,activeTheme,normalize,keyFor,remember,apply,createPageState,pending,reveal,prepare,quality,setGlassQuality});
 })();

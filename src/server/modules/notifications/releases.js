@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.6',date:'2026-12-29',title:'Вход в кинозал',
+    summary:'При сохранённой сессии кинозал сразу показывает приветствие в твоей теме.',
+    features:[],improvements:[],
+    fixes:['Убрали отдельный чёрный экран перед приветственной карточкой.']
+  },
+  {
     version:'1.5.5',date:'2026-12-28',title:'Загрузка кинозала',
     summary:'Вернули прежнюю загрузку разделов. Приветственная карточка и верхняя полоса при входе в кинозал сохранены.',
     features:[],improvements:[],

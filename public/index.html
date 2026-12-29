@@ -1,15 +1,13 @@
 <!DOCTYPE html>
-<html lang="ru" data-appearance-pending>
+<html lang="ru" data-appearance-pending data-entry-welcome>
 <head>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="UTF-8">
-<style id="stage6-critical">/* First paint is neutral even while styles/scripts are still arriving. */
+<style id="stage6-critical">/* Only the verified welcome covers initial session and room setup. */
 html{color-scheme:dark;background:#060606}
 .appearance-gate{display:none}
 html[data-appearance-pending] #cinemaContent{visibility:hidden}
-/* On the one post-wake navigation the original welcome already covers the
-   private document. Do not stack the generic identity screen above it. */
-html[data-from-opening]:not([data-boot-retry]) .appearance-gate{display:none!important}
+html[data-entry-welcome]:not([data-boot-retry]) .appearance-gate{display:none!important}
 html[data-appearance-pending] .appearance-gate{position:fixed;inset:0;z-index:101;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f5f5f5;background:#060606;font:14px/1.4 system-ui,-apple-system,sans-serif;padding:18px 14px;text-align:center}
 .appearance-gate strong{font-size:13px;letter-spacing:.16em}
 .appearance-progress{width:min(260px,70vw);height:2px;background:#ffffff25;border-radius:4px;overflow:hidden}
@@ -23,7 +21,6 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{display:block}
 (()=>{
  const root=document.documentElement;
  if(/^\?arrival=[123]$/.test(location.search)){
-   root.dataset.fromOpening='';
    try{history.replaceState(history.state,'','/'+location.hash)}catch{}
  }
  let slowTimer, retryTimer, armed=false;
@@ -39,7 +36,7 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{display:block}
    retryTimer=setTimeout(()=>{if(root.hasAttribute('data-appearance-pending'))root.dataset.bootRetry='';},20000);
  }
  function finish(){
-   delete root.dataset.fromOpening;
+   delete root.dataset.entryWelcome;
    clearTimeout(slowTimer);clearTimeout(retryTimer);armed=false;delete root.dataset.bootSlow;delete root.dataset.bootRetry;}
  window.CinemaBoot=Object.freeze({take(){const value=first;first=null;return value;},arm,finish});
  const visibility=()=>{if(document.hidden)root.dataset.pageHidden='';else delete root.dataset.pageHidden;};
@@ -47,7 +44,7 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{display:block}
  arm();
 })();</script>
 <script defer src="/theme-contract.js?v=new-year-1"></script>
-<script defer src="/assets/profile-themes/appearance.js?v=cs41-155"></script>
+<script defer src="/assets/profile-themes/appearance.js?v=cs41-156"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
 <meta name="description" content="REMEDIUM CINEMA — ваш космический кинозал для двоих">
@@ -481,14 +478,7 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   </div>
   <nav aria-label="Разделы кинозала"><ul class="cinema-menu-list"></ul></nav>
 </aside>
-<div id="entry" class="overlay"><div class="modal"><div class="eyebrow">✦ REMEDIUM CINEMA</div><h2>Добро пожаловать <span class="accent">во Вселенную ♡</span></h2><div id="accountEntry"></div><p id="entryStatus" role="status"></p></div></div>
-<script>
-if(document.documentElement.hasAttribute('data-from-opening')){
-  const entry=document.getElementById('entry');
-  entry.dataset.entryPhase='connecting';
-  document.getElementById('entryStatus').textContent='Подключаемся…';
-}
-</script>
+<div id="entry" class="overlay" data-entry-phase="connecting"><div class="modal"><div class="eyebrow">✦ REMEDIUM CINEMA</div><h2>Добро пожаловать <span class="accent">во Вселенную ♡</span></h2><div id="accountEntry"></div><p id="entryStatus" role="status">Подключаемся…</p></div></div>
 <dialog id="personalSymbol" class="cinema-tool" aria-labelledby="symbolTitle" aria-describedby="symbolHint">
   <div class="cinema-tool-head">
     <h2 id="symbolTitle" tabindex="-1" autofocus>Персональный символ</h2>

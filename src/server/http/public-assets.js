@@ -43,19 +43,32 @@ export function publicTextInputs(){
   return {files,virtual:[{key:'catalog-posters.js',body:catalogBody,type:'js'},{key:'theme-contract.js',body:themeBody,type:'js'}]};
 }
 export function registerPublicAssets(app,express) {
-const compressed=createPublicTextStore(publicTextInputs());
+// Precompress the finite set of static theme variants, without user data.
+// The selected document remains private and is never stored by the client.
 const cinemaDocument=readFileSync(path.join(publicDir,'index.html'),'utf8');
+const inputs=publicTextInputs();
+const themedDocuments=new Map();
+for(const theme of Object.keys(browserThemeContract.choices)){
+  if(theme===browserThemeContract.defaultTheme)continue;
+  const attribute=theme==='new-year-night'?'data-winter-theme':'data-site-theme="'+theme+'"';
+  const body=cinemaDocument.replace('<html lang="ru"', '<html lang="ru" '+attribute);
+  const key='cinema:'+theme;
+  inputs.virtual.push({key,body,type:'html'});
+  themedDocuments.set(theme,{key,body});
+}
+const compressed=createPublicTextStore(inputs);
 app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/messages/:id'],(req,res)=>{
   res.set('Cache-Control','private, no-store');
   if(!compressed.send('social.html',req,res))res.sendFile(path.join(publicDir,'social.html'));
 });
 app.get(['/', '/index.html'], (req, res) => {
   res.set('Cache-Control', 'private, no-store');
-  const theme=res.locals.openingTheme;
-  if(theme && theme!==browserThemeContract.defaultTheme && Object.hasOwn(browserThemeContract.choices,theme)){
-    const attribute=theme==='new-year-night'?'data-winter-theme':'data-site-theme="'+theme+'"';
+  const theme=res.locals.cinemaTheme;
+  const variant=themedDocuments.get(theme);
+  if(variant){
     if(theme==='zero-two')res.set('Link','</assets/profile-themes/zero-two-original.jpeg>; rel=preload; as=image; fetchpriority=high');
-    return res.type('html').send(cinemaDocument.replace('<html lang="ru"', '<html lang="ru" '+attribute));
+    if(!compressed.send(variant.key,req,res))res.type('html').send(variant.body);
+    return;
   }
   if(!compressed.send('index.html',req,res))res.sendFile(path.join(publicDir, 'index.html'));
 });

@@ -28,10 +28,10 @@ export function privateGate(app){
       }
       return res.status(401).json({error:'Войди в аккаунт.'});
     }
-    // The existing check already read the theme. Only the authenticated
-    // one-shot arrival needs it before the first paint of the welcome card.
-    if(read && /^\/\?arrival=[123]$/.test(req.originalUrl))
-      res.locals.openingTheme=displayTheme(member.profile_theme);
+    // Only the private cinema document receives a theme from this session.
+    // Social pages still resolve their own profile owner before revealing.
+    if(read && (req.path==='/' || req.path==='/index.html'))
+      res.locals.cinemaTheme=displayTheme(member.profile_theme);
     next();
   }));
 }
