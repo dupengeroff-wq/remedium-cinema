@@ -16,8 +16,26 @@ function assertScene(html){
     'Добро пожаловать','во Вселенную <span>♡</span>','viewport-fit=cover','name="theme-color"'])
     assert.equal(html.split(marker).length,2,marker);
   assert.ok(html.includes('content="#090106"'));
+  const head=html.slice(0,html.indexOf('<script'));
+  for(const name of ['viewport','apple-mobile-web-app-capable','apple-mobile-web-app-status-bar-style','theme-color']){
+    assert.equal(html.split('<meta name="'+name+'"').length,2,name);
+    assert.ok(head.includes('<meta name="'+name+'"'),name+' before first script');
+  }
+  assert.ok(head.includes('content="black-translucent"'));
   assert.ok(!html.includes('aria-valuenow'));
 }
+
+test('the installed launch background and the first visible sky pixel use one colour',async()=>{
+  const {background_color:edge}=JSON.parse(await read('manifest.webmanifest'));
+  const css=await read('opening/start.css');
+  assert.ok(css.includes('#rc-sky{position:absolute;inset:0;'));
+  assert.ok(css.includes('linear-gradient(to bottom,'+edge+' 1px,'));
+  assert.ok(!/#rc-sky\s*\{[^}]*(?:padding-top|margin-top|100dvh)/.test(css));
+  for(const doc of [homeDocument,loginOpening]){
+    assert.ok(doc.includes('<meta name="theme-color" content="'+edge+'"'));
+    assert.ok(doc.includes('background:'+edge+';'));
+  }
+});
 
 test('the public scene and the strict login document share one original artwork and logo',async()=>{
   for(const html of [homeDocument,loginOpening]){

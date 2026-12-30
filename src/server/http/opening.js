@@ -41,6 +41,7 @@ function part(pattern){
   return found[1];
 }
 const style=part(/(<style id="rc-opening-style">[\s\S]*?<\/style>)/);
+const launchColor=part(/<meta name="theme-color" content="(#[\da-f]{6})">/i);
 const panel=part(/(<div id="rc-opening"[\s\S]*?<\/div>)<!-- end rc-opening -->/);
 const scene=part(/<script id="rc-scene">([\s\S]*?)<\/script>/);
 const finish=readFileSync(path.join(publicDir,'opening','finish.js'),'utf8');
@@ -82,8 +83,12 @@ export function initialVisit(req){
 
 export function withOpening(body,login=false){
   const color=body.match(/<meta name="theme-color" content="([^"]+)">/);
-  const surface='<meta name="theme-color" content="#090106" '+
+  const surface='<meta name="theme-color" content="'+launchColor+'" '+
     (color?'data-rc-original="'+color[1]+'"':'data-rc-added')+'>';
+  // Give WebKit the complete standalone geometry before the first script or
+  // stylesheet. Preserve the document's own viewport and keyboard settings.
+  const geometry=body.match(/<meta name="(?:viewport|apple-mobile-web-app-capable|apple-mobile-web-app-status-bar-style)"[^>]*>/g);
+  for(const tag of geometry)body=body.replace(tag,'');
   // Never downgrade an already decoded scene to the launcher's small placeholder
   // while CSS loads. Only use that placeholder behind the full image on a cache miss.
   // Login keeps its existing self-only policy for images and scripts.
@@ -94,7 +99,7 @@ export function withOpening(body,login=false){
   return body.replace(/(<div id="entry"[^>]*><div class="modal">)<div class="eyebrow">[^<]*<\/div><h2>.*?<\/h2>/,'$1')
     .replace('<html lang="ru"','<html lang="ru" data-rc-launch')
     .replace(/<meta name="theme-color" content="[^"]+">/,'')
-    .replace(/<meta name="viewport"[^>]+>/,tag=>tag+'\n'+surface+art+style+
+    .replace(/<meta charset=[^>]+>/i,tag=>tag+'\n'+geometry.join('\n')+'\n'+surface+art+style+
       '<noscript><style>#rc-opening{display:none}</style></noscript>'+js)
     .replace(/<body[^>]*>/,tag=>tag+'\n'+markup);
 }
