@@ -22,6 +22,12 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{pointer-events:
 .cinema-menu-scrim:not([hidden]){animation:rc-scrim-in var(--rc-motion-fast,180ms) ease-out both}
 @keyframes rc-scrim-in{from{opacity:0}to{opacity:1}}
 
+/* The wish dialog owns the first frame of its blurred backdrop. Finish the
+   drawer and scrim exit together, without changing normal menu dismissals. */
+body:has(> #wishCompose[open]) > :is(.cinema-menu:not(.is-open,.is-pinned),.cinema-menu-scrim[hidden]){
+ transition:none
+}
+
 /* Standard native modal stays in the top layer, correct focus and native
    Escape/form behavior. In older browsers only the entrance is animated. */
 :is(.cinema-tool,.social-dialog,#finishMovieDialog,.site-question,.auth-about)[open]{

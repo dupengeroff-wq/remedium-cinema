@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.9',date:'2026-12-31',title:'Окно послания',
+    summary:'При выборе «Отправить послание» меню сразу закрывается, а окно плавно появляется.',
+    features:[],improvements:[],
+    fixes:['В кинозале и профиле край меню больше не виден слева под открывающимся окном.']
+  },
+  {
     version:'1.5.8',date:'2026-12-30',title:'Из профиля на главную',
     summary:'При возврате из «Моего профиля» на главную через меню или логотип появляется та же заставка, что и при входе на сайт.',
     features:[],

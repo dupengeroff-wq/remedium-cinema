@@ -19,6 +19,25 @@ def page_for(browser, origin, path, account):
     return page
 
 
+def check_wish_transition(page):
+    toggle = page.locator('#cinemaMenuToggle')
+    toggle.tap()
+    expect(page.locator('#cinemaMenu')).to_have_css('transform', 'none')
+    # Inspect the same rendering turn. Waiting for the dialog to settle misses
+    # the sliding edge of the drawer behind the blurred backdrop.
+    state = page.locator('#wishOpen').evaluate("""button => {
+        button.click();
+        const menu = document.getElementById('cinemaMenu');
+        const scrim = document.getElementById('cinemaMenuScrim');
+        return [document.getElementById('wishCompose').open,
+                getComputedStyle(menu).visibility, getComputedStyle(scrim).display];
+    }""")
+    assert state == [True, 'hidden', 'none'], state
+    expect(page.locator('#wishTitle')).to_be_focused()
+    page.locator('#wishCancel').tap()
+    expect(toggle).to_be_focused()
+
+
 def run(browser, data):
     origin = data['origin']
     assert origin.startswith('https://127.0.0.1:')
@@ -89,6 +108,7 @@ def run(browser, data):
                 assert dialog.evaluate('n=>!n.open && !n.inert')
     print('R9-03 OK')
     page.emulate_media(reduced_motion='no-preference')
+    check_wish_transition(page)
     assert page.request.patch(origin+'/api/profile/theme', headers={'Origin': origin},
                               data={'theme': 'zero-two'}).ok
     page.add_init_script("""window.entryMotion=[];
@@ -97,7 +117,8 @@ def run(browser, data):
         })""")
     pending = []
     page.context.route('**/socket.io/?*', lambda route: pending.append(route))
-    page.goto(origin+'/', wait_until='domcontentloaded')
+    # Keep this an internal visit so the connection overlay under test is visible.
+    page.goto(origin+'/', referer=page.url, wait_until='domcontentloaded')
     page.wait_for_function("""document.documentElement.dataset.siteTheme==='zero-two' &&
         !document.documentElement.hasAttribute('data-appearance-pending') &&
         document.querySelector('#entry').dataset.entryPhase==='connecting'""")
@@ -115,6 +136,7 @@ def run(browser, data):
     expect(page.locator('#entry')).to_be_hidden()
     if page.evaluate("CSS.supports('transition-behavior: allow-discrete')"):
         page.wait_for_function("entryMotion.includes('opacity')")
+    check_wish_transition(page)
     page.locator('#movieSourceToggle').click()
     expect(page.locator('#movieSourcePanel')).to_be_visible()
     print('R9-04 OK')
