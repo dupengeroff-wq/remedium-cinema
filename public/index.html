@@ -20,7 +20,7 @@ html[data-boot-retry][data-appearance-pending] .appearance-retry{display:block}
 <script id="stage6-bootstrap">/* Stage6: one early, credentialed, no-store identity read; no theme cache. */
 (()=>{
  const root=document.documentElement;
- if(/^\?arrival=[123]$/.test(location.search)){
+ if(/^\?arrival=(?:[123]|profile)$/.test(location.search)){
    try{history.replaceState(history.state,'','/'+location.hash)}catch{}
  }
  let slowTimer, retryTimer, armed=false;

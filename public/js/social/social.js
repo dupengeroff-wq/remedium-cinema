@@ -1125,6 +1125,10 @@
       (detail.contains(historyView)||detail.querySelector('.profile-history-details'));
     const {person}=data;
     displayedProfile=data;
+    // Panel links also point to /, but their fragments never reach the server.
+    // Mark only the two Home links, and only while viewing our own profile.
+    const home=data.self&&!preview?'/?arrival=profile':'/';
+    for(const link of document.querySelectorAll('#cinemaLandingLink, a.social-brand'))link.href=home;
     if(data.self){viewer.theme=data.theme;viewer.themeKey=data.themeKey;}
     applyProfileTheme(data.theme);
     const isFriend=data.preview?!!data.previewFriend:data.relationship==='friend';

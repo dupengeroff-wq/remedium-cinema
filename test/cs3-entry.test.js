@@ -42,7 +42,7 @@ test('direct and post-wake cinema bootstrap share one welcome and preserve unrel
   const {runInNewContext}=await import('node:vm');
   const html=await read('index.html');
   const source=html.match(/<script id="stage6-bootstrap">([\s\S]*?)<\/script>/)[1];
-  for(const search of ['','?arrival=1','?arrival=2','?arrival=3','?room=test','?updates=1']){
+  for(const search of ['','?arrival=1','?arrival=2','?arrival=3','?arrival=profile','?room=test','?updates=1']){
     const dataset={appearancePending:'',entryWelcome:''};
     const requests=[],replacements=[];
     const context={

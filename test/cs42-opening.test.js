@@ -55,7 +55,7 @@ test('the public scene and the strict login document share one original artwork 
   assert.ok(!loginOpening.includes('/ready'));
 });
 
-test('direct, installed, and post-wake entries share the scene, all internal routes retain their exact templates',async t=>{
+test('own profile to Home reuses the launch scene, other internal routes keep their templates',async t=>{
   const app=express();
   mountOpening(app);
   let theme=themes.defaultTheme;
@@ -91,6 +91,13 @@ test('direct, installed, and post-wake entries share the scene, all internal rou
     if(theme!==themes.defaultTheme)assert.ok(fresh.includes(attr));
     assert.ok(await get('/?arrival=3','/','identity')===fresh);
     assert.ok(await get('/index.html')===fresh);
+    assert.ok(await get('/?arrival=profile','/profile')===fresh,theme+' profile to Home');
+    assert.ok(await get('/?arrival=profile','/profile/','identity')===fresh);
+    // /#watchlist and other panel links arrive as / without their fragment.
+    assert.ok(await get('/','/profile')===internal,theme+' panel from profile');
+    assert.ok(await get('/?room=abc','/profile')===internal,theme+' room from profile');
+    assert.ok(await get('/?updates=1','/profile')===internal,theme+' updates from profile');
+    assert.ok(await get('/','/profile/other')===internal,theme+' another profile');
     assert.ok(await get('/','/friends')===internal,theme+' return from friends');
     assert.ok(await get('/?room=abc','/')===internal,theme+' switch rooms');
     assert.ok(await get('/','/messages','identity')===internal,theme+' return from messages');

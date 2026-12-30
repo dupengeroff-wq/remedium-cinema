@@ -71,7 +71,8 @@ app.get(['/achievements','/profile','/profile/:id','/friends','/messages','/mess
 app.get(['/', '/index.html'], (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   const theme=res.locals.cinemaTheme;
-  const variant=initialVisit(req)?firstVisits.get(theme||browserThemeContract.defaultTheme):themedDocuments.get(theme);
+  const showOpening=req.originalUrl==='/?arrival=profile'||initialVisit(req);
+  const variant=showOpening?firstVisits.get(theme||browserThemeContract.defaultTheme):themedDocuments.get(theme);
   if(variant){
     if(theme==='zero-two')res.set('Link','</assets/profile-themes/zero-two-original.jpeg>; rel=preload; as=image; fetchpriority=high');
     if(!compressed.send(variant.key,req,res))res.type('html').send(variant.body);
