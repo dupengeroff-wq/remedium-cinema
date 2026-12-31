@@ -9,6 +9,7 @@ import {authFor,sessionActive} from '../modules/auth/index.js';
 import {HttpError,sameOrigin,uuid} from '../http/helpers.js';
 import {ownRoom,getRoomRecord,admitGuest,newInvite,saveRoom} from '../modules/rooms/index.js';
 import {openChat,changeChat,maintainChatLeases} from '../modules/room-chat/index.js';
+import {playbackPresence} from '../modules/watch/presence.js';
 import {createWatchTracker} from '../modules/watch/tracker.js';
 import {catalogPoster,movieKey,posterUrl,sourcePoster} from '../modules/watch/media.js';
 import {maxRooms,maxConnections,spinDuration,winnerIndex,reactions,uid,clean,isRecord,isRoom,isToken,channel} from '../config/room.js';
@@ -119,6 +120,7 @@ async function completeViewing(room,naturalDuration=null) {
     });
     cancelGuestExit(room);
     Object.assign(room,cleared,{updated:Date.now(),syncVersion:room.syncVersion+1});
+    playbackPresence(room);
     broadcast(room,true);
     for(const {user_id} of participants)io.to('user:'+user_id).emit('watch-history-updated',{});
   });
@@ -144,6 +146,7 @@ function leave(socket,explicit=false) {
     room.updated=Date.now();
     room.syncVersion++;
     tracker.suspend(room);
+    playbackPresence(room);
     saveSoon(room);
   }
   broadcast(room);
@@ -265,6 +268,7 @@ io.on('connection', socket => {
         if(!isHost)cancelGuestExit(room);
         const firstPresence=![...room.users.values()].some(u=>u.accountId===auth.id);
         room.users.set(socket.id,{socket,name:auth.nickname,token,isHost,accountId:auth.id});
+        playbackPresence(room);
         if(room.media&&!room.viewers.has(auth.id)){
           room.viewers.add(auth.id);
           saveSoon(room);
@@ -324,6 +328,7 @@ io.on('connection', socket => {
     room.time = 0;
     room.playing = false;
     room.playbackDuration = 0;
+    playbackPresence(room);
     room.updated = Date.now();
     room.syncVersion++;
     saveSoon(room);
@@ -365,6 +370,7 @@ io.on('connection', socket => {
     }
     room.time = time;
     room.playing = payload.playing;
+    playbackPresence(room);
     room.updated = Date.now();
     room.syncVersion++;
     socket.to(channel(room.id)).emit('sync', playbackState(room, seek));

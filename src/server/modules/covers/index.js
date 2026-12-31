@@ -1,3 +1,4 @@
+import {activePlaybackKeys} from '../watch/presence.js';
 import {matchCache,savedFilms,visibleFilm,russian as isRussian,complete} from './catalog.js';
 import crypto from 'node:crypto';
 import {requireUser} from '../auth/index.js';
@@ -133,14 +134,14 @@ export function mountFilmCovers(app,io) {
     const name=text(req.query.title,120);
     const year=String(req.query.year||'');
     ensure(name&&(!year||/^\d{4}$/.test(year)),400,'Проверь название и год.');
-    const {rows}=await query(`SELECT ${historyStatusSql} AS status,p.credited_seconds,
+    const {rows}=await query(`SELECT ${historyStatusSql('$3')} AS status,p.credited_seconds,
       coalesce(w.history_release_year,r.release_year,d.release_year) AS year,w.movie_id
       FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
       LEFT JOIN watch_movie_details d ON d.movie_id=w.movie_id
       LEFT JOIN watch_room_movie_details r ON r.room_id=w.room_id AND r.movie_id=w.movie_id
       WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND (p.credited_seconds>0 OR w.status='completed')
         AND lower(coalesce(w.history_title,r.title,d.title,w.movie_title))=lower($2)
-      ORDER BY w.started_at DESC`,[req.user.id,name]);
+      ORDER BY w.started_at DESC`,[req.user.id,name,activePlaybackKeys()]);
     const saved=matchCache(await savedFilms(query,[name]),name,year);
     const matched=rows.filter(row=>!year||String(row.year)===year||
       (saved&&matchCache([saved],name,row.year)));

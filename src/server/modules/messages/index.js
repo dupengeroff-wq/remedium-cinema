@@ -3,6 +3,8 @@ import {query,transaction} from '../../db/pool.js';
 import {requireUser,hashToken} from '../auth/index.js';
 import {ensure,limiter,pair,text,uuid} from '../../http/helpers.js';
 import {person,relationship} from '../profiles/index.js';
+import {activePlaybackKeys} from '../watch/presence.js';
+import {historyStatusSql} from '../ratings/core.js';
 import {ownRoom,writeInvite} from '../rooms/index.js';
 
 const rate=limiter(28,60000,req=>req.user.id);
@@ -160,9 +162,9 @@ export function mountMessages(app,io) {
     const {rows:messages}=await query(`SELECT m.conversation_id,m.id,m.sender_id,m.body,m.created_at,m.deleted_at
       FROM direct_messages m JOIN conversation_members c ON c.conversation_id=m.conversation_id WHERE c.user_id=$1
       ORDER BY m.id`,[id]);
-    const {rows:history}=await query(`SELECT w.id,w.movie_id,w.movie_title,w.media_type,w.started_at,w.ended_at,w.status,p.credited_seconds
+    const {rows:history}=await query(`SELECT w.id,w.movie_id,w.movie_title,w.media_type,w.started_at,w.ended_at,${historyStatusSql('$2')} AS status,p.credited_seconds
       FROM watch_sessions w JOIN watch_participants p ON p.watch_session_id=w.id
-      WHERE p.user_id=$1 AND p.history_deleted_at IS NULL ORDER BY w.started_at DESC`,[id]);
+      WHERE p.user_id=$1 AND p.history_deleted_at IS NULL ORDER BY w.started_at DESC`,[id,activePlaybackKeys()]);
     const {rows:shared}=await query('SELECT * FROM shared_watch_intervals WHERE user_a_id=$1 OR user_b_id=$1 ORDER BY slot',[id]);
     // Include the owner's newly introduced data type; never export a partner's rating.
     const {rows:ratings}=await query(`SELECT movie_id,score,share_with_partners,updated_at

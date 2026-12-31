@@ -1,3 +1,4 @@
+import {activePlaybackKeys} from '../watch/presence.js';
 import {badgeKeys,canChooseBadge,visibleBadge} from './badges.js';
 import {query,transaction} from '../../db/pool.js';
 import {defaultPrivacy,requireUser,publicUser} from '../auth/index.js';
@@ -46,21 +47,21 @@ const coverJoins=`
 const historySql=`
   SELECT w.id,w.room_id,w.movie_id,w.movie_title,w.media_type,w.source_id,w.poster_key,w.started_at,
     ${coverColumns},w.history_revision AS poster_revision,
-    CASE WHEN ${interruptedSql} THEN w.updated_at ELSE w.ended_at END AS ended_at,
-    ${historyStatusSql} AS status,
+    CASE WHEN ${interruptedSql('$7')} THEN w.updated_at ELSE w.ended_at END AS ended_at,
+    ${historyStatusSql('$7')} AS status,
     p.credited_seconds,fr.score AS rating_score,fr.share_with_partners AS rating_share
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
   ${coverJoins}
   LEFT JOIN film_ratings fr ON fr.user_id=$3::uuid AND fr.movie_id=w.movie_id AND fr.user_id=p.user_id
   WHERE p.user_id=$1 AND (p.credited_seconds>0 OR w.status='completed') AND p.history_deleted_at IS NULL
     AND ($4='' OR strpos(lower(coalesce(w.history_title,r.title,d.title,w.movie_title,'')),lower($4))>0)
-    AND ($5='all' OR (${historyStatusSql})=$5)
+    AND ($5='all' OR (${historyStatusSql('$7')})=$5)
     AND ($6='all' OR ($6='rated' AND fr.score IS NOT NULL) OR ($6='unrated' AND fr.score IS NULL))
   ORDER BY w.started_at DESC,w.id DESC`;
 
 async function historyRows(id,viewer,offset,filters=historyFilters({},false)) {
   const own=viewer===id;
-  const {rows}=await query(historySql+' LIMIT 50 OFFSET $2',[id,offset,own?viewer:null,filters.q,filters.status,own?filters.rated:'all']);
+  const {rows}=await query(historySql+' LIMIT 50 OFFSET $2',[id,offset,own?viewer:null,filters.q,filters.status,own?filters.rated:'all',activePlaybackKeys()]);
   const history=await withHistoryCovers(rows.map(({rating_score,rating_share,...row})=>own?
     {...row,rating:personalRating({score:rating_score,share_with_partners:rating_share}),canRate:row.credited_seconds>0 && row.status!=='running'}:row),own);
   if(!history.length || viewer!==id) return history;
@@ -113,13 +114,14 @@ async function jointTotals(id) {
 async function sharedHistoryRows(a,b,limit=50) {
   const {rows}=await query(`
     SELECT w.id,w.room_id,w.movie_id,w.movie_title,w.media_type,w.source_id,w.poster_key,${coverColumns},
-      to_timestamp(min(s.slot)*5) AS started_at,coalesce(w.ended_at,to_timestamp((max(s.slot)+1)*5)) AS ended_at,
+      to_timestamp(min(s.slot)*5) AS started_at,
+      CASE WHEN w.status='completed' THEN w.ended_at ELSE coalesce(w.ended_at,to_timestamp((max(s.slot)+1)*5)) END AS ended_at,
       count(*)*5 AS credited_seconds,
-      ${historyStatusSql} AS status
+      ${historyStatusSql('$4')} AS status
     ${visibleSharedHistory}
     ${coverJoins}
     WHERE s.profile_id=$1 AND p.history_deleted_at IS NULL AND s.partner_id=$2
-    GROUP BY w.id,p.watch_session_id,p.user_id,d.movie_id,r.room_id,r.movie_id ORDER BY max(s.slot) DESC LIMIT $3`,[a,b,limit]);
+    GROUP BY w.id,p.watch_session_id,p.user_id,d.movie_id,r.room_id,r.movie_id ORDER BY max(s.slot) DESC LIMIT $3`,[a,b,limit,activePlaybackKeys()]);
   return withHistoryCovers(rows);
 }
 

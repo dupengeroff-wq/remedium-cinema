@@ -1,12 +1,12 @@
 import {ensure,uuid,text} from '../../http/helpers.js';
+import {activePlaybackKeys} from '../watch/presence.js';
 
-// Missing heartbeats on pause or reconnect are not evidence of abandonment
-// while this exact playback is still the room's authoritative session.
-export const interruptedSql=`w.status='running' AND w.updated_at<now()-interval '25 seconds'
-  AND NOT EXISTS (SELECT 1 FROM cinema_rooms active WHERE active.id=w.room_id
-    AND active.state->>'mediaId' IS NOT NULL AND coalesce(active.state->>'playbackKey',active.state->>'mediaId')=w.playback_key)`;
-export const historyStatusSql=`CASE WHEN ${interruptedSql} THEN 'interrupted' ELSE w.status END`;
-export const rateableSql="("+historyStatusSql+")<>'running'";
+// A long pause remains live only with actual participants or within the
+// reconnect grace period. Bind the same server snapshot in every history view.
+export const interruptedSql=keys=>`w.status='running' AND w.updated_at<now()-interval '25 seconds'
+  AND NOT coalesce(w.playback_key=ANY(${keys}::text[]),false)`;
+export const historyStatusSql=keys=>`CASE WHEN ${interruptedSql(keys)} THEN 'interrupted' ELSE w.status END`;
+const rateableSql=keys=>"("+historyStatusSql(keys)+")<>'running'";
 
 export function ratingInput(body) {
   const score=body?.score;
@@ -33,14 +33,14 @@ export async function saveRating(db,userId,sessionId,body) {
     WITH eligible AS (
       SELECT w.movie_id FROM watch_sessions w JOIN watch_participants p ON p.watch_session_id=w.id
       WHERE w.id=$1 AND p.user_id=$2 AND p.credited_seconds>0
-        AND p.history_deleted_at IS NULL AND ${rateableSql}
+        AND p.history_deleted_at IS NULL AND ${rateableSql('$5')}
       FOR UPDATE OF p
     )
     INSERT INTO film_ratings(user_id,movie_id,score,share_with_partners)
     SELECT $2,movie_id,$3,$4 FROM eligible WHERE true
     ON CONFLICT(user_id,movie_id) DO UPDATE SET
       score=EXCLUDED.score,share_with_partners=EXCLUDED.share_with_partners,updated_at=now()
-    RETURNING movie_id,score,share_with_partners`,[sessionId,userId,score,shareWithPartners]);
+    RETURNING movie_id,score,share_with_partners`,[sessionId,userId,score,shareWithPartners,activePlaybackKeys()]);
   ensure(row,404,'Завершённый или прерванный просмотр не найден.');
   return {movieId:row.movie_id,rating:personalRating(row)};
 }
@@ -49,10 +49,10 @@ export async function personalRatingSummary(db,userId) {
     WITH watched AS (
       SELECT DISTINCT w.movie_id FROM watch_participants p
         JOIN watch_sessions w ON w.id=p.watch_session_id
-      WHERE p.user_id=$1 AND p.credited_seconds>0 AND p.history_deleted_at IS NULL AND ${rateableSql}
+      WHERE p.user_id=$1 AND p.credited_seconds>0 AND p.history_deleted_at IS NULL AND ${rateableSql('$2')}
     )
     SELECT count(*) AS films,count(r.score) AS rated,round(avg(r.score),1) AS average
-    FROM watched w LEFT JOIN film_ratings r ON r.user_id=$1 AND r.movie_id=w.movie_id`,[userId]);
+    FROM watched w LEFT JOIN film_ratings r ON r.user_id=$1 AND r.movie_id=w.movie_id`,[userId,activePlaybackKeys()]);
   return ratingSummary(row);
 }
 
@@ -80,7 +80,7 @@ export async function pairedRatings(db,viewer,partner,history) {
         AND b.history_deleted_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM profile_watch_exclusions e WHERE
           (e.profile_id=$1 AND e.partner_id=$2) OR (e.profile_id=$2 AND e.partner_id=$1))
-        AND ${rateableSql} AND (${privacySql('pa')}) AND (${privacySql('pb')})
+        AND ${rateableSql('$4')} AND (${privacySql('pa')}) AND (${privacySql('pb')})
     ), paired AS (
       SELECT w.movie_id,a.score AS own_score,b.score AS partner_score,
              (a.score+b.score)::numeric/2 AS average
@@ -90,7 +90,7 @@ export async function pairedRatings(db,viewer,partner,history) {
     )
     SELECT count(*) AS rated,round(avg(average),1) AS average,
       coalesce(jsonb_agg(jsonb_build_object('movieId',movie_id,'own',own_score,'partner',partner_score,'average',average))
-        FILTER (WHERE movie_id=ANY($3::text[])),'[]'::jsonb) AS details FROM paired`,[viewer,partner,ids]);
+        FILTER (WHERE movie_id=ANY($3::text[])),'[]'::jsonb) AS details FROM paired`,[viewer,partner,ids,activePlaybackKeys()]);
   const ratingByMovie=new Map((row?.details||[]).map(r=>[r.movieId,{own:Number(r.own),partner:Number(r.partner),average:Number(r.average)}]));
   return {
     // The existence of unshared votes is not observable.
