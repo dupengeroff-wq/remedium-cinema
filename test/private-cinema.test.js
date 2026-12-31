@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import {io} from 'socket.io-client';
 import {notificationFixture} from './notification-fixture.js';
 import {assertPrivateRoster} from '../src/server/db/pool.js';
-import {readPair} from '../src/server/config/private.js';
+import {readRoster} from '../src/server/config/private.js';
 import {parseMedia,reviewSource,unavailable,unsupported} from '../src/server/modules/playback/media.js';
 import {createRoomState,snapshotRoom} from '../src/server/realtime/room-state.js';
 import {sharedState,roomHistory} from '../src/server/realtime/room-view.js';
@@ -23,10 +23,17 @@ const blocked=['https://youtube.com/video-10_20','https://rutube.ru/video-10_20'
   page+'#redirect',page+'?from=https%3A%2F%2Fexample.org','http://vk.com/video-10_20',
   'https://vk.com/video0_0','https://vk.com/../video-10_20',null,{}];
 
-test('exactly two different private IDs are required',()=>{
+test('the original pair and at most one separately pinned UUID are required',()=>{
   const a=randomUUID(),b=randomUUID();
-  for(const value of ['',a,a+','+a,a+','+b+','+randomUUID(),a+',name'])assert.deepEqual(readPair(value),[]);
-  assert.deepEqual(readPair(a+','+b),[a,b]);
+  for(const value of ['',a,a+','+a,a+','+b+','+randomUUID(),a+',name'])assert.deepEqual(readRoster(value),[]);
+  const pair=a+','+b,c=randomUUID();
+  assert.deepEqual(readRoster(pair),[a,b]);
+  assert.deepEqual(readRoster(pair,c.toUpperCase()),[a,b,c]);
+  for(const extra of [a,b.toUpperCase(),' ',null,'Test',c+','+randomUUID()]){
+    assert.deepEqual(readRoster(pair,extra),[]);
+  }
+  assert.deepEqual(readRoster(a,c),[]);
+  assert.deepEqual(readRoster(pair+','+c,randomUUID()),[]);
 });
 test('VK normalization, review, availability and embed binding',()=>{
   for(const host of ['vk.com','m.vk.com','vkvideo.ru','m.vkvideo.ru']){
