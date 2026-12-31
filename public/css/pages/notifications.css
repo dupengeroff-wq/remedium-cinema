@@ -180,3 +180,5 @@ a.rc-notifications-item:hover{background:color-mix(in srgb,var(--notice-line) 9%
 .rc-release-footer{text-align:center;font-style:italic;padding-top:6px}
 
 @media(prefers-reduced-motion:no-preference){.rc-release-typing{animation:rc-release-pulse 1.6s ease-in-out infinite}@keyframes rc-release-pulse{50%{opacity:.55}}}
+.rc-release-demo .rc-caption-sample{justify-self:center;color:#fff;font-weight:600;background:rgba(0,0,0,.55);padding:.12em .38em;border-radius:.24em}
+.rc-caption-sample bdi{color:color-mix(in srgb,var(--rc-accent,var(--theme-line,#b3caff)) 45%,white)}

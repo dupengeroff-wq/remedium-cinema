@@ -198,7 +198,11 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='opening'){
+    if(type==='caption'){
+      const sample=el('span',null,'rc-caption-sample');
+      sample.append(el('bdi','Зритель:'),' Какой классный момент!');
+      demo.append(sample);
+    } else if(type==='opening'){
       const image=el('img');
       image.src='/opening/moon.webp';
       image.alt='Zero Two на фоне луны и моря';

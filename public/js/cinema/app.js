@@ -1484,6 +1484,7 @@ function renderAllMessages(){
 }
 
 function resetChat(nextId=null) {
+  window.CinemaUI.clearCaptions();
   hideReactions();pausePending=false;stopTyping();clearTyping();selectReply(null);eventIds.clear();roomEvents.length=0;clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
   $('pauseNotice').textContent='';
   chatId=nextId;
@@ -1521,6 +1522,7 @@ socket.on('chat', message => {
   if (!inRoom || message.room !== room || message.chatId !== chatId || messages.some(item => item.id === message.id)) return;
   messages.push(message);
   appendMessage(message,true);
+  if(mediaId && message.author!==selfPublicId)window.CinemaUI.incomingChat(message);
   if (messages.length > 250) {
     messages.shift();
     $('messages').querySelector('.msg')?.remove();
@@ -1609,6 +1611,7 @@ socket.on('sync', snapshot => {
 });
 socket.on('connect',()=>{reconnect.connected();enterRoom();});
 socket.on('disconnect',()=>{
+  window.CinemaUI.clearCaptions();
   if(inRoom && finishingMovie && finishingMovie.id===mediaId)pendingFinish=finishingMovie;
   inRoom=false;
   if(personalDialog.open)updateSymbolSave();

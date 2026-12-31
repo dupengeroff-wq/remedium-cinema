@@ -46,6 +46,80 @@
   }
   const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
   const active = () => fullscreenElement() === shell || shell.classList.contains('is-fallback');
+  // A sibling of the VK iframe inside the existing fullscreen shell. Only
+  // new socket messages enter this queue, never a restored chat transcript.
+  const caption=document.createElement('div');
+  caption.id='cinemaCaption';
+  caption.hidden=true;
+  caption.setAttribute('aria-hidden','true');
+  const line=document.createElement('span');
+  const author=document.createElement('bdi');
+  const body=document.createTextNode('');
+  line.append(author,body);
+  caption.append(line);
+  shell.append(caption);
+  const queue=[];
+  let cue=null;
+  function clearCaptions(){
+    queue.length=0;
+    cue?.cancel();
+    cue=null;
+    caption.hidden=true;
+    author.textContent=body.data='';
+  }
+  function canCaption(){
+    return !shell.ownerDocument.hidden && active() && (!fullscreenElement() || fullscreenElement()===shell);
+  }
+  function showNextCaption(){
+    if(!queue.length || !canCaption())return clearCaptions();
+    const item=queue.shift();
+    author.textContent=item.name+': ';
+    body.data=item.text;
+    caption.hidden=false;
+    // Fit long messages into successive, legible pages without clipping a
+    // word or grapheme at the edge of a short landscape viewport.
+    const limit=parseFloat(getComputedStyle(caption).lineHeight)*3+1;
+    if(caption.offsetHeight>limit){
+      const parts=typeof Intl.Segmenter==='function'
+        ?Array.from(new Intl.Segmenter('ru').segment(item.text),part=>part.segment)
+        :Array.from(item.text);
+      let lo=1,hi=parts.length;
+      while(lo<hi){
+        const mid=Math.ceil((lo+hi)/2);
+        body.data=parts.slice(0,mid).join('');
+        if(caption.offsetHeight>limit)hi=mid-1;
+        else lo=mid;
+      }
+      const space=parts.lastIndexOf(' ',lo);
+      const end=space>lo*.65?space:lo;
+      body.data=parts.slice(0,end).join('');
+      const rest=parts.slice(end).join('').trimStart();
+      if(rest)queue.unshift({name:item.name,text:rest});
+    }
+    const hold=Math.min(11000,Math.max(5000,body.length*55));
+    const duration=hold+600;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animation=cue=caption.animate(reduced?[{opacity:1},{opacity:1}]:[
+      {opacity:0},{opacity:1,offset:250/duration},{opacity:1,offset:1-350/duration},{opacity:0}
+    ],reduced?hold:duration);
+    animation.onfinish=()=>{
+      if(cue!==animation)return;
+      cue=null;
+      showNextCaption();
+    };
+  }
+  function incomingChat({name,text}){
+    if(!canCaption())return;
+    queue.push({name,text});
+    if(!cue)showNextCaption();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearCaptions();});
+  if(window.ResizeObserver){
+    new ResizeObserver(()=>{
+      const height=controls.offsetHeight-parseFloat(getComputedStyle(controls).paddingTop);
+      caption.style.setProperty('--control-height',height+'px');
+    }).observe(controls);
+  }
   const reveal = () => {
     clearTimeout(hideTimer);
     shell.classList.remove('controls-hidden');
@@ -57,6 +131,7 @@
   };
   function refreshFullscreen() {
     const on = active();
+    if(!canCaption())clearCaptions();
     shell.classList.toggle('is-fullscreen', on);
     document.body.classList.toggle('cinema-open', on);
     outsideInert(on);
@@ -72,12 +147,14 @@
       shell.classList.remove('controls-hidden');
     } else reveal();
   }
+  let rotated=false;
   function fallback(on) {
     if (on) {
       // Keep the iframe attached: moving it can reload an embedded video.
       savedScroll = window.scrollY;
       shell.classList.add('is-fallback');
     } else {
+      rotated=false;
       shell.classList.remove('is-fallback');
     }
     refreshFullscreen();
@@ -107,7 +184,25 @@
       pending = false;
     }
   }
+  // Rotation has no user activation for requestFullscreen on iPhone.
+  // Use the existing viewport mode, leaving native VK fullscreen alone.
+  const landscape=matchMedia('(orientation: landscape)');
+  landscape.addEventListener('change',()=>{
+    if(!landscape.matches){
+      if(rotated)fallback(false);
+      return;
+    }
+    if((!navigator.maxTouchPoints && !matchMedia('(pointer:coarse)').matches) || innerHeight>600 || document.hidden || pending ||
+       active() || fullscreenElement() || !playing || !shell.classList.contains('has-media') ||
+       document.querySelector('dialog[open]') ||
+       document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'))return;
+    const rect=shell.getBoundingClientRect();
+    if(rect.bottom<=0 || rect.top>=innerHeight)return;
+    rotated=true;
+    fallback(true);
+  });
   window.CinemaUI = {
+    incomingChat,clearCaptions,
     setPlaying(value) {
       const changed = playing !== !!value;
       playing = !!value;

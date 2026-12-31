@@ -261,3 +261,25 @@ html.cinema-chat-locked #cinemaChat .messages {min-height:0;overflow-y:auto;over
     transition:background-color .15s ease,border-color .15s ease,color .15s ease;
   }
 }
+
+/* Captions live in the fullscreen layer. Leave both the iframe and controls interactive. */
+#cinemaCaption{display:none;pointer-events:none;user-select:none;-webkit-user-select:none}
+#playerShell.is-fullscreen #cinemaCaption:not([hidden]){
+  --gutter:max(5%,var(--rc-safe-left,0px),var(--rc-safe-right,0px));
+  display:block;position:absolute;z-index:18;left:var(--gutter);right:var(--gutter);
+  bottom:calc(4% + var(--rc-safe-bottom,0px));text-align:center;
+  font:600 clamp(16px,4.3vmin,26px)/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  text-shadow:0 1px 2px rgb(0 0 0 / 85%);color:white;overflow-wrap:anywhere;
+}
+#playerShell.is-fullscreen:not(.controls-hidden) #cinemaCaption:not([hidden]){
+  bottom:max(calc(4% + var(--rc-safe-bottom,0px)),calc(var(--control-height,64px) + 6px))
+}
+#cinemaCaption span{
+  background:rgba(0,0,0,.55);padding:.12em .38em;border-radius:.24em;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone
+}
+#cinemaCaption bdi{
+  font-weight:700;color:#e4eeff;
+  color:color-mix(in srgb,var(--rc-accent,var(--theme-line,#b3caff)) 32%,white)
+}
+@media (prefers-reduced-motion:no-preference){#cinemaCaption{transition:bottom .22s ease}}

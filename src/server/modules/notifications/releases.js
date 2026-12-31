@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.6.0',date:'2027-01-01',title:'Сообщения поверх фильма',
+    summary:'В полноэкранном режиме кинозала сообщения собеседника появляются внизу фильма.',
+    features:[{title:'Чат в полноэкранном режиме',description:'Во время просмотра поверни телефон горизонтально или нажми F на странице кинозала на компьютере. Сообщения появятся по очереди. В отдельном плеере VK они не видны.',demo:'caption'}],
+    improvements:[],fixes:[]
+  },
+  {
     version:'1.5.13',date:'2026-12-31',title:'Завершение просмотра',
     summary:'Если после совместного просмотра гость выходит, а создатель остаётся один, кинозал освобождается автоматически.',
     features:[],improvements:[],
