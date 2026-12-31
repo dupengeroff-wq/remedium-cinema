@@ -245,18 +245,30 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .star-point{position:relative;z-index:2;font-size:24px;line-height:1;color:#fff;filter:drop-shadow(0 0 6px #ffffff88);animation:starIdle 3.8s ease-in-out infinite alternate}
 .star-point:first-child{transform:translateY(-3px)}
 .star-point:nth-of-type(3){transform:translateY(3px);animation-delay:1.2s}
-.star-bridge{position:relative;display:block;width:min(29vw,150px);height:1px;background:linear-gradient(90deg,transparent,#ffffff99 20%,#ffffff99 80%,transparent);opacity:0;transform:scaleX(.2)}
-.star-bridge:after{content:"♡";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.5);font-size:18px;line-height:1;color:#fff;background:#111;padding:0 9px;opacity:0;text-shadow:0 0 12px #ffffff66}
+/* Keep the centre clear at every frame. Only the two line segments grow. */
+.star-bridge{
+ position:relative;display:block;width:min(29vw,150px);height:1px;
+ color:var(--theme-line,var(--rc-accent,#fff));
+ background:linear-gradient(90deg,transparent,currentColor) left center no-repeat,
+            linear-gradient(-90deg,transparent,currentColor) right center no-repeat;
+ background-size:calc(50% - 13px) 100%;
+ opacity:0;transition:opacity .32s ease-out
+}
+.star-heart{
+ position:absolute;inset:0;margin:auto;display:block;width:18px;height:18px;
+ background:transparent;transform-origin:center
+}
 .twin-stars small{width:100%;text-align:center;color:#929292;font-size:12px;margin-top:12px;letter-spacing:.4px;transition:color .8s}
 .twin-stars.connected .star-point:first-child{animation:orbitLeft 3.3s cubic-bezier(.25,.65,.2,1) both,starIdle 4s ease-in-out 3.3s infinite alternate}
 .twin-stars.connected .star-point:nth-of-type(3){animation:orbitRight 3.3s cubic-bezier(.25,.65,.2,1) both,starIdle 4s ease-in-out 4.3s infinite alternate}
-.twin-stars.connected .star-bridge{animation:threadAppear 3.3s ease forwards}
-.twin-stars.connected .star-bridge:after{animation:heartAppear 3.3s ease forwards}
+.twin-stars.connected .star-bridge{opacity:.8;transition:none;animation:threadAppear 3.3s ease backwards}
+.twin-stars.connected .star-heart{animation:heartAppear 3.3s ease backwards,heartPulse 4s ease-in-out 3.3s infinite}
 .twin-stars.connected small{color:#e0e0e0}
 @keyframes orbitLeft{0%{opacity:.3;transform:translate(-25px,18px) scale(.65)}30%{opacity:1;transform:translate(12px,-14px) scale(1)}55%{transform:translate(25px,-21px) scale(1.06)}75%{transform:translate(7px,-5px) scale(1)}100%{transform:translateY(-3px) scale(1)}}
 @keyframes orbitRight{0%{opacity:.3;transform:translate(25px,-18px) scale(.65)}30%{opacity:1;transform:translate(-12px,14px) scale(1)}55%{transform:translate(-25px,21px) scale(1.06)}75%{transform:translate(-7px,5px) scale(1)}100%{transform:translateY(3px) scale(1)}}
-@keyframes threadAppear{0%,65%{opacity:0;transform:scaleX(.15)}100%{opacity:.8;transform:scaleX(1)}}
-@keyframes heartAppear{0%,70%{opacity:0;transform:translate(-50%,-50%) scale(.5)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes threadAppear{0%,65%{opacity:0;background-size:0 100%}100%{opacity:.8;background-size:calc(50% - 13px) 100%}}
+@keyframes heartAppear{0%,70%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
+@keyframes heartPulse{50%{transform:scale(1.05)}}
 @keyframes starIdle{to{filter:drop-shadow(0 0 12px #ffffffbb);opacity:.78}}
 .feature-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.feature-actions .btn{min-height:44px}
 .cosmos-panel summary{cursor:pointer;font-weight:650;padding:5px 0}
@@ -266,7 +278,7 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .feature-entry{padding:10px;border:1px solid #ffffff1c;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
 .feature-entry button{flex-shrink:0}
 @media(max-width:400px){.feature-actions{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.star-point,.twin-stars.connected .star-bridge,.twin-stars.connected .star-bridge:after{animation:none}}
+@media(prefers-reduced-motion:reduce){.twin-stars small{transition:none}}
 
 /* CINEMA COLLECTION — monochrome glass cards */
 .watchlist{border-radius:22px!important;background:linear-gradient(135deg,#1c1c1c66,#07070755)!important;border-color:#ffffff30!important}
@@ -383,9 +395,9 @@ button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <link rel="stylesheet" href="/assets/profile-themes/approved-tokens.css?v=coraline-1">
 <link rel="stylesheet" href="/assets/profile-themes/approved-layout.css?v=coraline-2">
 <link rel="stylesheet" href="/assets/profile-themes/default.css?v=041">
-<link rel="stylesheet" href="/assets/profile-themes/zero-two.css?v=154">
+<link rel="stylesheet" href="/assets/profile-themes/zero-two.css?v=1512">
 <link rel="stylesheet" href="/assets/profile-themes/appearance-gate.css?v=154">
-<link rel="stylesheet" href="/assets/profile-themes/stage6-motion.css?v=154">
+<link rel="stylesheet" href="/assets/profile-themes/stage6-motion.css?v=1512">
 <link rel="stylesheet" href="/assets/profile-themes/stage7-responsive.css?v=154">
 <link rel="stylesheet" href="/assets/profile-themes/return-welcome.css?v=1">
 <link rel="stylesheet" href="/assets/profile-themes/achievement-notice.css?v=4">
@@ -468,7 +480,11 @@ html body.cinema-page #movieSourcePanel.movieform[role="dialog"]:not([hidden]){
   </div><div id="messages" class="messages"><div class="empty">Чат очищается после завершения сеанса или смены видео.</div></div><div id="roomTyping" role="status" aria-atomic="true" hidden><span class="room-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="roomTypingLabel"></span></div><div id="replyPreview" hidden><span id="replyText"></span><button id="cancelReply" type="button" aria-label="Отменить ответ">×</button></div><form id="chatForm" class="chatinput"><input id="message" class="field" maxlength="1000" placeholder="Написать сообщение..." disabled><button id="send" class="btn chat-send" type="submit" aria-label="Отправить сообщение" disabled><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 2 2 9l9 4 4 9 7-20ZM11 13 22 2"/></svg></button></form></aside>
 <div id="movieSetup" hidden><div class="sectionhead"><h2>Сейчас смотрим</h2><span id="role" class="role room-identity" hidden><span id="roleName"></span><span id="roleCrown" aria-hidden="true" hidden>♛</span></span></div></div>
 <section class="cosmos-features" aria-label="Наш космос">
- <div class="twin-stars" id="twinStars"><span class="star-point">✦</span><span class="star-bridge"></span><span class="star-point">✦</span><small id="starsLabel">Ждём вторую звезду</small></div>
+ <div class="twin-stars" id="twinStars"><span class="star-point">✦</span><span class="star-bridge" aria-hidden="true">
+   <svg class="star-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" focusable="false">
+     <path d="M12 21C9 18.8 2.5 14.2 2.5 8.6C2.5 3 9 1.3 12 6.1C15 1.3 21.5 3 21.5 8.6C21.5 14.2 15 18.8 12 21Z"/>
+   </svg>
+ </span><span class="star-point">✦</span><small id="starsLabel">Ждём вторую звезду</small></div>
 </section><div class="meta"><span id="roomInfo">Комната не создана</span><span id="status" class="connection-state" role="status">Не подключено</span></div></main>
 </div></div>
 <button type="button" id="cinemaMenuScrim" class="cinema-menu-scrim" aria-label="Закрыть меню" hidden></button>

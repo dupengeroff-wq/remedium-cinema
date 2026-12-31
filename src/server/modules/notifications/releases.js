@@ -2,6 +2,13 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.12',date:'2026-12-31',title:'Две звезды встретились ♡',
+    summary:'Убрали тёмный прямоугольник за сердечком между звёздами в кинозале.',
+    features:[],
+    improvements:[{title:'Цвет и движение',description:'Сердечко теперь подстраивается под цвет темы и мягко пульсирует. При уменьшении движения оно остаётся неподвижным.'}],
+    fixes:['Линия соединяет звёзды, не пересекая контур сердечка.']
+  },
+  {
     version:'1.5.11',date:'2026-12-31',title:'Подключение гостя к фильму',
     summary:'Если плеер VK у гостя загрузился позже, он подключается к текущему моменту фильма.',
     features:[],improvements:[],
