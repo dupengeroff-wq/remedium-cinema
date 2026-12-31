@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.10',date:'2026-12-31',title:'Просмотр в кинозале',
+    summary:'Вернули прежнюю работу плеера VK Видео для обоих зрителей.',
+    features:[],improvements:[],
+    fixes:['Если синхронизация пока недоступна, можно нажать ▶ внутри официального плеера VK. Кнопка с ладонью для просьбы о паузе осталась в чате.']
+  },
+  {
     version:'1.5.9',date:'2026-12-31',title:'Подключение к просмотру',
     summary:'Гость может повторно подключиться к плееру VK, не прерывая фильм у ведущего.',
     features:[],improvements:[],

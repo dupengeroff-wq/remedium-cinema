@@ -42,7 +42,7 @@ def scenario(engine,runner):
                 seen.append('sdk')
                 return r.fulfill(content_type='application/javascript',body=sdk)
             for key in ('20','23'):
-                if u=='https://vkvideo.ru/video_ext.php?oid=-10&id='+key+'&js_api=1':
+                if u=='https://vkvideo.ru/video_ext.php?oid=-10&id='+key+'&hd=2&js_api=1':
                     seen.append(key)
                     return r.fulfill(content_type='text/html',body=frame)
             return r.abort()
