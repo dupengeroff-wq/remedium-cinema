@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.11',date:'2026-12-31',title:'Подключение гостя к фильму',
+    summary:'Если плеер VK у гостя загрузился позже, он подключается к текущему моменту фильма.',
+    features:[],improvements:[],
+    fixes:['При сбое гость может нажать «Повторить подключение». Фильм у ведущего продолжит идти, а чат останется на месте.']
+  },
+  {
     version:'1.5.10',date:'2026-12-31',title:'Просмотр в кинозале',
     summary:'Вернули прежнюю работу плеера VK Видео для обоих зрителей.',
     features:[],improvements:[],

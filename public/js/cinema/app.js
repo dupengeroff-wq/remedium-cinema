@@ -78,11 +78,12 @@ function playerStatus(text='') {
 function setPlaybackPrompt(mode = '', hint = 'Нажми ▶ внутри плеера') {
   playbackPrompt = mode;
   const button = $('soundPrompt');
-  button.classList.toggle('hidden', mode !== 'start' && mode !== 'sound');
-  button.textContent = mode === 'sound' ? 'Включить звук' : isHost ? '▶ Запустить видео' : '▶ Присоединиться к просмотру';
+  button.classList.toggle('hidden', !['start','sound','retry'].includes(mode));
+  button.textContent = mode === 'retry' ? 'Повторить подключение' :
+    mode === 'sound' ? 'Включить звук' : isHost ? '▶ Запустить видео' : '▶ Присоединиться к просмотру';
   const nativeHint = $('nativePlaybackHint');
-  nativeHint.textContent = mode === 'native' ? hint : '';
-  nativeHint.classList.toggle('hidden', mode !== 'native');
+  nativeHint.textContent = mode === 'native' || mode === 'retry' ? hint : '';
+  nativeHint.classList.toggle('hidden', !nativeHint.textContent);
 }
 function waitingForPlaybackTap() {
   return playbackPrompt === 'start' || playbackPrompt === 'native';
@@ -98,7 +99,15 @@ function applyVolume(){
   }catch(e){console.warn('Volume:',e)}
   refreshSoundButton();
 }
+function retryGuestPlayer(){
+  if(playbackPrompt!=='retry'||isHost||!inRoom||!socket.connected||mediaReady||!mediaId||media?.type!=='vk')return;
+  // Only rebuild this viewer's frame. The room and the host keep playing.
+  const state=guestPlayback||pendingSync;
+  showMedia(media,state?.mediaId===mediaId && state.room===room ? {...state,seek:true} : null);
+  socket.emit('request-sync');
+}
 function resumeLocalPlayback(){
+  if(playbackPrompt==='retry')return retryGuestPlayer();
   if (!mediaReady || !inRoom) return;
   const shouldPlay = isHost ? waitingForPlaybackTap() || getPlaying() : guestPlayback?.playing;
   const needsStart = !getPlaying() || waitingForPlaybackTap();
@@ -137,13 +146,25 @@ function closeUnverifiedPlayer(g,message=CinemaVK.unavailable){
   showMedia(null);
   playerStatus(message);
 }
+async function loadVkApi(g){
+  const load=()=>loadPlayerScript('vkapi','https://vkvideo.ru/js/api/videoplayer.js',()=>!!window.VK?.VideoPlayer);
+  try{await load();}
+  catch(error){
+    if(isHost||g!==generation)throw error;
+    await new Promise(resolve=>setTimeout(resolve,900));
+    if(g!==generation||!inRoom||isHost)throw error;
+    await load();
+  }
+}
+function offerNativePlayback(g){
+  if(g!==generation||mediaReady)return;
+  clearTimeout(mediaTimer);
+  playerStatus();
+  setPlaybackPrompt(isHost?'native':'retry','Нажми ▶ внутри VK Видео. Синхронизация пока недоступна.');
+}
 function armPlayerTimeout(g) {
   clearTimeout(mediaTimer);
-  mediaTimer = setTimeout(() => {
-    if (g !== generation || mediaReady) return;
-    playerStatus();
-    setPlaybackPrompt('native', 'Нажми ▶ внутри плеера. Синхронизация пока недоступна.');
-  }, 18000);
+  mediaTimer=setTimeout(()=>offerNativePlayback(g),18000);
 }
 
 function playerReady(g) {
@@ -791,19 +812,26 @@ function showMedia(m, recovery = null){
       address.searchParams.set('hd','2');
       address.searchParams.set('js_api','1');
     }
-    // A cached SDK can miss its single init message on an about:blank frame.
-    // Avoid waiting indefinitely for a load event on WebKit.
-    const frameLoaded=new Promise(resolve=>{
-      const timer=setTimeout(resolve,1500);
-      frame.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});
-    });
+    const frameLoaded=new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
     frame.src=address.href;frame.title='VK Видео';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
     frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     $('vk').append(frame);$('vk').style.display='block';
-    loadPlayerScript('vkapi','https://vkvideo.ru/js/api/videoplayer.js',()=>!!window.VK?.VideoPlayer).then(async()=>{
-      await frameLoaded;
+    // VK sends init only once. If the WebKit fallback reached about:blank,
+    // bind again on the real load, without reloading the film or losing sync.
+    loadVkApi(g).then(()=>{
       if(g!==generation)return;
-      vkPlayer=VK.VideoPlayer(frame);
+      const fallback=setTimeout(connect,1500);
+      frameLoaded.then(()=>{clearTimeout(fallback);connect();});
+    }).catch(()=>offerNativePlayback(g));
+    function connect(){
+      if(g!==generation||mediaReady||vkPlayer?.getState?.()==='error')return;
+      try{
+        vkPlayer?.destroy();
+        vkPlayer=VK.VideoPlayer(frame);
+        listen();
+      }catch{offerNativePlayback(g);}
+    }
+    function listen(){
       // Event names are part of the public API. Do not look up lower-case
       // properties on Events: official SDK versions use upper-case keys.
       const observe=data=>{
@@ -812,7 +840,12 @@ function showMedia(m, recovery = null){
         if(Number.isFinite(data?.time)&&!pendingSeek)clock=data.time;
       };
       vkPlayer.on('inited',data=>{observe(data);playerReady(g)});
-      vkPlayer.on('timeupdate',data=>{observe(data);updateTimeline()});
+      vkPlayer.on('timeupdate',data=>{
+        if(g!==generation)return;
+        observe(data);
+        if(!mediaReady&&data?.duration>0&&data.state==='playing')playerReady(g);
+        updateTimeline();
+      });
       vkPlayer.on('seeked',data=>{
         if(g!==generation)return;
         observe(data);
@@ -862,18 +895,20 @@ function showMedia(m, recovery = null){
       vkPlayer.on('error',()=>{
         if(g!==generation)return;
         clearTimeout(mediaTimer);clearPlaybackAttempt();mediaReady=false;playingState=false;
-        setPlaybackPrompt();updateHost();updateTimeline();
+        pendingSync=guestPlayback;
+        updateHost();updateTimeline();
+        if(!isHost){
+          playerStatus();
+          setPlaybackPrompt('retry','Ошибка VK Видео. Проверь доступ к ролику.');
+          return;
+        }
+        setPlaybackPrompt();
         playerStatus('VK не может воспроизвести ролик. Проверь доступ к нему и разрешение на встраивание.');
       });
       // The SDK can be attached after the iframe has already initialized.
       // Its cached state is usable only after a real state/duration arrives.
       if(vkPlayer.getDuration?.()>0||['playing','paused','ended'].includes(vkPlayer.getState?.()))playerReady(g);
-    }).catch(()=>{
-      if(g!==generation)return;
-      clearTimeout(mediaTimer);
-      playerStatus();
-      setPlaybackPrompt('native','Нажми ▶ внутри VK Видео. Синхронизация пока недоступна.');
-    });
+    }
   }
 }
 function finiteTime(value,fallback=0){return Number.isFinite(value)&&value>=0?value:fallback}

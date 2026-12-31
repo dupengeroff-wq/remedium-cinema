@@ -11,16 +11,21 @@ if hashlib.sha256(sdk).hexdigest()!='96493bba5783a8a410033506b763ba180c4f4da5aa0
     raise ValueError('Review SDK version before changing the contract')
 root=Path(__file__).resolve().parents[1]
 frame="""<!doctype html><meta charset="utf-8"><title>Offline API test</title><script>
-let state='paused',time=0,peer;
+let state='paused',time=0,peer,muted=false,requireMute=false;
 function emit(event){
-  if(peer)parent.postMessage({event,state,time,duration:300,volume:0.7,muted:false},peer)
+  if(peer)parent.postMessage({event,state,time,duration:300,volume:0.7,muted},peer)
 }
 addEventListener('message',e=>{
  if(e.source!==parent)return;
  peer=e.origin;
  const cmd=e.data;
  if(cmd.method==='init')emit('inited');
- if(cmd.method==='play'){state='playing';emit('started')}
+ if(cmd.method==='mute')muted=true;
+ if(cmd.method==='unmute')muted=false;
+ if(cmd.method==='play'){
+   if(requireMute&&!muted)return emit('autoplaySoundProhibited');
+   state='playing';emit('started');
+ }
  if(cmd.method==='pause'){state='paused';emit('paused')}
  if(cmd.method==='seek'){time=cmd.time;emit('seeked')}
 });
@@ -74,6 +79,8 @@ def scenario(engine,runner):
             for p in (a,b):
                 p.wait_for_function("key=>mediaReady && media.key==='-10_'+key && vkPlayer.getDuration()===300",arg=key)
             assert seen.count(key)>=2
+        # A failed guest-side SDK request must not affect the host's frame.
+        b.context.route('https://vkvideo.ru/js/api/videoplayer.js',lambda r:r.abort(),times=1)
         load_video('20')
         assert seen.count('sdk')>=2
         print(engine,'two approved frames and SDK inited OK',flush=True)
@@ -90,12 +97,67 @@ def scenario(engine,runner):
         b.wait_for_function('socket.connected && socket.id!==window.previousConnection && inRoom && mediaReady')
         b.wait_for_function("vkPlayer.getState()==='paused' && Math.abs(vkPlayer.getCurrentTime()-45)<10")
         print(engine,'reconnected and restored position OK',flush=True)
-        load_video('23')
-        a.locator('#finishMovie').click()
-        a.locator('#confirmFinishMovie').click()
-        for p in (a,b):expect(p.locator('#vk iframe')).to_have_count(0)
+        def slow_guest(host,guest):
+            # The SDK is cached. Hold only the guest's frame past the old
+            # 1.5 s fallback, while the host starts and changes position.
+            held=[]
+            guest.context.route('**/video_ext.php?*',lambda route:held.append(route),times=1)
+            assert host.evaluate("()=>request('media',{url:'https://vkvideo.ru/video-10_23'})")['ok']
+            host.wait_for_function("mediaReady && media.key==='-10_23'")
+            guest.wait_for_function("media?.key==='-10_23' && !mediaReady && !!window.VK?.VideoPlayer")
+            host.evaluate("document.getElementById('play').click()")
+            host.wait_for_function("getPlaying()")
+            host.evaluate('seekTo(64)')
+            guest.wait_for_function("guestPlayback?.playing && guestPlayback.time>=63")
+            guest.wait_for_timeout(1900)
+            assert len(held)==1
+            block_external(held.pop())
+            guest.wait_for_function("mediaReady && getPlaying() && getTime()>=63",timeout=8000)
+            assert guest.evaluate('mediaId')==host.evaluate('mediaId')
+            assert abs(guest.evaluate('getTime()')-host.evaluate('getTime()'))<4
+            print(engine,'late guest ready at live position OK',flush=True)
+
+        def finish(host,guest):
+            host.locator('#finishMovie').click()
+            host.locator('#confirmFinishMovie').click()
+            for p in (host,guest):expect(p.locator('#vk iframe')).to_have_count(0)
+
+        b.set_viewport_size({'width':393,'height':852})
+        slow_guest(a,b)
+        original=a.evaluate('[room,mediaId,chatId,generation]')
+        remote=next(f for f in b.frames if f.url.startswith('https://vkvideo.ru/video_ext.php'))
+        remote.evaluate("state='error';emit('error')")
+        button=b.locator('#soundPrompt')
+        expect(button).to_have_text('Повторить подключение')
+        expect(b.locator('#placeholder')).to_be_hidden()
+        a.evaluate('seekTo(105)')
+        b.wait_for_function('guestPlayback.time>=104')
+        # The replacement guest frame allows only muted autoplay.
+        muted_frame=frame.replace('requireMute=false','requireMute=true')
+        b.context.route('**/video_ext.php?*',lambda r:r.fulfill(content_type='text/html',body=muted_frame),times=1)
+        button.click()
+        b.wait_for_function("mediaReady && getPlaying() && getTime()>=104 && vkPlayer.isMuted()")
+        expect(button).to_have_text('Включить звук')
+        button.click()
+        b.wait_for_function("!vkPlayer.isMuted() && getPlaying()")
+        assert original==a.evaluate('[room,mediaId,chatId,generation]') and a.evaluate('getPlaying()')
+        assert b.evaluate('[room,mediaId,chatId]')==original[:3]
+        assert abs(b.evaluate('getTime()')-a.evaluate('getTime()'))<4
+        print(engine,'local guest retry, muted autoplay and sound OK',flush=True)
+        finish(a,b)
         print(engine,'changed source and ended for both OK',flush=True)
+        a.context.close()
+        b.context.close()
+        host=page('alice','/')
+        invitation=host.evaluate("async()=>{let x=await request('invite',null);return x.ok?'/?room='+room+'&invite='+x.invite:null}")
+        assert invitation
+        guest=page('owner',invitation)
+        assert host.evaluate('isHost') and not guest.evaluate('isHost')
+        slow_guest(host,guest)
+        finish(host,guest)
+        print(engine,'friend hosting, admin watching OK',flush=True)
     finally:
+        for ctx in runner.contexts:ctx.close()
         child.stdin.close()
         code=child.wait(timeout=20)
         if code and not sys.exc_info()[0]:raise RuntimeError("Fixture exit "+str(code))
