@@ -5,6 +5,7 @@ import {query} from '../../db/pool.js';
 import {ensure,HttpError,limiter,text,uuid} from '../../http/helpers.js';
 import {catalogPoster,knownMovieTitle,movieKey,posterUrl,providerVideoId,youtubePoster} from '../watch/media.js';
 import {videoDetails} from '../watch/source-details.js';
+import {historyStatusSql} from '../ratings/core.js';
 import {parseMedia} from '../playback/media.js';
 
 export function catalogSearchAvailable() { return true; }
@@ -110,7 +111,7 @@ export async function withHistoryCovers(rows,canEdit=false) {
     return {...item,movie_title:!isRussian(movie_title)&&isRussian(film?.title)?film.title:movie_title,
       ...(film?{film,release_year:film.year||item.release_year}:{}),
       poster_key:poster||posterUrl(film?.poster_key)||catalogPoster(originalTitle||info?.title)||info?.poster||youtubePoster(row.media_type,sourceId),
-      ...(canEdit?{can_edit_cover:true,poster_revision,custom_poster_url:customPoster}:{}),
+      ...(canEdit&&row.credited_seconds>0?{can_edit_cover:true,poster_revision,custom_poster_url:customPoster}:{}),
     };
   });
 }
@@ -132,12 +133,12 @@ export function mountFilmCovers(app,io) {
     const name=text(req.query.title,120);
     const year=String(req.query.year||'');
     ensure(name&&(!year||/^\d{4}$/.test(year)),400,'Проверь название и год.');
-    const {rows}=await query(`SELECT w.status,w.updated_at,p.credited_seconds,
+    const {rows}=await query(`SELECT ${historyStatusSql} AS status,p.credited_seconds,
       coalesce(w.history_release_year,r.release_year,d.release_year) AS year,w.movie_id
       FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
       LEFT JOIN watch_movie_details d ON d.movie_id=w.movie_id
       LEFT JOIN watch_room_movie_details r ON r.room_id=w.room_id AND r.movie_id=w.movie_id
-      WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND p.credited_seconds>0
+      WHERE p.user_id=$1 AND p.history_deleted_at IS NULL AND (p.credited_seconds>0 OR w.status='completed')
         AND lower(coalesce(w.history_title,r.title,d.title,w.movie_title))=lower($2)
       ORDER BY w.started_at DESC`,[req.user.id,name]);
     const saved=matchCache(await savedFilms(query,[name]),name,year);
@@ -146,7 +147,7 @@ export function mountFilmCovers(app,io) {
     if(!matched.length||saved===false||(!year&&new Set(matched.map(row=>row.year)).size>1))
       return res.json({watch:null});
     const latest=matched[0];
-    const status=latest.status==='running'&&Date.now()-new Date(latest.updated_at)>25000?'interrupted':latest.status;
+    const status=latest.status;
     res.json({watch:{status,seconds:matched.reduce((n,row)=>n+Number(row.credited_seconds),0)}});
   }));
   app.get('/api/film-details',requireUser(async (req,res)=>{
@@ -240,7 +241,7 @@ export function mountFilmCovers(app,io) {
     rate(req);
     ensure(uuid(req.params.id),404,'Просмотр не найден.');
     const {rowCount}=await query(`UPDATE watch_participants SET history_deleted_at=coalesce(history_deleted_at,now())
-      WHERE watch_session_id=$1 AND user_id=$2 AND credited_seconds>0`,[req.params.id,req.user.id]);
+      WHERE watch_session_id=$1 AND user_id=$2`,[req.params.id,req.user.id]);
     ensure(rowCount,404,'Просмотр не найден.');
     res.json({ok:true});
   }));

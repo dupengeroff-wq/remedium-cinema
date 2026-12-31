@@ -120,6 +120,27 @@ test('private roster: three independent logins, pair rooms and a denied fourth i
     assert.equal((await send(guest,'chat',{room:invite.room,chatId,text:'Pair '+a+b,id:randomBytes(16).toString('hex')})).ok,true);
     assert.equal((await message).text,'Pair '+a+b);
     assert.equal((await send(guest,'set-badge',{symbol:'⭐',revision:joined.symbolRevision})).ok,true);
+    const finish={mediaId};
+    assert.equal((await send(guest,'watch-finish',finish)).ok,false);
+    const closed=receive(guest,'room-state');
+    const [first,retry]=await Promise.all([send(host,'watch-finish',finish),send(host,'watch-finish',finish)]);
+    const idle=await closed;
+    assert(first.ok&&retry.ok);
+    assert.equal(idle.media,null);
+    assert.equal(idle.chatId,retry.state.chatId);
+    assert.notEqual(idle.chatId,chatId);
+    assert.deepEqual(idle.messages,[]);
+    const rows=(await f.db.query(`SELECT w.status,w.ended_at,p.user_id,p.credited_seconds
+      FROM watch_sessions w JOIN watch_participants p ON p.watch_session_id=w.id
+      WHERE w.playback_key=$1`,[mediaId])).rows;
+    assert.deepEqual(rows.map(row=>row.user_id).sort(),[ids[a],ids[b]].sort());
+    assert(rows.every(row=>row.ended_at&&row.status==='completed'&&row.credited_seconds===0));
+    for(const i of [a,b]){
+      const profile=await call(i,'/api/profiles/'+ids[i]);
+      assert.equal(profile.personal.seconds,0);
+      assert.equal(profile.history[0].status,'completed');
+      assert.equal(profile.history[0].canRate,false);
+    }
     t.diagnostic('pair '+a+' / '+b+' passed');
   }
   const {recoveryCodes}=await call(2,'/api/auth/recovery-codes',200,{password:passwords[2]});

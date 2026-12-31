@@ -39,5 +39,13 @@ function saveSoon(room) {
     saveTimer.unref();
   }
 }
-return {dirtyRooms,flushSaves,saveSoon,isPending};
+// A close must run after old checkpoints and before any saves queued by
+// disconnects or unrelated room actions while the transaction is in flight.
+function persistBoundary(work) {
+  flushSaves();
+  const result=writeQueue.then(work);
+  writeQueue=result.then(()=>true,()=>false);
+  return result;
+}
+return {dirtyRooms,flushSaves,saveSoon,isPending,persistBoundary};
 }

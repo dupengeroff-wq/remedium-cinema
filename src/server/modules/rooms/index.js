@@ -52,6 +52,8 @@ export async function writeInvite(db,roomId,ownerId,recipient) {
 }
 
 export async function saveRoom(id,state,history) {
-  await query('UPDATE cinema_rooms SET state=$2,history=$3,updated_at=now() WHERE id=$1',
+  // A checkpoint from a draining process must not resurrect a closed film.
+  await query(`UPDATE cinema_rooms SET state=$2,history=$3,updated_at=now() WHERE id=$1
+    AND state->>'lastFinishedMediaId' IS NOT DISTINCT FROM $2::jsonb->>'lastFinishedMediaId'`,
     [id,JSON.stringify(state),JSON.stringify(history)]);
 }

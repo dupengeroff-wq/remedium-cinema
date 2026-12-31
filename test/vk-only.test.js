@@ -9,7 +9,7 @@ const approved={rights:true,available:true,embed};
 const reviews={'-10_20':approved,'-10_21':{available:false},
   '-10_23':{...approved,embed:embed+'&id=23'},'-10_24':approved};
 
-test('VK only · authenticated HTTP and shared watch accounting on schema 029',{timeout:90000},async t=>{
+test('VK only · authenticated HTTP and shared watch accounting on schema 030',{timeout:90000},async t=>{
   let createWatchTracker;
   const f=await reserveFixture(null,{reviews,withVK:true,async setup(){
     ({createWatchTracker}=await import('../src/server/modules/watch/tracker.js'));

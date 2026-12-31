@@ -21,20 +21,41 @@ export function createWatchTracker() {
     writes.set(room,write.catch(()=>{}));
     return write;
   }
-  async function finish(room,completed=false,naturalDuration=null) {
+  // The first verified slot and a very early manual finish can race.
+  // Both use exactly the same identity, but only report() can grant time.
+  function ensureWatch(db,id,room,start,now) {
+    return db.query(`INSERT INTO watch_sessions(id,room_id,movie_id,movie_title,media_type,poster_key,started_at,updated_at,status,source_id,playback_key)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,'running',$9,$10) ON CONFLICT (id) DO NOTHING`,
+      [id,room.id,movieKey(room.media),room.title||'Видео',room.media.type,room.watchPoster||null,
+        start,now,providerVideoId(room.media),room.playbackKey||room.mediaId]);
+  }
+  async function finish(room,completed=false,naturalDuration=null,persist) {
     invalidate(room);
     const id=room.watchId||sessionId(room);
-    room.watchId=null;
+    if(!completed)room.watchId=null;
     if(!id)return;
     const endedAt=completed?new Date():null;
-    await queue(room,()=>transaction(async db=>{
+    const participants=[...(room.viewers||[])];
+    const users=await queue(room,()=>transaction(async db=>{
+      if(completed){
+        await ensureWatch(db,id,room,endedAt,endedAt);
+        await db.query(`INSERT INTO watch_participants(watch_session_id,user_id,credited_seconds)
+          SELECT $1,unnest($2::uuid[]),0 ON CONFLICT DO NOTHING`,[id,participants]);
+      }
       const result=await db.query(`UPDATE watch_sessions SET status=$2,ended_at=greatest(updated_at,$3::timestamptz)
         WHERE id=$1 AND status IN ('running','interrupted')`,[id,completed?'completed':'interrupted',endedAt]);
       if(result.rowCount&&completed&&naturalDuration){
         await db.query(`INSERT INTO achievement_endings(watch_session_id,observed_at,reported_duration)
           VALUES($1,$2,$3) ON CONFLICT DO NOTHING`,[id,endedAt,naturalDuration]);
       }
+      if(persist){
+        await persist(db);
+        return (await db.query(`SELECT user_id FROM watch_participants
+          WHERE watch_session_id=$1 AND history_deleted_at IS NULL`,[id])).rows;
+      }
     }));
+    if(completed)room.watchId=null;
+    return users;
   }
   function suspend(room){
     invalidate(room);
@@ -56,18 +77,12 @@ export function createWatchTracker() {
     const {state,slots}=advanceEvidence(previous,next);
     evidence.set(socket.id,state);
     if(!slots.length) return;
-    const key=room.playbackKey||room.mediaId;
     const id=room.watchId=sessionId(room);
     const zone=socket.data.watchZone||null;
     const positions=slots.map(slot=>payload.position-(now-(slot+1)*slotMs)/1000);
-    const source=room.media;
-    const movie=movieKey(source);
-    const title=room.title||'Видео';
-    const poster=room.watchPoster||null;
+    const film={id:room.id,media:room.media,mediaId:room.mediaId,playbackKey:room.playbackKey,title:room.title,watchPoster:room.watchPoster};
     await queue(room,()=>transaction(async client=>{
-      await client.query(`INSERT INTO watch_sessions(id,room_id,movie_id,movie_title,media_type,poster_key,started_at,updated_at,status,source_id,playback_key)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,'running',$9,$10) ON CONFLICT (id) DO NOTHING`,
-        [id,room.id,movie,title,source.type,poster,new Date(slots[0]*slotMs),new Date(now),providerVideoId(source),key]);
+      await ensureWatch(client,id,film,new Date(slots[0]*slotMs),new Date(now));
       const {rows:[entry]}=await client.query('SELECT status FROM watch_sessions WHERE id=$1 FOR UPDATE',[id]);
       if(entry.status==='completed') return;
       const {rows:credited}=await client.query(`INSERT INTO watch_credits(user_id,slot,watch_session_id,position_seconds,watch_zone)

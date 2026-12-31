@@ -327,6 +327,13 @@ function enterRoom() {
     wishMessages=response.inbox||[];
     renderWishInbox();
     applyRoomState(response.state,true);
+    // A disconnect may have lost the command or only its acknowledgement.
+    if(pendingFinish){
+      const pending=pendingFinish;
+      pendingFinish=null;
+      if(isHost&&room===pending.room&&viewer?.id===pending.user&&mediaId===pending.id)
+        submitFinish(pending);
+    }
     window.CinemaOpening?.joined();
     if(personalDialog.open)updateSymbolSave();
     if(location.hash) openLinkedPanel();
@@ -508,6 +515,7 @@ $('shareMovie').onclick = async () => {
 const finishDialog=$('finishMovieDialog');
 let finishMediaId=null;
 let finishingMovie=false;
+let pendingFinish=null;
 
 function playerIsFullscreen(){
   return Boolean(document.fullscreenElement||document.webkitFullscreenElement
@@ -528,17 +536,29 @@ $('continueMovie').onclick=()=>finishDialog.close();
 $('finishMovieForm').onsubmit=async event=>{
   event.preventDefault();
   if(finishingMovie||!finishDialog.open||!canFinishMovie()||playerIsFullscreen()||finishMediaId!==mediaId) return;
-  finishingMovie=true;
+  await submitFinish({room,user:viewer.id,id:finishMediaId});
+};
+async function submitFinish(attempt) {
+  finishingMovie=attempt;
   $('confirmFinishMovie').disabled=true;
   try {
-    const response=await request('watch-finish',{mediaId:finishMediaId});
-    if(response.ok) finishDialog.close();
-    else $('finishMovieStatus').textContent=response.error||'Не удалось завершить фильм.';
+    const response=await request('watch-finish',{mediaId:attempt.id});
+    if(finishingMovie!==attempt || room!==attempt.room || mediaId!==attempt.id)return;
+    if(response.ok){
+      if(response.state)applyRoomState(response.state);
+      finishDialog.close();
+    }else if(inRoom){
+      const error=response.error||'Не удалось завершить фильм.';
+      if(finishDialog.open)$('finishMovieStatus').textContent=error;
+      else toast(error);
+    }
   } finally {
-    finishingMovie=false;
-    $('confirmFinishMovie').disabled=false;
+    if(finishingMovie===attempt){
+      finishingMovie=false;
+      $('confirmFinishMovie').disabled=false;
+    }
   }
-};
+}
 function closeFinishOnFullscreen(){
   if(finishDialog.open&&playerIsFullscreen()) finishDialog.close();
 }
@@ -757,7 +777,7 @@ $('load').onclick = async () => {
   setMovieSourceStatus('Проверяем ссылку…');
   updateHost();
   try {
-    const response = await request('media', {url});
+    const response = await request('media', {url,chatId});
     if (sourceAttempt !== attempt) return;
     if (!response.ok) return finishMovieSourceAttempt(attempt, response.error || 'Не удалось загрузить видео');
     attempt.accepted = true;
@@ -1375,7 +1395,12 @@ function resetPauseFocus(){pauseControl.removeAttribute('data-pointer-return');}
 pauseControl.addEventListener('keydown',resetPauseFocus);
 pauseControl.addEventListener('blur',resetPauseFocus);
 function updatePauseButton(){const b=$('askPause');b.hidden=!inRoom||isHost;b.disabled=pausePending||!socket.connected;}
-$('askPause').onclick=async()=>{if(pausePending||!inRoom||isHost)return;if(!mediaId)return toast('Сначала включите фильм');pausePending=true;updatePauseButton();try{const r=await request('pause-request',{chatId,mediaId});if(!r.ok)toast(r.error||'Запрос не отправлен');}finally{pausePending=false;updatePauseButton();}};
+$('askPause').onclick=async()=>{if(pausePending||!inRoom||isHost)return;if(!mediaId)return toast('Сначала включите фильм');const current=chatId;pausePending=true;updatePauseButton();
+  try{
+    const r=await request('pause-request',{chatId,mediaId});
+    if(!r.ok&&current===chatId)toast(r.error||'Запрос не отправлен');
+  }finally{if(current===chatId){pausePending=false;updatePauseButton();}}
+};
 socket.on('room-chat-event',v=>{
   if(!inRoom||v.room!==room||v.chatId!==chatId||eventIds.has(v.id))return;
   eventIds.add(v.id);if(eventIds.size>250)eventIds.delete(eventIds.values().next().value);
@@ -1459,7 +1484,8 @@ function renderAllMessages(){
 }
 
 function resetChat(nextId=null) {
-  stopTyping();clearTyping();selectReply(null);eventIds.clear();roomEvents.length=0;clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
+  hideReactions();pausePending=false;stopTyping();clearTyping();selectReply(null);eventIds.clear();roomEvents.length=0;clearTimeout(noticeTimer);$('pauseNotice').hidden=true;
+  $('pauseNotice').textContent='';
   chatId=nextId;
   messages=[];
   chatAttempt=sendingChat=null;
@@ -1510,15 +1536,32 @@ socket.on('reaction-update', update => {
   if (row) renderReactions(message, row.querySelector('.reaction-row'));
 });
 
-function resetRoomView() {
+function clearMovieTools(){
+  pendingFinish=null;
+  finishingMovie=false;
+  $('confirmFinishMovie').disabled=false;
+  finishMediaId=null;
+  $('finishMovieStatus').textContent='';
+  ++invitePickerVersion;
+  if(movieInvite.open)movieInvite.close();
+  movieInviteFriends.replaceChildren();
+  movieInviteStatus.textContent='';
+  lastWatchReport=null;
+  lastSync=0;
+  if(playerIsFullscreen() && $('playerShell').classList.contains('is-fullscreen'))
+    window.CinemaUI.toggleFullscreen().catch(()=>{});
+  $('url').value='';
   cancelMovieSourceAttempt();
   closeMovieSource(false);
   setMovieSourceStatus();
+}
+
+function resetRoomView() {
+  clearMovieTools();
   media = null;
   mediaId = null;
   syncVersion = -1;
   showMedia(null);
-  $('url').value = '';
   resetChat();
   currentCinemaPoll = null;
   pollDraft = null;
@@ -1528,6 +1571,7 @@ function resetRoomView() {
 
 function applyRoomState(state, joinedNow = false) {
   if (!inRoom || state?.room !== room) return;
+  if(!joinedNow && state.version<syncVersion)return;
   if(chatId!==state.chatId)resetChat(state.chatId);
   const users = state.users || [];
   const me = users.find(user => user.id === selfPublicId);
@@ -1541,7 +1585,7 @@ function applyRoomState(state, joinedNow = false) {
   if (changed) {
     media = state.media;
     mediaId = state.mediaId;
-    syncVersion = -1;
+    if(!media)clearMovieTools();
     showMedia(media);
     if (movieSourcePanel.hidden && !sourceAttempt) $('url').value = media?.url || '';
   }
@@ -1551,6 +1595,7 @@ function applyRoomState(state, joinedNow = false) {
     renderAllMessages();
   }
   if (media && (changed || joinedNow || (!isHost && state.version > syncVersion))) applySync(state);
+  syncVersion=state.version;
   updatePauseButton();
   if (currentCinemaPoll?.id !== state.poll?.id) pollDraft = null;
   currentCinemaPoll = state.poll || null;
@@ -1564,6 +1609,7 @@ socket.on('sync', snapshot => {
 });
 socket.on('connect',()=>{reconnect.connected();enterRoom();});
 socket.on('disconnect',()=>{
+  if(inRoom && finishingMovie && finishingMovie.id===mediaId)pendingFinish=finishingMovie;
   inRoom=false;
   if(personalDialog.open)updateSymbolSave();
   stopTyping();clearTyping();clearTimeout(noticeTimer);$('pauseNotice').hidden=true;

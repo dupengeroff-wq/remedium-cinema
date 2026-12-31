@@ -2,7 +2,7 @@ import {badgeKeys,canChooseBadge,visibleBadge} from './badges.js';
 import {query,transaction} from '../../db/pool.js';
 import {defaultPrivacy,requireUser,publicUser} from '../auth/index.js';
 import {catalogSearchAvailable,withHistoryCovers} from '../covers/index.js';
-import {historyStatusSql,historyFilters,personalRating,personalRatingSummary,pairedRatings} from '../ratings/core.js';
+import {interruptedSql,historyStatusSql,historyFilters,personalRating,personalRatingSummary,pairedRatings} from '../ratings/core.js';
 import {ensure,limiter,pair,text,uuid} from '../../http/helpers.js';
 
 import {profileThemes,displayTheme,themePreference,profileCrown} from './appearance.js';
@@ -46,13 +46,13 @@ const coverJoins=`
 const historySql=`
   SELECT w.id,w.room_id,w.movie_id,w.movie_title,w.media_type,w.source_id,w.poster_key,w.started_at,
     ${coverColumns},w.history_revision AS poster_revision,
-    CASE WHEN w.status='running' AND w.updated_at<now()-interval '25 seconds' THEN w.updated_at ELSE w.ended_at END AS ended_at,
+    CASE WHEN ${interruptedSql} THEN w.updated_at ELSE w.ended_at END AS ended_at,
     ${historyStatusSql} AS status,
     p.credited_seconds,fr.score AS rating_score,fr.share_with_partners AS rating_share
   FROM watch_participants p JOIN watch_sessions w ON w.id=p.watch_session_id
   ${coverJoins}
   LEFT JOIN film_ratings fr ON fr.user_id=$3::uuid AND fr.movie_id=w.movie_id AND fr.user_id=p.user_id
-  WHERE p.user_id=$1 AND p.credited_seconds>0 AND p.history_deleted_at IS NULL
+  WHERE p.user_id=$1 AND (p.credited_seconds>0 OR w.status='completed') AND p.history_deleted_at IS NULL
     AND ($4='' OR strpos(lower(coalesce(w.history_title,r.title,d.title,w.movie_title,'')),lower($4))>0)
     AND ($5='all' OR (${historyStatusSql})=$5)
     AND ($6='all' OR ($6='rated' AND fr.score IS NOT NULL) OR ($6='unrated' AND fr.score IS NULL))
@@ -62,7 +62,7 @@ async function historyRows(id,viewer,offset,filters=historyFilters({},false)) {
   const own=viewer===id;
   const {rows}=await query(historySql+' LIMIT 50 OFFSET $2',[id,offset,own?viewer:null,filters.q,filters.status,own?filters.rated:'all']);
   const history=await withHistoryCovers(rows.map(({rating_score,rating_share,...row})=>own?
-    {...row,rating:personalRating({score:rating_score,share_with_partners:rating_share}),canRate:row.status!=='running'}:row),own);
+    {...row,rating:personalRating({score:rating_score,share_with_partners:rating_share}),canRate:row.credited_seconds>0 && row.status!=='running'}:row),own);
   if(!history.length || viewer!==id) return history;
   const {rows:participants}=await query(`
     SELECT DISTINCT s.watch_session_id,u.id,u.nickname
@@ -113,9 +113,9 @@ async function jointTotals(id) {
 async function sharedHistoryRows(a,b,limit=50) {
   const {rows}=await query(`
     SELECT w.id,w.room_id,w.movie_id,w.movie_title,w.media_type,w.source_id,w.poster_key,${coverColumns},
-      to_timestamp(min(s.slot)*5) AS started_at,to_timestamp((max(s.slot)+1)*5) AS ended_at,
+      to_timestamp(min(s.slot)*5) AS started_at,coalesce(w.ended_at,to_timestamp((max(s.slot)+1)*5)) AS ended_at,
       count(*)*5 AS credited_seconds,
-      CASE WHEN w.status='running' AND w.updated_at<now()-interval '25 seconds' THEN 'interrupted' ELSE w.status END AS status
+      ${historyStatusSql} AS status
     ${visibleSharedHistory}
     ${coverJoins}
     WHERE s.profile_id=$1 AND p.history_deleted_at IS NULL AND s.partner_id=$2

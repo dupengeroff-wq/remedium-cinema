@@ -1,3 +1,4 @@
+import {permitted} from '../config/private.js';
 import {reviewSource} from '../modules/playback/media.js';
 import {uid,clean,isRecord,isToken,array,badges,spinDuration} from '../config/room.js';
 import {posterUrl} from '../modules/watch/media.js';
@@ -49,7 +50,8 @@ export function snapshotRoom(room) {
     authVersion:2,hostToken:room.hostToken,guestToken:room.guestToken,hostName:room.hostName,
     identityKey:room.identityKey,
     media:room.media?{type:'vk',url:room.media.url}:room.quarantine?.media??null,
-    mediaId:room.mediaId??room.quarantine?.mediaId,playbackKey:room.playbackKey,title:room.title,
+    mediaId:room.mediaId??room.quarantine?.mediaId??null,playbackKey:room.playbackKey,title:room.title,
+    viewers:room.media?[...room.viewers]:[],
     watchPoster:room.watchPoster,lastFinishedMediaId:room.lastFinishedMediaId,historyRecorded:room.historyRecorded,time:currentTime(room),
     badges:room.badges,letters:room.letters,poll:room.poll,
     roulette:room.roulette?.startedAt!=null?room.roulette:null
@@ -75,6 +77,7 @@ function hydrateRoom(record, nickname, approvals=reviews) {
   if(saved.media&&!room.media)room.quarantine={media:saved.media,mediaId:saved.mediaId,error:checked.error};
   room.mediaId=room.media?(isToken(saved.mediaId)?saved.mediaId:uid()):null;
   room.playbackKey=isToken(saved.playbackKey)?saved.playbackKey:room.mediaId;
+  room.viewers=new Set(room.media&&Array.isArray(saved.viewers)?saved.viewers.filter(permitted):[]);
   room.title=clean(saved.title,120);
   room.watchPoster=posterUrl(saved.watchPoster);
   room.lastFinishedMediaId=isToken(saved.lastFinishedMediaId)?saved.lastFinishedMediaId:null;

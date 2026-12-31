@@ -1,4 +1,4 @@
-// One transcript per viewing room. Keep the same 250-message window as the client.
+// One live transcript per viewing room. Keep the same 250-message window as the client.
 // A lease allows navigation, network interruptions and process restarts between visits.
 import {randomBytes} from 'node:crypto';
 import {transaction,query} from '../../db/pool.js';
@@ -7,9 +7,11 @@ import {HttpError} from '../../http/helpers.js';
 const freshId=()=>randomBytes(16).toString('hex');
 const lease="interval '12 hours'";
 
-export async function openChat(room,guestId,{mediaId=room.mediaId,renew=false}={}){
+export async function openChat(room,guestId,{mediaId=room.mediaId,renew=false,client}={}){
   const fresh=freshId();
-  const row=await transaction(async db=>{
+  const rotate=async db=>{
+    const {rows:[previous]}=await db.query(`SELECT chat_id,media_id,expires_at
+      FROM cinema_room_chats WHERE room_id=$1 FOR UPDATE`,[room.id]);
     const result=await db.query(`INSERT INTO cinema_room_chats AS old
       (room_id,chat_id,media_id,guest_id,expires_at)
       VALUES ($1,$2,$3,$4,now()+${lease})
@@ -20,12 +22,18 @@ export async function openChat(room,guestId,{mediaId=room.mediaId,renew=false}={
         media_id=EXCLUDED.media_id,guest_id=EXCLUDED.guest_id,expires_at=EXCLUDED.expires_at
       RETURNING chat_id,messages`,[room.id,fresh,mediaId,guestId,renew]);
     const chat=result.rows[0];
-    if(chat.chat_id===fresh){
+    if(chat.chat_id===fresh && previous){
+      // Never extend a previous session's lease or return its messages on join.
+      await db.query(`INSERT INTO closed_room_chats(room_id,chat_id,media_id,messages,expires_at)
+        SELECT room_id,$2,$3,messages,$4 FROM cinema_room_chats
+        WHERE room_id=$1 AND messages <> '[]'::jsonb AND $4::timestamptz>now()
+        ON CONFLICT DO NOTHING`,[room.id,previous.chat_id,previous.media_id,previous.expires_at]);
       await db.query("UPDATE cinema_room_chats SET messages='[]'::jsonb WHERE room_id=$1",[room.id]);
       chat.messages=[];
     }
     return chat;
-  });
+  };
+  const row=await (client?rotate(client):transaction(rotate));
   room.chatId=row.chat_id;
   room.messages=row.messages;
 }
@@ -57,5 +65,6 @@ export async function maintainChatLeases(activeRooms,onlineUsers){
           AND (room.owner_id=ANY($2::uuid[]) OR chat.guest_id=ANY($2::uuid[]))))`,
       [activeRooms,onlineUsers]);
   }
+  await query('DELETE FROM closed_room_chats WHERE expires_at<=now()');
   await query('DELETE FROM cinema_room_chats WHERE expires_at<=now() AND NOT(room_id=ANY($1::text[]))',[activeRooms]);
 }

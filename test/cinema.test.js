@@ -482,8 +482,18 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
     if(i<6)await delay(2050);
   }
   await delay(400);
+  const autoClosed=once(bs,'room-state',{signal:AbortSignal.timeout(10000)});
   as.emit('sync',{mediaId,time:13,duration:13,playing:false,ended:true});
-  await delay(300);
+  const [idle]=await autoClosed;
+  assert.equal(idle.media,null);
+  assert.equal(idle.mediaId,null);
+  assert.equal(idle.playing,false);
+  assert.equal(idle.time,0);
+  assert.notEqual(idle.chatId,loaded.chatId);
+  assert.deepEqual(idle.messages,[]);
+  const archive=await db.query('SELECT media_id,messages FROM closed_room_chats WHERE room_id=$1 AND chat_id=$2',[room,loaded.chatId]);
+  assert.equal(archive.rows[0].media_id,mediaId);
+  assert.equal(archive.rows[0].messages[0].text,outgoing.text);
   const profile=(await request('/api/profiles/'+a.id,{token:a.token})).json;
   assert(profile.personal.seconds>=5 && profile.personal.seconds<=15,JSON.stringify(profile.personal));
   assert.equal(profile.personal.films,1);
@@ -656,6 +666,9 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   });
   const running=(await request('/api/profiles/'+a.id,{token:a.token})).json.history[0];
   assert.equal(running.status,'running');assert.equal(running.ended_at,null);
+  // A paused, still loaded film is not an interruption after 25 seconds.
+  await db.query("UPDATE watch_sessions SET updated_at=now()-interval '30 seconds' WHERE id=$1",[running.id]);
+  assert.equal((await request('/api/profiles/'+a.id,{token:a.token})).json.history[0].status,'running');
   const finished=once(bs,'room-state');
   await Promise.all([send(as,'watch-finish',{mediaId:nextId}),send(as2,'watch-finish',{mediaId:nextId})]);
   assert.equal((await finished)[0].media,null);
@@ -663,6 +676,9 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   assert.equal(completedGuest.id,running.id);
   assert.equal(completedGuest.status,'completed');
   assert(completedGuest.ended_at);
+  assert.equal(completedGuest.credited_seconds,running.credited_seconds);
+  assert.equal((await db.query('SELECT 1 FROM achievement_endings WHERE watch_session_id=$1',[running.id])).rows.length,0);
+  assert.equal((await db.query('SELECT 1 FROM achievement_endings WHERE watch_session_id=$1',[visit.id])).rows.length,1);
   assert.equal(completedGuest.poster_key,'posters/interstellar-157336.webp');
   assert.equal((await db.query('SELECT count(*)::int AS total FROM watch_sessions WHERE room_id=$1',[room])).rows[0].total,2);
 
@@ -737,6 +753,8 @@ test('real HTTP + Socket.IO + PostgreSQL engine across restart', {timeout:proces
   const guestFirst=await connect(bNew);
   const recovered=await send(guestFirst,'join',{room});
   assert.equal(recovered.isHost,false);
+  assert.equal(recovered.state.media,null);
+  assert.equal(recovered.state.time,0);
   assert.notEqual(recovered.state.chatId,loaded.chatId);
   assert.equal(recovered.state.chatId,restartChat);
   assert.equal(recovered.state.messages.at(-1).id,beforeMessage.id);

@@ -1,7 +1,11 @@
 import {ensure,uuid,text} from '../../http/helpers.js';
 
-// Identical to the existing profile history status contract.
-export const historyStatusSql="CASE WHEN w.status='running' AND w.updated_at<now()-interval '25 seconds' THEN 'interrupted' ELSE w.status END";
+// Missing heartbeats on pause or reconnect are not evidence of abandonment
+// while this exact playback is still the room's authoritative session.
+export const interruptedSql=`w.status='running' AND w.updated_at<now()-interval '25 seconds'
+  AND NOT EXISTS (SELECT 1 FROM cinema_rooms active WHERE active.id=w.room_id
+    AND active.state->>'mediaId' IS NOT NULL AND coalesce(active.state->>'playbackKey',active.state->>'mediaId')=w.playback_key)`;
+export const historyStatusSql=`CASE WHEN ${interruptedSql} THEN 'interrupted' ELSE w.status END`;
 export const rateableSql="("+historyStatusSql+")<>'running'";
 
 export function ratingInput(body) {

@@ -41,10 +41,10 @@ export async function reserveFixture(tls,{reviews={},setup,withVK=false}={}){
   const io=new Server(server);
   const close=async()=>{await io.close();await db.close();};
   try{
-    const end=migrationFiles.indexOf(withVK?'029_vk_source_reviews.sql':'027_admin_recovery.sql');
+    const end=migrationFiles.indexOf(withVK?'030_closed_room_chats.sql':'027_admin_recovery.sql');
     if(end<0)throw Error('Missing recovery schema');
     for(const name of migrationFiles.slice(0,end+1)){
-      if(Number(name.slice(0,3))>(withVK?29:27))throw Error('Unexpected migration');
+      if(Number(name.slice(0,3))>(withVK?30:27))throw Error('Unexpected migration');
       await db.exec(await fixtureMigration(name,owner));
       if(name==='001_accounts.sql'){
         for(const [i,id] of [owner,member,outside].entries()){

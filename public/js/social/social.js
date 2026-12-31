@@ -921,7 +921,7 @@
       const title=el('strong',(displayMovieTitle(item)||'Без названия')+year);
       info.append(title);
       const controls=el('div',null,'history-item-actions');
-      if(actions&&item.can_edit_cover){
+      if(actions&&(item.can_edit_cover||item.credited_seconds===0)){
         const label=item.poster_key?'Заменить обложку':'Добавить обложку';
         const edit=button('',()=>actions.edit(item));
         edit.classList.add('history-cover-edit');
@@ -933,7 +933,8 @@
         remove.setAttribute('aria-label','Удалить просмотр');
         remove.title='Удалить просмотр';
         remove.append(icon('trash'));
-        controls.append(edit,remove);
+        if(item.can_edit_cover)controls.append(edit);
+        controls.append(remove);
       }
       if(item.started_at)info.append(el('div','С '+date(item.started_at),'muted'));
       if(item.ended_at)info.append(el('div','До '+date(item.ended_at),'muted'));

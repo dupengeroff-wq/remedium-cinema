@@ -22,7 +22,7 @@ export function installRealtime(io,closeDatabase) {
 const {rooms,hydrateRoom,roomFor,member} = createRoomState();
 const tracker=createWatchTracker();
 const stopAwards=startAwards(io);
-const {dirtyRooms,flushSaves,saveSoon,isPending}=createRoomPersistence({saveRoom,snapshotRoom,isShuttingDown:()=>shuttingDown});
+const {dirtyRooms,flushSaves,saveSoon,isPending,persistBoundary}=createRoomPersistence({saveRoom,snapshotRoom,isShuttingDown:()=>shuttingDown});
 function recordPlayback(room) {
   if(room.historyRecorded) return;
   room.history.push({room:room.id,id:room.mediaId,title:room.title,url:room.media.url,
@@ -70,7 +70,61 @@ function roomEvent(room,text,kind='event') {
   const event={room:room.id,chatId:room.chatId,id:uid(),kind,text,mediaId:room.mediaId,at:Date.now()};
   io.to(channel(room.id)).emit('room-chat-event',event);
 }
-function leave(socket) {
+// All three paths run in the room queue and close only the current playback.
+function cancelGuestExit(room) {
+  clearTimeout(room.guestExit);
+  room.guestExit=null;
+}
+const hostAlone=room=>room.users.size>0 && [...room.users.values()].every(user=>user.isHost);
+const reconnectGrace=12000;
+function afterGuestExit(room,attempt=0) {
+  if(shuttingDown || !room.media || !room.historyRecorded || !hostAlone(room))return;
+  cancelGuestExit(room);
+  const {mediaId,chatId}=room;
+  const stillAlone=()=>!shuttingDown && room.guestExit===timer && room.mediaId===mediaId
+    && room.chatId===chatId && hostAlone(room);
+  const timer=room.guestExit=setTimeout(()=>{
+    inRoomOrder(room,async()=>{
+      if(!stillAlone())return;
+      for(const {socket} of room.users.values()){
+        if(!await sessionActive(socket.data.auth))continue;
+        if(stillAlone() && member(socket)?.isHost)return completeViewing(room);
+      }
+    }).catch(error=>{
+      console.warn('Room completion:',error.code||error.name);
+      if(stillAlone() && attempt<2)afterGuestExit(room,attempt+1);
+    }).finally(()=>{
+      if(room.guestExit===timer)room.guestExit=null;
+    });
+  },attempt?3000:reconnectGrace);
+  timer.unref();
+}
+
+async function completeViewing(room,naturalDuration=null) {
+  const id=room.mediaId;
+  const cleared={lastFinishedMediaId:id,media:null,mediaId:null,quarantine:null,
+    playbackKey:null,playbackDuration:0,title:'',watchPoster:null,historyRecorded:false,
+    viewers:new Set(),time:0,playing:false,lastCheckpoint:0};
+  room.finishing=persistBoundary(async()=>{
+    const participants=await tracker.finish(room,true,naturalDuration,async db=>{
+      const state=snapshotRoom({...room,...cleared});
+      const saved=await db.query(`UPDATE cinema_rooms SET state=$2,history=$3,updated_at=now()
+        WHERE id=$1 AND state->>'mediaId'=$4 AND coalesce(state->>'playbackKey',state->>'mediaId')=$5`,
+        [room.id,JSON.stringify(state),JSON.stringify(room.history),id,room.playbackKey||id]);
+      if(!saved.rowCount)throw new HttpError(409,'Состояние зала изменилось. Обнови страницу.');
+      const next={id:room.id,mediaId:null};
+      await openChat(next,room.guestId,{client:db,renew:true});
+      cleared.chatId=next.chatId;
+      cleared.messages=next.messages;
+    });
+    cancelGuestExit(room);
+    Object.assign(room,cleared,{updated:Date.now(),syncVersion:room.syncVersion+1});
+    broadcast(room,true);
+    for(const {user_id} of participants)io.to('user:'+user_id).emit('watch-history-updated',{});
+  });
+  try{await room.finishing;}finally{room.finishing=null;}
+}
+function leave(socket,explicit=false) {
   tracker.forget(socket);
   const room=roomFor(socket);
   if(!room) return;
@@ -78,6 +132,8 @@ function leave(socket) {
   room.users.delete(socket.id);
   if(departing&&! [...room.users.values()].some(u=>u.accountId===departing.accountId)){
     roomEvent(room,departing.name+' покинул(а) кинозал');
+    // Network failures, revocation and server shutdown do not mean "finished".
+    if(explicit && !departing.isHost)afterGuestExit(room);
   }
   socket.to(channel(room.id)).emit('room-typing',{room:room.id,chatId:room.chatId,id:socket.id,active:false});
   socket.data.room=null;
@@ -203,11 +259,16 @@ io.on('connection', socket => {
         if(!socket.connected)return;
         if(isHost) room.hostName=auth.nickname;
         const token=isHost?room.hostToken:room.guestToken;
-        if(socket.data.room!==room.id) leave(socket);
+        if(socket.data.room!==room.id) leave(socket,true);
         socket.data.room=room.id;
         socket.join(channel(room.id));
+        if(!isHost)cancelGuestExit(room);
         const firstPresence=![...room.users.values()].some(u=>u.accountId===auth.id);
         room.users.set(socket.id,{socket,name:auth.nickname,token,isHost,accountId:auth.id});
+        if(room.media&&!room.viewers.has(auth.id)){
+          room.viewers.add(auth.id);
+          saveSoon(room);
+        }
         reply({ok:true,id:publicId(room,token),isHost,personalSymbols,symbolRevision:room.symbols.get(token)?.revision??0,
           state:{...sharedState(room,true),poll:publicPoll(room.poll,token)},inbox:inbox(room,token),history:roomHistory(room)});
         broadcast(room);
@@ -236,9 +297,12 @@ io.on('connection', socket => {
     const room = roomFor(socket);
     if (!member(socket)?.isHost) return fail('Менять фильм может только создатель');
     if(room.finishing) return fail('Завершаем текущий фильм.');
+    if(payload?.chatId!==undefined && payload.chatId!==room.chatId)return fail('Сеанс уже сменился.');
     const reviews=await sourceReviews(query,[payload?.url]);
     const {media,error}=reviewSource(payload?.url,reviews);
     if(error)return fail(error);
+    // Choosing another film while the last guest is leaving confirms the boundary.
+    if(room.guestExit && hostAlone(room))await completeViewing(room);
     const nextMediaId=uid();
     await openChat(room,room.guestId,{mediaId:nextMediaId,renew:true});
     tracker.finish(room).catch(error=>console.warn('Watch close:',error.code||error.name));
@@ -247,6 +311,8 @@ io.on('connection', socket => {
         WHERE id=$2 AND room_id=$3 AND movie_id=$4 AND playback_key IS NULL AND available_at<=now()`,
         [nextMediaId,room.roulette.id,room.id,movieKey(media)]);
     }
+    cancelGuestExit(room);
+    room.viewers=new Set([...room.users.values()].map(user=>user.accountId));
     room.playbackKey=nextMediaId;
     room.quarantine=null;
     room.sourceReviews={...room.sourceReviews,...reviews};
@@ -271,31 +337,15 @@ io.on('connection', socket => {
     if(!member(socket)?.isHost)
       return fail('Завершить фильм может только владелец комнаты.');
     const id=payload?.mediaId;
-    if(isToken(id) && id===room.lastFinishedMediaId) return reply({ok:true});
-    if(!room.media || id!==room.mediaId) return fail('Фильм уже сменился.');
-    room.finishing ||= (async ()=>{
-      await tracker.finish(room,true);
-      await openChat(room,room.guestId,{mediaId:null,renew:true});
-      room.lastFinishedMediaId=id;
-      room.media=null;
-      room.mediaId=null;
-      room.title='';
-      room.watchPoster=null;
-      room.historyRecorded=false;
-      room.time=0;
-      room.playing=false;
-      room.updated=Date.now();
-      room.syncVersion++;
-      saveSoon(room);
-      await flushSaves();
-      broadcast(room,true);
-      roomEvent(room,'Совместный просмотр завершён');
-    })().finally(()=>{room.finishing=null});
-    await room.finishing;
-    reply({ok:true});
+    const duplicate=!room.media && isToken(id) && id===room.lastFinishedMediaId;
+    if(!duplicate){
+      if(!room.media || id!==room.mediaId)return fail('Фильм уже сменился.');
+      await completeViewing(room);
+    }
+    reply({ok:true,state:{...sharedState(room,true),poll:publicPoll(room.poll,member(socket)?.token)}});
   });
 
-  on('sync', 18, payload => {
+  onSession('sync', 18, async payload => {
     const room = roomFor(socket);
     if (!member(socket)?.isHost || !room.media || room.finishing || payload?.mediaId !== room.mediaId) return;
     const time = payload.time;
@@ -311,10 +361,7 @@ io.on('connection', socket => {
       && validDuration && Math.abs(room.playbackDuration-duration)<=1.5 && Math.abs(time-duration)<=1.5
       && Date.now()-room.updated<=10000 && Math.abs(currentTime(room)-duration)<=5;
     if(completed){
-      tracker.finish(room,true,duration).catch(error=>console.warn('Watch close:',error.code||error.name));
-      room.playbackKey=uid();
-      room.playbackDuration=0;
-      saveSoon(room);
+      return completeViewing(room,duration);
     }
     room.time = time;
     room.playing = payload.playing;
@@ -497,12 +544,12 @@ io.on('connection', socket => {
     reply({ok: true});
   });
 
-  socket.on('disconnect', () => {
+  socket.on('disconnect', reason => {
     touchPresence();
     if(new Date(socket.data.auth.expires_at).getTime()>Date.now())
       query('SELECT 1 FROM auth_sessions WHERE id=$1 AND revoked_at IS NULL AND expires_at>now()',[socket.data.auth.session_id]).then(result=>{if(result.rowCount)return touchReturnActivity({query},[socket.data.auth.id],true)}).catch(()=>{});
     clearTimeout(expiry);
-    leave(socket);
+    leave(socket,reason==='client namespace disconnect');
   });
 });
 
@@ -514,6 +561,7 @@ async function shutdown() {
   clearInterval(leaseTimer);
   await Promise.allSettled([...roomQueues.values()]);
   for(const room of rooms.values()) {
+    cancelGuestExit(room);
     await room.finishing?.catch(()=>{});
     await tracker.suspend(room);
     dirtyRooms.add(room);
