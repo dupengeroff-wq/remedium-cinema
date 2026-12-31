@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.5.9',date:'2026-12-31',title:'Подключение к просмотру',
+    summary:'Гость может повторно подключиться к плееру VK, не прерывая фильм у ведущего.',
+    features:[],improvements:[],
+    fixes:['Если плеер загружается долго, кинозал продолжает ждать ответа VK. При сбое можно повторить подключение и вернуться к текущей позиции фильма.']
+  },
+  {
     version:'1.5.8',date:'2026-12-30',title:'Из профиля на главную',
     summary:'При возврате из «Моего профиля» на главную через меню или логотип появляется та же заставка, что и при входе на сайт.',
     features:[],

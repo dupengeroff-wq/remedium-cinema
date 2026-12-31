@@ -35,6 +35,22 @@ let vkPauseTime = null, vkRestoring = false;
 let vkRecommendationsDismissed = false;
 let chatAttempt = null, sendingChat = null;
 const playerScripts = new Map();
+let guestFailure=null;
+const guestRetry=$('guestVkRetry');
+function clearGuestFailure(){
+  guestFailure=null;
+  guestRetry.classList.add('hidden');
+}
+function retryGuestPlayer(){
+  const issue=guestFailure;
+  if(!issue||issue.g!==generation||issue.id!==mediaId||!inRoom||isHost||
+     !socket.connected||media?.type!=='vk'||mediaReady)return;
+  // Reload only this viewer's validated frame. Never send a media change or a host command.
+  const snapshot=guestPlayback||pendingSync;
+  showMedia(media,snapshot?.mediaId===mediaId?{...snapshot,seek:true}:null);
+  socket.emit('request-sync');
+}
+guestRetry.onclick=retryGuestPlayer;
 const REACTIONS = ['🔥', '🥹', '😍', '🤤', '❤️'];
 const params = new URLSearchParams(location.search);
 const sessionStorageFallback = new Map();
@@ -138,13 +154,46 @@ function closeUnverifiedPlayer(g,message=CinemaVK.unavailable){
   showMedia(null);
   playerStatus(message);
 }
+// A slow embed isn't a refusal from VK. Let a late init finish on the same frame.
+function playerLoadIssue(g,kind){
+  if(g!==generation)return;
+  if(isHost||media?.type!=='vk'||!mediaId)return closeUnverifiedPlayer(g);
+  clearTimeout(mediaTimer);
+  if(kind==='player'){
+    const snapshot=guestPlayback;
+    closeUnverifiedPlayer(g,'Плеер VK сообщил об ошибке.');
+    guestPlayback=pendingSync=snapshot;
+    $('placeholder').classList.add('hidden');
+  }else{
+    if(mediaReady)return;
+    playerStatus();
+  }
+  guestFailure={g:generation,id:mediaId,kind};
+  guestRetry.textContent=kind==='slow'?'VK загружается долго · Повторить':
+    kind==='network'?'Нет связи с плеером VK · Повторить':'Повторить подключение';
+  guestRetry.classList.remove('hidden');
+}
 function armPlayerTimeout(g) {
   clearTimeout(mediaTimer);
-  mediaTimer=setTimeout(()=>{if(!mediaReady)closeUnverifiedPlayer(g);},18000);
+  mediaTimer=setTimeout(()=>{if(!mediaReady)playerLoadIssue(g,'slow');},18000);
 }
+async function loadVkApi(g){
+  const load=()=>loadPlayerScript('vkapi','https://vkvideo.ru/js/api/videoplayer.js',()=>!!window.VK?.VideoPlayer);
+  try{await load();}
+  catch(error){
+    if(isHost||g!==generation)throw error;
+    await new Promise(resolve=>setTimeout(resolve,900));
+    if(g!==generation||!inRoom||isHost)throw error;
+    await load();
+  }
+}
+window.addEventListener('online',()=>{
+  if(guestFailure?.kind==='network')retryGuestPlayer();
+});
 
 function playerReady(g) {
   if (g !== generation || mediaReady) return;
+  clearGuestFailure();
   mediaReady = true;
   clearTimeout(mediaTimer);
   playerStatus();
@@ -751,6 +800,7 @@ $('url').addEventListener('input', () => {
 });
 
 function showMedia(m, recovery = null){
+  clearGuestFailure();
   hidePauseNotice();
   const g=++generation;
   mediaReady=false;pendingSync=recovery;pendingSeek=null;
@@ -791,7 +841,7 @@ function showMedia(m, recovery = null){
     frame.src=embed;frame.title='VK Видео';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
     frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     $('vk').append(frame);$('vk').style.display='block';
-    const sdkReady=loadPlayerScript('vkapi','https://vkvideo.ru/js/api/videoplayer.js',()=>!!window.VK?.VideoPlayer);
+    const sdkReady=loadVkApi(g);
     Promise.all([frameLoaded,sdkReady]).then(()=>{
       if(g!==generation)return;
       vkPlayer=VK.VideoPlayer(frame);
@@ -803,7 +853,12 @@ function showMedia(m, recovery = null){
         if(Number.isFinite(data?.time)&&!pendingSeek)clock=data.time;
       };
       vkPlayer.on('inited',data=>{observe(data);playerReady(g)});
-      vkPlayer.on('timeupdate',data=>{observe(data);updateTimeline()});
+      vkPlayer.on('timeupdate',data=>{
+        if(g!==generation)return;
+        observe(data);
+        if(!mediaReady&&Number.isFinite(data?.duration)&&data.duration>0)playerReady(g);
+        updateTimeline();
+      });
       vkPlayer.on('seeked',data=>{
         if(g!==generation)return;
         observe(data);
@@ -850,11 +905,11 @@ function showMedia(m, recovery = null){
       });
       vkPlayer.on('recommendationClicked',()=>closeUnverifiedPlayer(g,
         'Для смены фильма добавь проверенную ссылку VK Видео.'));
-      vkPlayer.on('error',()=>closeUnverifiedPlayer(g));
+      vkPlayer.on('error',()=>playerLoadIssue(g,'player'));
       // The SDK can be attached after the iframe has already initialized.
       // Its cached state is usable only after a real state/duration arrives.
       if(vkPlayer.getDuration?.()>0||['playing','paused','ended'].includes(vkPlayer.getState?.()))playerReady(g);
-    }).catch(()=>closeUnverifiedPlayer(g));
+    }).catch(()=>playerLoadIssue(g,'network'));
   }
 }
 function finiteTime(value,fallback=0){return Number.isFinite(value)&&value>=0?value:fallback}
@@ -1497,6 +1552,7 @@ function applyRoomState(state, joinedNow = false) {
     renderAllMessages();
   }
   if (media && (changed || joinedNow || (!isHost && state.version > syncVersion))) applySync(state);
+  if(joinedNow&&!changed&&guestFailure)retryGuestPlayer();
   updatePauseButton();
   if (currentCinemaPoll?.id !== state.poll?.id) pollDraft = null;
   currentCinemaPoll = state.poll || null;
