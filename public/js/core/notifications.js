@@ -198,7 +198,14 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='wallet'){
+    if(type==='history'){
+      const strip=el('div',null,'rc-history-demo');
+      for(const key of ['home-alone-771','interstellar-157336','black-mirror-42009','avatar-fire-and-ash-83533','chernobyl-87108','breaking-bad-1396']){
+        const img=el('img');img.alt='';img.loading='lazy';img.src='/posters/'+key+'.webp';
+        strip.append(img);
+      }
+      demo.append(strip,el('small','Попробуй пролистать примеры обложек.'));
+    }else if(type==='wallet'){
       const slots=el('div',null,'rc-wallet-demo');
       slots.setAttribute('aria-hidden','true');
       for(let i=0;i<3;i++)slots.append(el('span','+'));

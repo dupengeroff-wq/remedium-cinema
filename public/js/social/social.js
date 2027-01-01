@@ -576,13 +576,13 @@
     return null;
   }
 
-  function historyPoster(item) {
+  function historyPoster(item,lazy=false) {
     const poster=el('div','✦','history-poster');
     const source=posterSource(item.poster_key);
     if(source){
       const img=el('img');
       img.alt='';
-      img.loading='eager';img.decoding='async';
+      img.loading=lazy?'lazy':'eager';img.decoding='async';
       img.referrerPolicy='no-referrer';
       img.src=source;
       img.onerror=()=>{poster.textContent='✦'};
@@ -764,6 +764,7 @@
     const params=new URLSearchParams(query);
     params.set('historyOnly','1');
     if(offset>0)params.set('offset',String(offset));
+    if(filters.beforeWatch)params.set('beforeWatch',filters.beforeWatch);
     if(filters.q)params.set('q',filters.q);
     if(filters.status&&filters.status!=='all')params.set('status',filters.status);
     if(own&&filters.rated&&filters.rated!=='all')params.set('rated',filters.rated);
@@ -1103,11 +1104,11 @@
     all.append(icon('chevron'));
     header.append(title,all);
     const gallery=el('div',null,'profile-history-gallery');
-    function makeTile(item){
+    function makeTile(item,index){
       const label=displayMovieTitle(item)||'Обложка просмотра';
       const tile=button('',()=>filmDetails(item,actions));
       tile.className='profile-history-tile';
-      tile.append(historyPoster(item));
+      tile.append(historyPoster(item,index>=4));
       const caption=el('div',null,'stage5-history-caption');
       caption.append(el('strong',label),el('span',duration(item.credited_seconds),'muted'));
       if(options&&item.rating?.score!=null)caption.append(el('span','Оценка '+decimalRating(item.rating.score)+' / 10','rating-history-badge'));
@@ -1116,12 +1117,52 @@
       tile.setAttribute('aria-label','О фильме: '+label);
       return tile;
     }
-    const draw=rows=>{
-      items=rows;
-      gallery.replaceChildren(...items.slice(0,4).map(makeTile));
-    };
-    draw(items);
-    bindHistoryUpdates(gallery,items,read=>loadPage(0,{},read),draw);
+    // The full-history dialog owns its own filters and offset. The strip
+    // appends pages independently, so a swipe never replaces earlier tiles.
+    const pageSize=50,account=accountGeneration;
+    const listed=[];
+    let more=false,loading=false,revision=0;
+    const nextPage=(start,read)=>loadPage(0,{beforeWatch:listed[start-1].id},read);
+    function drawPage(start,rows){
+      const previous=listed.slice(start,start+pageSize);
+      if(start===0)items=rows;
+      if(previous.length && JSON.stringify(previous)===JSON.stringify(rows))return;
+      const sameIds=rows.length>0&&previous.length===rows.length&&previous.every((row,i)=>row.id===rows[i].id);
+      if(!sameIds){
+        // A deletion or a new session invalidates subsequent page boundaries.
+        ++revision;
+        listed.length=start;
+        while(gallery.childElementCount>start)gallery.lastChild.remove();
+        more=rows.length===pageSize;
+      }
+      const tiles=rows.map((row,i)=>makeTile(row,start+i));
+      if(sameIds)tiles.forEach((tile,i)=>gallery.children[start+i].replaceWith(tile));
+      else gallery.append(...tiles);
+      listed.splice(start,rows.length,...rows);
+      // The first button of an appended page owns its refresh listener.
+      // Removing that page also removes its subscription.
+      if(start&&tiles.length)bindHistoryUpdates(tiles[0],rows,read=>nextPage(start,read),
+        (fresh,data)=>data?.history?drawPage(start,fresh):drawPage(0,[]));
+    }
+    async function loadMore(){
+      if(!more||loading||gallery.scrollWidth-gallery.scrollLeft>gallery.clientWidth*4)return;
+      const start=listed.length,version=revision;
+      const valid=()=>gallery.isConnected&&accountGeneration===account&&revision===version;
+      loading=true;
+      try{
+        const data=await nextPage(start);
+        if(!valid())return;
+        if(!data.history)return drawPage(0,[]);
+        drawPage(start,data.history);
+      }catch(error){
+        if(valid()&&[401,403,404].includes(error.status))drawPage(0,[]);
+        // A transient failure leaves the existing cards usable. The next
+        // swipe near the end retries through the same private profile API.
+      }finally{loading=false;}
+    }
+    drawPage(0,items);
+    bindHistoryUpdates(gallery,items,read=>loadPage(0,{},read),rows=>drawPage(0,rows));
+    gallery.addEventListener('scroll',loadMore,{passive:true});
     section.append(header,gallery);
     if(reopen)showHistory();
     return section;

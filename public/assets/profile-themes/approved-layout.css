@@ -193,10 +193,13 @@ html body.social-page .profile-history-gallery > button.profile-history-tile > .
 
 /* Shared Sakura-sized four-column geometry for every theme. */
 html body.social-page .profile-history-gallery {
- display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
- grid-auto-flow:row!important;grid-auto-columns:auto!important;gap:6px!important;
- padding:0!important;align-items:start!important;
+ display:flex!important;flex-flow:row nowrap!important;
+ gap:6px!important;
+ padding:0!important;align-items:start!important;min-width:0;max-width:100%;
+ overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;
+ scroll-snap-type:x mandatory;
 }
 html body.social-page .profile-history-gallery > button.profile-history-tile {
+ flex:0 0 calc((100% - 18px) / 4);scroll-snap-align:start;
  width:100%!important;min-width:0!important;max-width:100%!important;
 }

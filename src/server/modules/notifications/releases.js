@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.8.0',date:'2027-01-01',title:'История просмотров',
+    summary:'Листай просмотренные фильмы прямо в профиле.',
+    features:[{title:'Прокрутка карточек',description:'Смахни влево, чтобы увидеть более ранние просмотры. Кнопка «Все» по-прежнему открывает историю с поиском и фильтрами.',demo:'history'}],
+    improvements:[],fixes:[]
+  },
+  {
     version:'1.7.1',date:'2027-01-01',title:'Быстрый доступ к картам',
     summary:'Ускорили переход между профилем и разделом «Мои карты».',
     features:[],improvements:[{title:'Меньше ожидания',description:'Первые три небольших кода загружаются вместе со списком карт.',demo:'wallet'}],

@@ -185,3 +185,7 @@ a.rc-notifications-item:hover{background:color-mix(in srgb,var(--notice-line) 9%
 
 .rc-wallet-demo{display:flex;justify-content:center;gap:8px;margin:6px auto}
 .rc-wallet-demo span{display:grid;place-items:center;width:44px;height:44px;color:var(--theme-line,var(--rc-accent,#eee));border:1px solid currentColor;border-radius:12px;font-size:22px;font-weight:300}
+
+.rc-history-demo{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px)/4);gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.rc-history-demo::-webkit-scrollbar{display:none}
+.rc-release-demo .rc-history-demo img{aspect-ratio:2/3}

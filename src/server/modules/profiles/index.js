@@ -57,11 +57,20 @@ const historySql=`
     AND ($4='' OR strpos(lower(coalesce(w.history_title,r.title,d.title,w.movie_title,'')),lower($4))>0)
     AND ($5='all' OR (${historyStatusSql('$7')})=$5)
     AND ($6='all' OR ($6='rated' AND fr.score IS NOT NULL) OR ($6='unrated' AND fr.score IS NULL))
-  ORDER BY w.started_at DESC,w.id DESC`;
+  `;
 
-async function historyRows(id,viewer,offset,filters=historyFilters({},false)) {
+async function historyRows(id,viewer,offset,filters=historyFilters({},false),beforeWatch=null) {
   const own=viewer===id;
-  const {rows}=await query(historySql+' LIMIT 50 OFFSET $2',[id,offset,own?viewer:null,filters.q,filters.status,own?filters.rated:'all',activePlaybackKeys()]);
+  const params=[id,offset,own?viewer:null,filters.q,filters.status,own?filters.rated:'all',activePlaybackKeys()];
+  // A swipe continues after the exact session even if a newer film arrives.
+  // Keep the existing offset limits for search and the full history dialog.
+  const cursor=beforeWatch?` AND (w.started_at,w.id)<(
+    SELECT prev.started_at,prev.id FROM watch_sessions prev
+    JOIN watch_participants member ON member.watch_session_id=prev.id
+    WHERE prev.id=$8 AND member.user_id=$1 AND member.history_deleted_at IS NULL
+      AND (member.credited_seconds>0 OR prev.status='completed'))`:'';
+  if(beforeWatch)params.push(beforeWatch);
+  const {rows}=await query(historySql+cursor+' ORDER BY w.started_at DESC,w.id DESC LIMIT 50 OFFSET $2',params);
   const history=await withHistoryCovers(rows.map(({rating_score,rating_share,...row})=>own?
     {...row,rating:personalRating({score:rating_score,share_with_partners:rating_share}),canRate:row.credited_seconds>0 && row.status!=='running'}:row),own);
   if(!history.length || viewer!==id) return history;
@@ -186,9 +195,11 @@ export function mountProfiles(app,io) {
     // A page/filter refresh needs history, not the complete profile aggregate.
     // All existing owner, preview, hidden-profile and history gates precede this.
     if(req.query.historyOnly==='1'){
-      const summaryRequested=self&&offset===0&&!filters.q&&filters.status==='all'&&filters.rated==='all';
+      const before=req.query.beforeWatch;
+      if(before!==undefined)ensure(uuid(before)&&offset===0,400,'Некорректная граница истории.');
+      const summaryRequested=self&&!before&&offset===0&&!filters.q&&filters.status==='all'&&filters.rated==='all';
       const [history,ratingSummary]=await Promise.all([
-        canSeeHistory?historyRows(id,self?req.user.id:null,offset,filters):null,
+        canSeeHistory?historyRows(id,self?req.user.id:null,offset,filters,before):null,
         summaryRequested?personalRatingSummary({query},id):null
       ]);
       return res.json({self,historyHidden:!canSeeHistory,history,...(summaryRequested?{ratingSummary}:{})});

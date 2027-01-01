@@ -102,6 +102,22 @@ try{
   await db.query("INSERT INTO direct_messages(conversation_id,sender_id,client_id,body) VALUES($1,$2,$3,'Тестовое сообщение для проверки диалога'),($1,$2,$4,'Второе сообщение')",[dialog,bob,randomUUID(),randomUUID()]);
   await db.query("INSERT INTO user_achievements(user_id,achievement_id,notified_at) VALUES($1,'first-frame',now())",[alice]);
   }
+  if(process.env.RC_HISTORY_SCROLL==='1'){
+    // Three pages of local history with duplicate titles, long captions and ratings.
+    await db.query("INSERT INTO cinema_rooms(id,owner_id) VALUES('scroll-qa',$1)",[alice]);
+    await db.query(`INSERT INTO watch_sessions(id,room_id,movie_id,movie_title,poster_key,media_type,started_at,updated_at,ended_at,status)
+      SELECT gen_random_uuid(),'scroll-qa','test-'||n,
+        CASE n WHEN 1 THEN 'Один дома' WHEN 2 THEN 'Интерстеллар' WHEN 3 THEN 'Чёрное зеркало'
+          WHEN 4 THEN 'Аватар: Пламя и пепел' WHEN 5 THEN repeat('Длинноеназвание',12)
+          WHEN 6 THEN 'Один дома' ELSE 'Фильм '||n END,
+        (ARRAY['posters/home-alone-771.webp','posters/interstellar-157336.webp',
+          'posters/black-mirror-42009.webp','posters/avatar-fire-and-ash-83533.webp'])[(n-1)%4+1],
+        'video',now()-n*interval '1 day',now()-n*interval '1 day'+interval '2 hours',
+        now()-n*interval '1 day'+interval '2 hours','completed' FROM generate_series(1,106) n`);
+    await db.query(`INSERT INTO watch_participants(watch_session_id,user_id,credited_seconds)
+      SELECT id,$1,5731 FROM watch_sessions WHERE room_id='scroll-qa'`,[alice]);
+    await db.query("INSERT INTO film_ratings(user_id,movie_id,score) VALUES($1,'test-3',10),($1,'test-5',7)",[alice]);
+  }
   const [a,a2,b,e,o]=await Promise.all([alice,alice,bob,eve,owner].map(fixture.session));
   const origin=await browserSite();
   const baseline=process.argv[2]?await browserSite(process.argv[2]):null;
