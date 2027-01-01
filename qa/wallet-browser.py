@@ -32,6 +32,10 @@ def scenario(pw,engine,d,samples):
     p.on('response',lambda r:print('http error',r.status,r.url.split('?')[0][:70]) if r.status>=400 else None)
     def theme(value):
         assert ctx.request.patch(origin+'/api/profile/theme',headers={'Origin':origin},data={'theme':value}).ok
+        # The socket verifies the account after a theme change. Check the live
+        # update before a reload so WebKit doesn't cancel that in-flight read.
+        if p.url.startswith(origin+'/profile'):
+            p.wait_for_function('t=>document.body.dataset.profileTheme===t',arg=value)
     def shot(name):
         if p.locator('.wallet-code img').count():
             p.wait_for_function("document.querySelector('.wallet-code img')?.naturalWidth>0")
@@ -70,8 +74,11 @@ def scenario(pw,engine,d,samples):
         print(engine,'PWA active')
         assert not any('/wallet' in s for s in paths)
         shot('profile')
+        epoch=p.evaluate('performance.timeOrigin')
         entry.click()
         ready()
+        assert p.evaluate('performance.timeOrigin')==epoch
+        assert p.locator('.wallet-grid').evaluate("e=>getComputedStyle(e).display==='grid'")
         assert p.locator('.wallet-empty').count()==3
         assert not any('/wallet-reader' in s for s in paths)
         shot('empty')
@@ -120,6 +127,22 @@ def scenario(pw,engine,d,samples):
         print('3 formats OK')
         p.reload(wait_until='domcontentloaded');ready()
         assert p.locator('.wallet-cell').count()==3
+        assert p.locator('.wallet-cell img').evaluate_all("imgs=>imgs.every(i=>i.src.startsWith('data:image/png;base64,'))")
+        epoch=p.evaluate('performance.timeOrigin')
+        p.locator('.wallet-back').click()
+        entry.wait_for()
+        assert p.locator('.wallet-modal').count()==0
+        paths.clear()
+        entry.click()
+        ready()
+        p.go_back()
+        entry.wait_for()
+        p.go_forward()
+        ready()
+        assert p.evaluate('performance.timeOrigin')==epoch
+        assert not any('/image?' in s for s in paths)
+        assert p.locator('.wallet-modal').count()==1
+        print('in-document navigation and small first row OK')
         for key in ['none','zero-two','nefertiti','sakura-night','hello-kitty-pink','coraline','new-year-night']:
             theme(key)
             p.reload(wait_until='domcontentloaded')
@@ -134,12 +157,15 @@ def scenario(pw,engine,d,samples):
             shot(key)
             item(0).click()
             art=p.locator('.wallet-code img')
+            p.wait_for_selector('.wallet-code img[data-loaded]')
             assert art.evaluate("""i=>getComputedStyle(i).filter==='none'&&getComputedStyle(i).opacity==='1'&&getComputedStyle(i.parentNode).backgroundColor==='rgb(255, 255, 255)'""")
             close()
             print('theme',key)
         theme('zero-two')
         p.reload(wait_until='domcontentloaded');ready()
         p.set_viewport_size(dict(width=844,height=390))
+        p.wait_for_function("innerWidth===844 && getComputedStyle(document.documentElement).getPropertyValue('--rc-visible-width')==='844px'")
+        p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
         shot('landscape')
         item(1).click();shot('bar-wide')
         bounds=p.locator('.wallet-code img').bounding_box()
@@ -151,9 +177,14 @@ def scenario(pw,engine,d,samples):
         shot('five')
         for i in range(5):
             src=p.locator('.wallet-cell img').nth(i).get_attribute('src')
-            res=ctx.request.get(origin+src)
-            assert res.ok
-            (samples/('processed-'+str(i)+'.png')).write_bytes(res.body())
+            if src.startswith('data:image/png;base64,'):
+                import base64
+                payload=base64.b64decode(src.split(',',1)[1],validate=True)
+            else:
+                res=ctx.request.get(origin+src)
+                assert res.ok
+                payload=res.body()
+            (samples/('processed-'+str(i)+'.png')).write_bytes(payload)
         verify=subprocess.run(['node','qa/wallet-samples.mjs',str(samples),'verify'],cwd=ROOT,check=True,capture_output=True,text=True)
         print(verify.stdout.split('verified',1)[1])
         menu(3);click('Изменить название')

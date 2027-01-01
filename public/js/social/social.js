@@ -5,7 +5,44 @@
   const detail=document.getElementById('socialDialogContent');
   const segment=location.pathname.split('/').filter(Boolean);
   const options=new URLSearchParams(location.search);
-  const walletPage=segment[0]==='profile'&&!segment[1]&&options.get('cards')==='1';
+  const localProfile=location.pathname==='/profile'&&['','?cards=1'].includes(location.search);
+  let walletPage=segment[0]==='profile'&&!segment[1]&&options.get('cards')==='1';
+  // Only the two canonical views share a document. Friend profiles, edit
+  // links and modified clicks retain the normal document navigation.
+  let changeProfileView,walletStyles;
+  function loadWalletStyles(){
+    return walletStyles??=new Promise((resolve,reject)=>{
+      const css=el('link');
+      css.rel='stylesheet';css.href='/wallet.css?v=171';
+      css.onload=()=>resolve();
+      css.onerror=()=>{
+        css.remove();walletStyles=null;
+        reject(Error('Не удалось загрузить оформление карт.'));
+      };
+      document.head.append(css);
+    });
+  }
+  if(localProfile){
+    main.addEventListener('click',event=>{
+      const a=event.target.closest('a.profile-wallet-link,a.wallet-back');
+      if(!a||!changeProfileView||!viewer||event.defaultPrevented||event.button||
+          event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+      event.preventDefault();
+      const next=a.classList.contains('profile-wallet-link');
+      if(next===walletPage)return;
+      if(next)history.pushState({fromOwnProfile:true},'',a.href);
+      else if(history.state?.fromOwnProfile){history.back();return;}
+      else history.replaceState(null,'',a.href);
+      changeProfileView(next);
+    });
+    window.addEventListener('popstate',()=>{
+      const next=location.search==='?cards=1';
+      if(next!==walletPage){
+        if(viewer&&changeProfileView)changeProfileView(next);
+        else walletPage=next;
+      }
+    });
+  }
   let viewer;
   let socket;
   let reconnect;
@@ -1126,6 +1163,7 @@
     const query=preview?'?view=friend'+(friend?'&friend='+encodeURIComponent(friend):''):'';
     const data=await api('/api/profiles/'+id+query);
     if(render!==profileRender || !viewer) return;
+    if(localProfile&&!data.self){failure({status:401});return;}
     const reopenHistory=historyView instanceof Element&&modal.open&&
       (detail.contains(historyView)||detail.querySelector('.profile-history-details'));
     const {person}=data;
@@ -2079,7 +2117,7 @@
     directRefresh=refreshDialogList=friendRefresh=null;
     displayedProfile=null;viewer=user;
     main.replaceChildren(empty('Загружаем…'));
-    const onProfile=segment[0]==='profile'&&!walletPage;
+    const onProfile=segment[0]==='profile';
     const current=io({autoConnect:false,auth:{accountId:user.id,...(onProfile?{historyProfile:segment[1]||user.id}:{})}});
     socket=current;
     const active=()=>socket===current && viewer?.id===user.id && accountGeneration===generation;
@@ -2119,14 +2157,47 @@
     current.on('direct-unread',()=>{if(active())refreshDialogList?.()});
     current.on('friends-update',()=>{if(active())friendRefresh?.()});
     current.connect();
-    try {
-      if(walletPage){
-        const {mountWallet}=await import('/wallet.js');
-        if(!active())return;
-        applyProfileTheme(user.theme);
+    async function openWallet(){
+      const render=++profileRender;
+      const valid=()=>active()&&walletPage&&profileRender===render;
+      // Do not miss a socket change while the initial snapshot is in flight.
+      let dirty=false;
+      const invalidate=()=>{dirty=true;};
+      current.on('wallet-changed',invalidate);
+      current.io.on('reconnect',invalidate);
+      try{
+        const [{mountWallet},data]=await Promise.all([
+          import('/wallet.js?v=171'),api('/api/wallet?first=1'),loadWalletStyles()
+        ]);
+        if(!valid())return;
+        if(data.owner!==user.id)return handleError({status:401});
+        if(!Array.isArray(data.cards))throw Error('Карты временно недоступны.');
         document.body.classList.add('profile-page');
-        disposeCollection=mountWallet(main,current,user.id,active,handleError,icon);
-      }else if(segment[0]==='achievements'){
+        disposeCollection=mountWallet(main,current,user.id,valid,handleError,icon,data.cards,dirty);
+        applyProfileTheme(user.theme);
+      }catch(error){if(valid())handleError(error);}
+      finally{
+        current.off('wallet-changed',invalidate);
+        current.io.off('reconnect',invalidate);
+      }
+    }
+    changeProfileView=async next=>{
+      if(!active()||!localProfile)return;
+      walletPage=next;
+      CinemaAppearance.pending();
+      if(modal.open)modal.close();
+      disposeCollection?.();disposeCollection=null;
+      displayedProfile=null;openProfileHistory=null;
+      main.replaceChildren();
+      window.scrollTo(0,0);
+      if(next)return openWallet();
+      const render=profileRender+1;
+      try{await renderProfile();}
+      catch(error){if(profileRender===render)handleError(error);}
+    };
+    try {
+      if(walletPage)await openWallet();
+      else if(segment[0]==='achievements'){
         const {mountCollection}=await import('/achievements.js');
         if(active())disposeCollection=mountCollection(main,current,user.id,active,handleError);
       }else if(segment[0]==='friends') await renderFriends();
@@ -2135,13 +2206,14 @@
     }catch(error){handleError(error)}
   }
 
-  window.addEventListener('pagehide',()=>{disposeCollection?.();disposeCollection=null;
+  window.addEventListener('pagehide',()=>{changeProfileView=null;profileRender++;disposeCollection?.();disposeCollection=null;
     disposeDirectory?.();disposeDirectory=null;reconnect?.suspend();socket?.disconnect()});
   window.addEventListener('pageshow',event=>{
     if(event.persisted){initAccount();}
   });
   async function initAccount(){
     CinemaAppearance.pending();
+    if(localProfile)walletPage=location.search==='?cards=1';
     const generation=++accountGeneration;
     try{
       const {user}=await RC.initialAccount();

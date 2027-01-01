@@ -69,8 +69,17 @@ export function mountWallet(app,io){
   }))app.get(route,(_,res)=>res.sendFile(file,{cacheControl:false}));
 
   app.get(root,requireUser(async(req,res)=>{
-    const {rows}=await query('SELECT id,name,revision FROM wallet_cards WHERE owner_id=$1 ORDER BY position',[req.user.id]);
-    res.json({owner:req.user.id,cards:rows});
+    // Bound a cold open to one private response for common small codes.
+    // Large images and later rows still use the owner-checked image route.
+    const first=req.query.first==='1';
+    const {rows}=await query(first
+      ? `SELECT id,name,revision,
+          CASE WHEN row_number() OVER (ORDER BY position)<=3 AND octet_length(image)<=65536
+            THEN image END AS png
+         FROM wallet_cards WHERE owner_id=$1 ORDER BY position`
+      : 'SELECT id,name,revision FROM wallet_cards WHERE owner_id=$1 ORDER BY position',[req.user.id]);
+    const cards=first?rows.map(({png,...card})=>png?{...card,png:Buffer.from(png).toString('base64')}:card):rows;
+    res.set('Cache-Control','private, no-store').json({owner:req.user.id,cards});
   }));
   app.get(root+'/:id/image',requireUser(async(req,res)=>{
     ensure(uuid(req.params.id),404,missing);

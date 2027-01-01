@@ -61,6 +61,22 @@ test('private wallet with three pinned accounts and a persistent PostgreSQL fixt
     }
     assert.equal((await send(null,'/'+cards[0].id+'/image')).status,401);
   });
+  await t.test('first row contains only the authenticated owner’s small PNGs and never persists in the list',async()=>{
+    assert.equal((await send(null,'?first=1')).status,401);
+    for(const [i,user] of users.entries()){
+      const {data}=await send(user,'?first=1');
+      assert.equal(data.owner,user.id);
+      assert.deepEqual(data.cards.map(c=>c.id),[cards[i].id]);
+      assert.deepEqual(Buffer.from(data.cards[0].png,'base64'),(await send(user,'/'+cards[i].id+'/image')).data);
+      assert.equal((await list(user))[0].png,undefined);
+    }
+    const large=await sharp({create:{width:512,height:512,channels:3,noise:{type:'gaussian',mean:120,sigma:25}}}).png().toBuffer();
+    assert.ok(large.length>65536);
+    const saved=await send(member,'','POST',large);
+    assert.equal(saved.status,200);
+    assert.equal((await send(member,'?first=1')).data.cards[1].png,undefined);
+    assert.equal((await send(member,'/'+saved.data.id,'DELETE',undefined,saved.data.revision)).status,200);
+  });
   await t.test('pixels retain dimensions, metadata removed and images survive a server restart',async()=>{
     const image='/'+cards[1].id+'/image';
     const snapshot=(await send(member,image)).data;
@@ -75,6 +91,7 @@ test('private wallet with three pinned accounts and a persistent PostgreSQL fixt
     for(let i=0;i<4;i++)await add(third);
     const before=await list(third);
     assert.equal(before.length,5);
+    assert.deepEqual((await send(third,'?first=1')).data.cards.map(c=>Boolean(c.png)),[true,true,true,false,false]);
     const path='/'+before[0].id;
     assert.equal((await send(third,path,'PATCH',{move:1},before[0].revision)).status,200);
     const next=await list(third);

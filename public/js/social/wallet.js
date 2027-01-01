@@ -1,24 +1,23 @@
 const {el,button,link}=RC;
 const stores=['Перекрёсток','Пятёрочка','Ашан','Лента','Магнит','ВкусВилл','Дикси','О’КЕЙ'];
 const root='/api/wallet';
-const css=el('link');
-css.rel='stylesheet';css.href='/wallet.css';document.head.append(css);
 const imageUrl=card=>root+'/'+card.id+'/image?v='+card.revision;
 function action(label,fn,cls){
   const node=button('',fn);node.className=cls;
   node.setAttribute('aria-label',label);node.title=label;
   return node;
 }
-function code(card,small=false){
+function code(card,small=false,png){
   const img=el('img');
   img.alt='Код карты «'+card.name+'»';
   if(small)img.loading='lazy';
-  img.onerror=()=>{img.alt='Не удалось загрузить код';};
-  img.src=imageUrl(card);
+  img.onload=()=>{img.dataset.loaded='';};
+  img.onerror=()=>{img.dataset.failed='';img.alt='Не удалось загрузить код';};
+  img.src=png?'data:image/png;base64,'+png:imageUrl(card);
   return img;
 }
 
-export function mountWallet(main,socket,owner,active,onError,icon){
+export function mountWallet(main,socket,owner,active,onError,icon,initial,dirty){
   document.title='Мои карты · REMEDIUM CINEMA';
   const page=el('div',null,'profile-view wallet');
   const panel=el('section',null,'social-panel wallet-panel');
@@ -65,14 +64,14 @@ export function mountWallet(main,socket,owner,active,onError,icon){
     dialog.scrollTop=0;
     return body;
   }
-  function draw(){
+  function draw(first=new Map()){
     const existing=new Map(Array.from(grid.children,n=>[n.dataset.key,n]));
     const cells=cards.map(card=>{
       const key=card.id+card.revision;
       if(existing.has(key))return existing.get(key);
       const cell=el('div',null,'wallet-cell');cell.dataset.key=key;
       const open=action('Открыть '+card.name,()=>view(card),'wallet-tile');
-      open.append(code(card,true));
+      open.append(code(card,true,first.get(card.id)));
       const row=action('Действия · '+card.name,()=>actions(card),'wallet-label wallet-more');
       const name=el('span',card.name);name.title=card.name;
       row.append(name,icon('more'));cell.append(open,row);
@@ -150,7 +149,14 @@ export function mountWallet(main,socket,owner,active,onError,icon){
   }
   function view(card){
     const body=show(card.name,'code');
-    const mount=el('div',null,'wallet-code');mount.append(code(card));
+    const mount=el('div',null,'wallet-code');
+    const source=grid.children[cards.indexOf(card)]?.querySelector('img');
+    const png=source?.src.startsWith('data:image/png;base64,')?source.src.split(',')[1]:null;
+    const image=code(card,false,png);
+    image.onerror=()=>{
+      if(mount.isConnected)mount.replaceChildren(button('Повторить загрузку',()=>view(card)));
+    };
+    mount.append(image);
     body.append(mount);
   }
   function actions(card){
@@ -245,7 +251,15 @@ export function mountWallet(main,socket,owner,active,onError,icon){
   document.addEventListener('visibilitychange',visible);
   socket.on('wallet-changed',refresh);
   socket.io.on('reconnect',refresh);
-  refresh();
+  const first=new Map();
+  cards=initial.map(({png,...card})=>{
+    if(png)first.set(card.id,png);
+    return card;
+  });
+  draw(first);
+  notice.replaceChildren();add.disabled=false;
+  if(document.hidden)visible();
+  if(dirty)refresh();
   return ()=>{
     disposed=true;originals.clear();cards=[];
     socket.off('wallet-changed',refresh);socket.io.off('reconnect',refresh);

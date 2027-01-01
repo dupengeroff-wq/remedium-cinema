@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.7.1',date:'2027-01-01',title:'Быстрый доступ к картам',
+    summary:'Ускорили переход между профилем и разделом «Мои карты».',
+    features:[],improvements:[{title:'Меньше ожидания',description:'Первые три небольших кода загружаются вместе со списком карт.',demo:'wallet'}],
+    fixes:['Убрали скачок оформления и пустые белые квадраты при загрузке карт.']
+  },
+  {
     version:'1.7.0',date:'2027-01-01',title:'Мои карты',
     summary:'Карты магазинов теперь под рукой в личном профиле.',
     features:[{title:'Мои карты',description:'Выбери фото, проверь обрезку и укажи магазин. Нажми на карту, чтобы показать код на кассе. Если код меняется со временем, обнови его в меню карты.',demo:'wallet'}],
