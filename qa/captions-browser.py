@@ -58,6 +58,14 @@ def scenario(browser, fixture):
         caption = receiver.locator('#cinemaCaption')
         assert caption.text_content().endswith(': <b>test</b>')
         assert not caption.locator('b').count()
+        # The gradient begins above the controls. White text must stay above
+        # that layer while pointer input passes through to the player.
+        assert caption.evaluate("""node => {
+            const style = getComputedStyle(node);
+            const panel = node.parentElement.querySelector('.controls');
+            return style.pointerEvents === 'none' &&
+                   Number(style.zIndex) > Number(getComputedStyle(panel).zIndex);
+        }""")
         assert sender.locator('#cinemaCaption').is_hidden()
         send(sender, 'next')
         receiver.wait_for_function("$('cinemaCaption').textContent.endsWith(': next')")
