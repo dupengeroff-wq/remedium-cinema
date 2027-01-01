@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.7.0',date:'2027-01-01',title:'Мои карты',
+    summary:'Карты магазинов теперь под рукой в личном профиле.',
+    features:[{title:'Мои карты',description:'Выбери фото, проверь обрезку и укажи магазин. Нажми на карту, чтобы показать код на кассе. Если код меняется со временем, обнови его в меню карты.',demo:'wallet'}],
+    improvements:[],fixes:[]
+  },
+  {
     version:'1.6.1',date:'2027-01-01',title:'Читаемость сообщений в кинозале',
     summary:'В полноэкранном режиме текст чата остаётся ярким при открытой панели управления.',
     features:[],improvements:[],

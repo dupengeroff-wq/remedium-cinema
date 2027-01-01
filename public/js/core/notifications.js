@@ -198,7 +198,12 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='caption'){
+    if(type==='wallet'){
+      const slots=el('div',null,'rc-wallet-demo');
+      slots.setAttribute('aria-hidden','true');
+      for(let i=0;i<3;i++)slots.append(el('span','+'));
+      demo.append(slots,el('small','Мой профиль → Мои карты'));
+    }else if(type==='caption'){
       const sample=el('span',null,'rc-caption-sample');
       sample.append(el('bdi','Зритель:'),' Какой классный момент!');
       demo.append(sample);

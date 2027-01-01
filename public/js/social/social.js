@@ -5,6 +5,7 @@
   const detail=document.getElementById('socialDialogContent');
   const segment=location.pathname.split('/').filter(Boolean);
   const options=new URLSearchParams(location.search);
+  const walletPage=segment[0]==='profile'&&!segment[1]&&options.get('cards')==='1';
   let viewer;
   let socket;
   let reconnect;
@@ -21,6 +22,7 @@
     if(!viewer || change.userId!==viewer.id)return;
     viewer.theme=change.theme;
     viewer.themeKey=change.themeKey;
+    if(walletPage)applyProfileTheme(change.theme);
     // A preference update for the visitor must never change another owner's page.
     if(!displayedProfile || displayedProfile.person.id!==viewer.id)return;
     displayedProfile.theme=change.theme;
@@ -66,6 +68,8 @@
     return null;
   }
   const iconPaths={
+    plus:'M12 4v16M4 12h16',
+    wallet:'M20 9V7a2 2 0 0 0-2-2H5a2 2 0 0 1 0-4h12v4M3 3v15a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-3M21 9h-5a3 3 0 0 0 0 6h5zM16 12h.2',
     search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
     chat:'M21 11.5a9 8.5 0 0 1-9 8.5 10 10 0 0 1-4-.85L3 21l1.55-4.8A8.2 8.2 0 0 1 3 11.5a9 8.5 0 0 1 18 0ZM8 11.5h.1m3.9 0h.1m3.9 0h.1',
     more:'M12 5h.01M12 12h.01M12 19h.01',
@@ -1232,6 +1236,11 @@
       main.replaceChildren(profile);
       return;
     }
+    if(data.self&&!preview){
+      const wallet=link('Мои карты','/profile?cards=1','btn profile-wallet-link');
+      wallet.prepend(icon('wallet'));wallet.append(icon('back'));
+      profile.append(wallet);
+    }
     if(data.mutualFriends?.length){
       const mutual=el('section',null,'profile-section mutual-friends');
       const list=el('div',null,'person-list');
@@ -2070,7 +2079,7 @@
     directRefresh=refreshDialogList=friendRefresh=null;
     displayedProfile=null;viewer=user;
     main.replaceChildren(empty('Загружаем…'));
-    const onProfile=segment[0]==='profile';
+    const onProfile=segment[0]==='profile'&&!walletPage;
     const current=io({autoConnect:false,auth:{accountId:user.id,...(onProfile?{historyProfile:segment[1]||user.id}:{})}});
     socket=current;
     const active=()=>socket===current && viewer?.id===user.id && accountGeneration===generation;
@@ -2111,7 +2120,13 @@
     current.on('friends-update',()=>{if(active())friendRefresh?.()});
     current.connect();
     try {
-      if(segment[0]==='achievements'){
+      if(walletPage){
+        const {mountWallet}=await import('/wallet.js');
+        if(!active())return;
+        applyProfileTheme(user.theme);
+        document.body.classList.add('profile-page');
+        disposeCollection=mountWallet(main,current,user.id,active,handleError,icon);
+      }else if(segment[0]==='achievements'){
         const {mountCollection}=await import('/achievements.js');
         if(active())disposeCollection=mountCollection(main,current,user.id,active,handleError);
       }else if(segment[0]==='friends') await renderFriends();

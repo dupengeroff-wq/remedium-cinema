@@ -823,3 +823,11 @@ html[data-site-theme="zero-two"] #pollPanel #pollOptions::placeholder {
   .personal-history .short-rating{display:inline}
   .personal-history .full-rating{display:none}
 }
+
+.profile-view > a.profile-wallet-link{
+  display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;
+  min-height:50px;padding:10px 15px;text-align:left;font-size:15px;
+  border-radius:15px;font-weight:600;justify-content:flex-start
+}
+.profile-wallet-link .social-icon{width:21px;height:21px;color:var(--theme-line,var(--rc-accent,#eee))}
+.profile-wallet-link .social-icon:last-child{margin-left:auto;transform:rotate(180deg);opacity:.8;width:17px}
