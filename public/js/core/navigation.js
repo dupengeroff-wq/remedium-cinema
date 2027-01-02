@@ -7,17 +7,28 @@
   const scrim=document.getElementById('cinemaMenuScrim');
   const onCinema=document.body.classList.contains('cinema-page');
 
+  const nav=menu.querySelector('nav');
+  function group(id,title,list=el('ul',null,'cinema-menu-list')){
+    const heading=el('h3',title,'cinema-nav-heading');
+    heading.id='cinema-nav-'+id;
+    list.setAttribute('aria-labelledby',heading.id);
+    nav.append(heading,list);
+    return list;
+  }
+  const cinema=group('cinema','Кинозал',nav.querySelector('ul'));
+  const personal=group('personal','Личное');
+  const system=group('system','Система');
   const entries=[
-    {label:'Главная',href:'/',icon:'home',id:'cinemaLandingLink'},
-    {label:'Мой профиль',href:'/profile',icon:'profile'},
-    {label:'Друзья',href:'/friends',icon:'friends'},
-    {label:'Сообщения',href:'/messages',icon:'send',id:'cinemaMessagesLink',badge:'directUnread'},
-    {label:'Отправить послание',panel:'send-wish',icon:'mail-plus',id:'wishOpen'},
-    {label:'Послания',panel:'wishInbox',icon:'book-heart',badge:'wishBadge'},
-    {label:'Голосование за фильм',panel:'pollPanel',icon:'vote'},
-    {label:'Кинорулетка',panel:'roulettePanel',icon:'roulette'},
-    {label:'Наш список фильмов',panel:'watchlist',icon:'films'},
-    {label:'Достижения',href:'/achievements',icon:'trophy'}
+    {group:cinema,label:'Главная',href:'/',icon:'home',id:'cinemaLandingLink'},
+    {group:cinema,label:'Мой профиль',href:'/profile',icon:'profile'},
+    {group:cinema,label:'Друзья',href:'/friends',icon:'friends'},
+    {group:cinema,label:'Сообщения',href:'/messages',icon:'send',id:'cinemaMessagesLink',badge:'directUnread'},
+    {group:personal,label:'Отправить послание',panel:'send-wish',icon:'mail-plus',id:'wishOpen'},
+    {group:personal,label:'Послания',panel:'wishInbox',icon:'book-heart',badge:'wishBadge'},
+    {group:cinema,label:'Голосование за фильм',panel:'pollPanel',icon:'vote'},
+    {group:cinema,label:'Кинорулетка',panel:'roulettePanel',icon:'roulette'},
+    {group:cinema,label:'Наш список фильмов',panel:'watchlist',icon:'films'},
+    {group:personal,label:'Достижения',href:'/achievements',icon:'trophy'}
   ];
   let allowedId=null,controlLink,controlDialog;
   function showControl(user) {
@@ -35,7 +46,7 @@
     link.append(icon('shield'),el('span','Панель управления','cinema-nav-label'));
     controlLink=el('li');
     controlLink.append(link);
-    list.append(controlLink);
+    system.append(controlLink);
     // Keep the room document, socket, player and chat mounted on iOS too.
     if(onCinema)link.onclick=e=>{
       if(e.metaKey||e.ctrlKey||e.shiftKey)return;
@@ -163,7 +174,7 @@
   account.append(avatar,identity);
   const head=menu.querySelector('.cinema-menu-head');
   const scrollArea=el('div',null,'cinema-menu-scroll');
-  scrollArea.append(account,head,menu.querySelector('nav'));
+  scrollArea.append(account,head,nav);
   menu.append(scrollArea);
 
   const {normalize,keyFor,apply:paintTheme,createPageState}=CinemaAppearance;
@@ -300,7 +311,6 @@
       if(ticket===visibilityRequest)retry=setTimeout(syncVisibility,15000);
     }
   }
-  const list=menu.querySelector('ul');
   for(const entry of entries) {
     const row=el(entry.id==='wishOpen'?'button':'a',null,'cinema-nav-row');
     if(row.tagName==='A') row.href=entry.href||(onCinema?'':'/')+'#'+entry.panel;
@@ -326,7 +336,7 @@
     const item=el('li');
     item.hidden=visibilityKeys.has(entry.panel);
     item.append(row);
-    list.append(item);
+    entry.group.append(item);
   }
 
   const updatesItem=el('li'),updatesButton=el('button',null,'cinema-nav-row');
@@ -335,21 +345,20 @@
   updatesButton.setAttribute('aria-controls','rcNotifications');
   updatesButton.append(icon('films'),el('span','Что нового','cinema-nav-label'));
   updatesButton.addEventListener('click',()=>{setOpen(false);window.CinemaNotifications?.openUpdates();});
-  updatesItem.append(updatesButton);list.append(updatesItem);
+  updatesItem.append(updatesButton);system.append(updatesItem);
 
   syncVisibility();
   window.addEventListener('pageshow',e=>{if(e.persisted)syncVisibility();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncVisibility();});
+  const logoutGroup=el('div',null,'cinema-menu-logout');
   if(window.CinemaPwa&&!CinemaPwa.standalone()){
-    const item=el('li');
     const install=el('button',null,'cinema-nav-row');
     install.type='button';
     install.append(icon('download'),el('span','Установить приложение','cinema-nav-label'));
     install.addEventListener('click',()=>{setOpen(false);CinemaPwa.install(toggle);});
-    item.append(install);list.append(item);
-    window.addEventListener('appinstalled',()=>{item.hidden=true;});
+    logoutGroup.append(install);
+    window.addEventListener('appinstalled',()=>install.remove(),{once:true});
   }
-  const logoutGroup=el('div',null,'cinema-menu-logout');
   const logout=el('button',null,'cinema-nav-row');
   logout.type='button';
   logout.append(icon('logout'),el('span','Выход','cinema-nav-label'));
@@ -444,8 +453,8 @@
       (event.shiftKey?last:first).focus();
     }
   });
-  const route=location.pathname;
-  for(const row of list.querySelectorAll('a[href]')) {
+  const route=location.pathname.replace(/\/$/,'')||'/';
+  for(const row of nav.querySelectorAll('a[href]')) {
     if(row.dataset.openPanel || row.hash) continue;
     if((row.pathname==='/' ? onCinema && row.id==='cinemaLandingLink' : row.pathname===route) ||
       (row.pathname==='/profile' && /^\/profile(?:\/|$)/.test(route)) ||

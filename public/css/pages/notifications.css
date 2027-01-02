@@ -189,3 +189,7 @@ a.rc-notifications-item:hover{background:color-mix(in srgb,var(--notice-line) 9%
 .rc-history-demo{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px)/4);gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .rc-history-demo::-webkit-scrollbar{display:none}
 .rc-release-demo .rc-history-demo img{aspect-ratio:2/3}
+
+.rc-sidebar-demo{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rc-radius-card,12px);background:color-mix(in srgb,var(--notice-line) 14%,transparent);font-size:14px}
+.rc-sidebar-demo svg{width:20px;height:20px}
+.rc-sidebar-demo::after{content:"";margin-inline-start:auto;width:6px;height:6px;border-radius:50%;background:var(--notice-line)}

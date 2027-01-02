@@ -198,7 +198,11 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='history'){
+    if(type==='sidebar'){
+      const sample=el('span',null,'rc-sidebar-demo');
+      sample.append(icon('achievement'),'Достижения');
+      demo.append(el('small','ЛИЧНОЕ'),sample);
+    }else if(type==='history'){
       const strip=el('div',null,'rc-history-demo');
       for(const key of ['home-alone-771','interstellar-157336','black-mirror-42009','avatar-fire-and-ash-83533','chernobyl-87108','breaking-bad-1396']){
         const img=el('img');img.alt='';img.loading='lazy';img.src='/posters/'+key+'.webp';

@@ -2,6 +2,12 @@
 // This file is deployed alongside the features; never list planned or unverified work.
 export const releases = Object.freeze([
   {
+    version:'1.9.0',date:'2027-01-02',title:'Боковое меню',
+    summary:'В меню появились три группы и отметка открытой страницы.',
+    features:[],improvements:[{title:'Навигация по разделам',description:'Друзья и сообщения собраны в группе «Кинозал», послания и достижения — в группе «Личное». История обновлений находится в группе «Система». Точка справа отмечает текущую страницу.',demo:'sidebar'}],
+    fixes:[]
+  },
+  {
     version:'1.8.0',date:'2027-01-01',title:'История просмотров',
     summary:'Листай просмотренные фильмы прямо в профиле.',
     features:[{title:'Прокрутка карточек',description:'Смахни влево, чтобы увидеть более ранние просмотры. Кнопка «Все» по-прежнему открывает историю с поиском и фильтрами.',demo:'history'}],
