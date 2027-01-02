@@ -12,6 +12,7 @@
     invite:'M4 7h16v13H4zM4 11h16M8 7l2 4m4-4 2 4M10 14l4 2-4 2z',
     achievement:'M7 3h10v6a5 5 0 1 1-10 0V3ZM7 5H3v2a5 5 0 0 0 4 5m10-7h4v2a5 5 0 0 1-4 5m-5 2v6m-4 0h8',
     release:'M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',
+    share:'M13 5l8 7-8 7v-5c-5 0-8 1-10 5 0-6 3-10 10-10z',
     pause:'M9 5v14M15 5v14',
     hand:'M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-13 4l-3-4a1.5 1.5 0 0 1 2-2l2 2',
     lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2',
@@ -198,7 +199,23 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='rsvp'){
+    if(type==='player-actions'){
+      const pair=el('span',null,'rc-actions-sample');
+      pair.setAttribute('aria-hidden','true');
+      const dots=el('span',null,'rc-release-demo-icon');
+      dots.append(el('span',null,'menu-dots'));
+      const share=el('span',null,'rc-release-demo-icon');
+      share.append(icon('share'));
+      pair.append(dots,share);
+      let timer;
+      const tryIt=button('Показать на 3 секунды','rc-notifications-action rc-actions-try',()=>{
+        clearTimeout(timer);
+        pair.classList.add('is-visible');
+        timer=setTimeout(()=>pair.classList.remove('is-visible'),3000);
+      });
+      tryIt.append(pair);
+      demo.append(tryIt);
+    }else if(type==='rsvp'){
       const preview=el('div',null,'rc-release-demo-cell');
       const art=el('img');art.src='/posters/interstellar-157336.webp';
       art.alt='';art.loading='lazy';art.className='rc-rsvp-art';

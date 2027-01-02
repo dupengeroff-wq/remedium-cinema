@@ -195,3 +195,9 @@ a.rc-notifications-item:hover{background:color-mix(in srgb,var(--notice-line) 9%
 .rc-sidebar-demo::after{content:"";margin-inline-start:auto;width:6px;height:6px;border-radius:50%;background:var(--notice-line)}
 
 .rc-release-demo img.rc-rsvp-art{width:80px;aspect-ratio:2/3;object-fit:contain}
+
+.rc-actions-try{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rc-actions-sample{display:flex;flex:none;gap:6px;opacity:0}
+.rc-actions-sample.is-visible{opacity:1}
+.rc-actions-sample svg{width:20px;height:20px}
+@media(prefers-reduced-motion:no-preference){.rc-actions-sample{transition:opacity .22s ease}}

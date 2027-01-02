@@ -30,7 +30,7 @@ addEventListener('message',e=>{
  if(cmd.method==='seek'){time=cmd.time;emit('seeked')}
 });
 setInterval(()=>{if(state==='playing'){time+=.25;emit('timeupdate')}},250);
-</script>"""
+</script><body style="margin:0;height:100vh"></body>"""
 def scenario(engine,runner):
     env=dict(os.environ,RC_PAIR_BROWSER='1',REMEDIUM_TEST_NEON_QA='0',REMEDIUM_TEST_NATIVE_PG='0')
     fixture='qa/vk-loopback.mjs' if os.getenv('RC_VK_SCHEMA_027')=='1' else 'qa/notifications-fixture.mjs'
@@ -118,6 +118,9 @@ def scenario(engine,runner):
             print(engine,'late guest ready at live position OK',flush=True)
 
         def finish(host,guest):
+            host.bring_to_front()
+            host.frame_locator('#vk iframe').locator('body').click()
+            expect(host.locator('.movie-actions')).to_have_css('opacity','1')
             host.locator('#finishMovie').click()
             host.locator('#confirmFinishMovie').click()
             for p in (host,guest):expect(p.locator('#vk iframe')).to_have_count(0)

@@ -5,6 +5,9 @@
   if (!shell) return;
   const byId = id => document.getElementById(id);
   const controls = shell.querySelector('.controls');
+  const actions = shell.querySelector('.movie-actions');
+  const shareDialog = byId('movieInvite');
+  const finishDialog = byId('finishMovieDialog');
   const icons = {
     play: '<path d="m9 5 11 7-11 7Z"/>',
     pause: '<path d="M8 5v14M16 5v14"/>',
@@ -38,7 +41,7 @@
     while(child&&child!==document.body){
       const parent=child.parentElement;if(!parent)break;
       for(const node of parent.children){
-        if(node===child||node.hasAttribute('inert')||['SCRIPT','STYLE','LINK'].includes(node.tagName))continue;
+        if(node===child||node===shareDialog||node===finishDialog||node.hasAttribute('inert')||['SCRIPT','STYLE','LINK'].includes(node.tagName))continue;
         node.setAttribute('inert','');fullscreenInert.add(node);
       }
       child=parent;
@@ -120,7 +123,34 @@
       caption.style.setProperty('--control-height',height+'px');
     }).observe(controls);
   }
-  const reveal = () => {
+  // The two movie actions also exist inline and while paused. Keep their
+  // inactivity timer independent of the playback clock and transport bar.
+  let actionTimer;
+  // WebKit can restore :focus-visible to the trigger after a touch on
+  // a dialog. Only keep actions pinned for actual keyboard navigation.
+  let keyboardNavigation = false;
+  function showActions() {
+    clearTimeout(actionTimer);
+    actions.classList.remove('actions-idle');
+    if (!shell.classList.contains('has-media') || shareDialog.open || finishDialog.open) return;
+    actionTimer = setTimeout(() => {
+      if (keyboardNavigation && actions.contains(document.activeElement)) return;
+      if (!shareDialog.open && !finishDialog.open) actions.classList.add('actions-idle');
+    }, 3000);
+  }
+  const actionChanges = new MutationObserver(showActions);
+  for (const dialog of [shareDialog, finishDialog]) {
+    actionChanges.observe(dialog, {attributes:true, attributeFilter:['open']});
+  }
+  actionChanges.observe(byId('vk'), {childList:true});
+  byId('video').addEventListener('loadedmetadata', showActions);
+  actions.addEventListener('focusout', showActions);
+  // Cross-origin frame taps do not bubble. The CSS signal is generated on
+  // the iframe element itself, so VK receives the original input unchanged.
+  byId('vk').addEventListener('animationstart', event => {
+    if (event.animationName === 'rc-frame-interaction' && event.target.tagName === 'IFRAME') showActions();
+  });
+  const revealControls = () => {
     clearTimeout(hideTimer);
     shell.classList.remove('controls-hidden');
     if (active() && playing) hideTimer = setTimeout(() => {
@@ -129,6 +159,10 @@
       shell.classList.add('controls-hidden');
     }, 3000);
   };
+  function reveal() {
+    revealControls();
+    showActions();
+  }
   function refreshFullscreen() {
     const on = active();
     if(!canCaption())clearCaptions();
@@ -138,11 +172,9 @@
     window.CinemaViewport?.refresh();
     icon('full', on ? 'exit' : 'full', on ? 'Выйти из полного экрана' : 'На весь экран');
     byId('full').setAttribute('aria-pressed', String(on));
-    if (on) {
-      byId('finishMovieDialog')?.close();
-      window.CinemaNotifications?.closeForFullscreen();
-    }
+    if (on) window.CinemaNotifications?.closeForFullscreen();
     if (!on) {
+      showActions();
       clearTimeout(hideTimer);
       shell.classList.remove('controls-hidden');
     } else reveal();
@@ -208,7 +240,8 @@
       playing = !!value;
       icon('play', playing ? 'pause' : 'play', playing ? 'Пауза' : 'Воспроизвести');
       byId('play').setAttribute('aria-pressed', String(playing));
-      if (changed || !playing) reveal();
+      if (changed) reveal();
+      else if (!playing) revealControls();
     },
     setMuted(value) {
       icon('sound', value ? 'muted' : 'sound', value ? 'Включить звук' : 'Выключить звук');
@@ -230,12 +263,18 @@
   hotZone.setAttribute('aria-hidden', 'true');
   shell.append(hotZone);
   shell.addEventListener('pointermove', reveal, {passive: true});
-  shell.addEventListener('pointerdown', reveal, {passive: true});
+  shell.addEventListener('pointerdown', () => {
+    keyboardNavigation = false;
+    reveal();
+  }, {passive: true});
   shell.addEventListener('focusin', reveal);
   controls.addEventListener('pointerleave', reveal, {passive: true});
   document.addEventListener('fullscreenchange', refreshFullscreen);
   document.addEventListener('webkitfullscreenchange', refreshFullscreen);
   document.addEventListener('keydown', event => {
+    if (event.key === 'Tab' || actions.contains(event.target)) keyboardNavigation = true;
+    if (shareDialog.open || finishDialog.open) return;
+    if (actions.contains(event.target)) showActions();
     if (event.key === 'Escape' && shell.classList.contains('is-fallback')) {
       event.preventDefault();
       fallback(false);

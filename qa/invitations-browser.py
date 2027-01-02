@@ -22,7 +22,7 @@ def theme(c,t):
     assert c.request.patch(origin+'/api/profile/theme',headers={'Origin':origin},data={'theme':t}).ok
 def shot(p,name):
     p.wait_for_timeout(630)
-    p.screenshot(path=out/(engine+'-'+name+'.png'),full_page=True)
+    p.screenshot(path=out/(engine+'-'+name+'.png'),full_page=False)
 def fits(p):
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     assert p.evaluate("""[...document.querySelectorAll('button:not([hidden]),input,select')].every(e=>!e.clientWidth||e.getBoundingClientRect().right<=innerWidth+1)""")
@@ -37,6 +37,43 @@ def run():
     a.locator('#cinemaMenu a[href="/invitations"]').tap()
     f=a.frame_locator('iframe[src="/invitations"]')
     f.locator('#recipient option').last.wait_for(state='attached')
+    # Reproduce the phone recording with a scrolled form, short list and
+    # reduced viewport. This checks layout, not the physical iOS keyboard.
+    panels=f.locator('#panels')
+    def geometry():
+        return panels.evaluate("""e=>[
+          document.querySelector('#leave').getBoundingClientRect().top,
+          document.querySelector('nav').getBoundingClientRect().top,
+          parseFloat(getComputedStyle(document.body,'::before').height),
+          window.scrollY]""")
+    original=geometry()
+    assert original[0]>=0 and original[3]==0
+    panels.evaluate('e=>e.scrollTop=e.scrollHeight')
+    assert panels.evaluate("e=>e.scrollTop>0 && e.scrollWidth<=e.clientWidth+1")
+    f.locator('#sent').tap()
+    f.locator('#empty').wait_for()
+    assert geometry()==original
+    shot(a,'empty')
+    f.locator('#new').tap()
+    assert geometry()==original and panels.evaluate('e=>e.scrollTop===0')
+    f.locator('#title').tap()
+    a.set_viewport_size(dict(width=390,height=453))
+    expect(panels).to_have_css('overflow-y','auto')
+    expect(f.locator('body')).to_have_css('height','453px')
+    assert geometry()==original, (geometry(),original)
+    for name in ['title','note']:
+        f.locator('#'+name).focus()
+        expect(f.locator('#'+name)).to_be_in_viewport(ratio=.99,timeout=3000)
+        assert panels.evaluate("""e=>{
+          const box=document.activeElement.getBoundingClientRect(),area=e.getBoundingClientRect();
+          return box.top>=area.top-1 && box.bottom<=area.bottom+1 && area.bottom<=innerHeight+1
+        }"""),name
+    a.set_viewport_size(dict(width=390,height=844))
+    f.locator('#note').blur()
+    expect(f.locator('body')).to_have_css('height','844px')
+    assert geometry()==original
+    panels.evaluate('e=>e.scrollTop=0')
+    print('scroll, tabs, viewport and focused fields OK',flush=True)
     f.locator('#recipient').select_option(index=1)
     f.locator('#title').fill('Интерстеллар')
     f.locator('#find').tap()
@@ -62,6 +99,15 @@ def run():
     f.locator('.status.pending').wait_for()
     shot(a,'created')
     print('admin menu, search, history, file, preview and link OK',flush=True)
+    # The signed-in creator cannot open a recipient's ticket or spend it.
+    wrong=owner.new_page()
+    wrong.goto(address,wait_until='domcontentloaded')
+    expect(wrong.locator('#result h1')).to_have_text('Приглашение недоступно')
+    assert wrong.locator('#card').is_hidden() and not wrong.locator('#film').text_content()
+    wrong.close()
+    f.locator('#refreshInvites').tap()
+    f.locator('.status.pending').wait_for()
+    print('owner cannot open the guest link, still pending',flush=True)
     b=guest.new_page()
     b.goto(origin+'/profile',wait_until='domcontentloaded')
     b.locator('#cinemaMenuToggle').tap()
@@ -96,7 +142,7 @@ def run():
     expect(b.locator('#result h1')).to_have_text('До встречи ♡')
     b.goto(address)
     expect(b.locator('#result h1')).to_have_text('Приглашение недоступно')
-    f.locator('#refresh').tap()
+    f.locator('#refreshInvites').tap()
     f.locator('.status.accepted').wait_for()
     f.locator('#leave').tap()
     expect(a.locator('iframe[src="/invitations"]')).to_have_count(0)

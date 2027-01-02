@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-theme-slot>
+<html lang="ru" class="invite-admin" data-theme-slot>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -26,6 +26,7 @@
 <button id="new" aria-pressed="true">Создать</button>
 <button id="sent" aria-pressed="false">Мои приглашения</button>
 </nav>
+<div id="panels">
 <div id="notice" role="status" hidden></div>
 <form id="builder" class="glass">
 <div class="movie">
@@ -48,7 +49,7 @@
 <label>Кого пригласить<select id="recipient" required></select></label>
 <label>Дата и время<input id="date" type="datetime-local" required></label>
 </div>
-<label>Текст приглашения<textarea id="note" rows="3" maxlength="500" required>Посмотрим вместе? Я оставил место рядом с собой ♡</textarea></label>
+<label>Текст приглашения<textarea id="note" rows="2" maxlength="500" required>Посмотрим вместе? Я оставил место рядом с собой ♡</textarea></label>
 <label>Ссылка действует<select id="ttl"><option value="0">До начала сеанса</option><option value="1">1 час</option><option value="6">6 часов</option><option value="24">24 часа</option><option value="72">3 дня</option><option value="168">7 дней</option></select></label>
 <small id="zone"></small>
 <button type="submit" class="primary" id="preview" disabled>Предпросмотр</button>
@@ -58,9 +59,13 @@
 <p>Отправь её получателю. Для ответа нужно войти в выбранный аккаунт.</p>
 <input id="address" readonly aria-label="Ссылка на приглашение"><button id="copy" class="primary">Скопировать ссылку</button>
 <small id="copied" role="status"></small></div>
-<div class="line"><h2>Ответы</h2><button id="refresh">Обновить</button></div>
+<div class="glass" id="answers">
+<div class="line"><h2>Ответы</h2><button id="refreshInvites">Обновить</button></div>
+<p id="empty" hidden>Здесь появятся созданные приглашения.</p>
+</div>
 <div id="items"></div><button id="more" hidden>Показать ещё</button>
 </section>
+</div>
 </main>
 <dialog id="modal" aria-label="Предпросмотр">
 <button type="button" id="close" class="rc-modal-close" aria-label="Закрыть"></button>

@@ -28,7 +28,7 @@ body.cinema-open .wrap,body.cinema-open .layout,body.cinema-open .stage{transfor
 #playerShell.is-fullscreen .fullscreen-reveal{position:absolute;bottom:0;left:0;right:0;height:26px;display:block;z-index:19}
 #playerShell.is-fullscreen.controls-hidden{cursor:none}
 #playerShell.is-fullscreen.controls-hidden .controls{opacity:0;transform:translateY(100%);pointer-events:none}
-#playerShell.is-fullscreen.controls-hidden .screen-top,#playerShell.is-fullscreen.controls-hidden .screen-bottom{opacity:0}
+#playerShell.is-fullscreen.controls-hidden .screen-bottom{opacity:0}
 #playerShell.is-fullscreen.controls-hidden .fullscreen-reveal{height:80px;cursor:default}
 @media(max-width:600px){
  #playerShell .controls{gap:6px;padding:10px;flex-wrap:wrap}
@@ -56,7 +56,17 @@ body.cinema-open .wrap,body.cinema-open .layout,body.cinema-open .stage{transfor
   background:#151515e8;border:1px solid #ffffff4d;color:#fff;pointer-events:auto;cursor:pointer;
 }
 #playerShell .movie-actions .iconbtn:focus-visible,#playerShell .vk-recovery button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#playerShell.controls-hidden .share-movie:not([hidden]){pointer-events:none}
+/* Keep the existing button layout and hit areas. Keyboard focus can
+   always reveal a faded action without clicking an invisible target. */
+@media(prefers-reduced-motion:no-preference){
+  #playerShell .movie-actions{transition:opacity .22s ease}
+}
+#playerShell .movie-actions.actions-idle{opacity:0}
+#playerShell .movie-actions.actions-idle .iconbtn{pointer-events:none}
+/* A touch ends the active state even on a frame that is already focused.
+   This non-visual signal needs no overlay, polling or access to VK's DOM. */
+#vk iframe:hover:not(:active){animation:rc-frame-interaction 1ms}
+@keyframes rc-frame-interaction{from{--rc-frame-input:0}to{--rc-frame-input:1}}
 #playerShell .vk-recovery{display:flex;align-items:center;gap:6px}
 #playerShell .vk-recovery button{
   min-height:44px;padding:0 10px;background:#151515ed;border:1px solid #ffffff4d;
@@ -72,7 +82,6 @@ body.cinema-open .wrap,body.cinema-open .layout,body.cinema-open .stage{transfor
 .guest-view #playerShell .controls .time + .time{margin-left:-3px}
 #playerShell.is-fullscreen.is-fallback .controls{padding-bottom:max(14px,env(safe-area-inset-bottom))}
 
-#playerShell.is-fullscreen .finish-movie{display:none!important}
 #finishMovieDialog{
   position:fixed;inset:0;margin:auto;width:min(390px,calc(100% - 32px));
   max-height:calc(100dvh - 32px);overflow:auto;padding:22px;

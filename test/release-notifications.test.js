@@ -16,7 +16,7 @@ test('release catalog has unique descending immutable version identifiers and pu
     assert.equal(releaseFor(releaseKey(r.version)),r);
     for(const entry of [...r.features,...r.improvements]){
       assert(entry.title&&entry.description);
-      assert(!entry.demo||['winter','chat','pause','recovery','push-style','private','opening','caption','wallet','history','sidebar','rsvp'].includes(entry.demo));
+      assert(!entry.demo||['winter','chat','pause','recovery','push-style','private','opening','caption','wallet','history','sidebar','rsvp','player-actions'].includes(entry.demo));
     }
   }
   assert.equal(releaseFor('control:unrelated'),undefined);

@@ -526,8 +526,15 @@ function canFinishMovie(){
   return inRoom&&isHost&&Boolean(mediaId);
 }
 
+// Site fullscreen keeps our confirmation dialog available to the host.
+// In a native video or third-party fullscreen the site cannot present it.
+function outsidePlayerShellFullscreen(){
+  const element=document.fullscreenElement||document.webkitFullscreenElement;
+  return Boolean(video.webkitDisplayingFullscreen||(element&&element!==$('playerShell')));
+}
+
 $('finishMovie').onclick=()=>{
-  if(!canFinishMovie()||playerIsFullscreen()||finishingMovie||finishDialog.open) return;
+  if(!canFinishMovie()||outsidePlayerShellFullscreen()||finishingMovie||finishDialog.open) return;
   finishMediaId=mediaId;
   $('finishMovieStatus').textContent='';
   finishDialog.showModal();
@@ -535,7 +542,7 @@ $('finishMovie').onclick=()=>{
 $('continueMovie').onclick=()=>finishDialog.close();
 $('finishMovieForm').onsubmit=async event=>{
   event.preventDefault();
-  if(finishingMovie||!finishDialog.open||!canFinishMovie()||playerIsFullscreen()||finishMediaId!==mediaId) return;
+  if(finishingMovie||!finishDialog.open||!canFinishMovie()||outsidePlayerShellFullscreen()||finishMediaId!==mediaId) return;
   await submitFinish({room,user:viewer.id,id:finishMediaId});
 };
 async function submitFinish(attempt) {
@@ -560,7 +567,7 @@ async function submitFinish(attempt) {
   }
 }
 function closeFinishOnFullscreen(){
-  if(finishDialog.open&&playerIsFullscreen()) finishDialog.close();
+  if(finishDialog.open&&outsidePlayerShellFullscreen()) finishDialog.close();
 }
 document.addEventListener('fullscreenchange',closeFinishOnFullscreen);
 document.addEventListener('webkitfullscreenchange',closeFinishOnFullscreen);
