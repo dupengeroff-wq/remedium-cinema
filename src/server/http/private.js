@@ -9,7 +9,7 @@ const resources=new Set(['/health','/ready','/account.js','/assets/auth/auth.css
   '/assets/auth/moon.webp','/assets/auth/clouds.webp','/assets/auth/water.webp',
   '/manifest.webmanifest','/remedium-sw.js','/offline-v1.html','/api/auth/me']);
 const auth=new Set(['login','recover','recovery-request','recovery-status','recovery-complete'].map(k=>'/api/auth/'+k));
-const documentPath=/^\/(?:index\.html|achievements|friends|profile(?:\/[^/]+)?|messages(?:\/[^/]+)?)?\/?$/;
+const documentPath=/^\/(?:index\.html|invitation|achievements|friends|profile(?:\/[^/]+)?|messages(?:\/[^/]+)?)?\/?$/;
 export function privateGate(app){
   mountOpening(app);
   app.get('/robots.txt',(_,res)=>res.type('text/plain').send('User-agent: *\nDisallow: /\n'));

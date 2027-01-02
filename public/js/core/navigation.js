@@ -30,33 +30,39 @@
     {group:cinema,label:'Наш список фильмов',panel:'watchlist',icon:'films'},
     {group:personal,label:'Достижения',href:'/achievements',icon:'trophy'}
   ];
-  let allowedId=null,controlLink,controlDialog;
+  let allowedId=null,controlLink,invitationLink,controlDialog;
   function showControl(user) {
     if(user?.canControl===true)allowedId=user.id;
     if(!user||user.id!==allowedId){
       allowedId=null;
+      invitationLink?.remove();
       controlLink?.remove();
       controlLink=null;
       controlDialog?.close();
       return;
     }
     if(controlLink)return;
-    const link=el('a',null,'cinema-nav-row');
-    link.href='/admin';
-    link.append(icon('shield'),el('span','Панель управления','cinema-nav-label'));
-    controlLink=el('li');
-    controlLink.append(link);
+    invitationLink=ownerItem('/invitations','Приглашения','envelope');
+    personal.append(invitationLink);
+    controlLink=ownerItem('/admin','Панель управления','shield');
     system.append(controlLink);
+  }
+  function ownerItem(path,label,symbol){
+    const link=el('a',null,'cinema-nav-row');
+    link.href=path;
+    link.append(icon(symbol),el('span',label,'cinema-nav-label'));
+    const item=el('li');
+    item.append(link);
     // Keep the room document, socket, player and chat mounted on iOS too.
-    if(onCinema)link.onclick=e=>{
+    if(onCinema||path==='/invitations')link.onclick=e=>{
       if(e.metaKey||e.ctrlKey||e.shiftKey)return;
       e.preventDefault();
       setOpen(false);
       const dialog=controlDialog=el('dialog'),frame=el('iframe');
       dialog.style.cssText='padding:0;border:0;background:#0b0c10;width:100%;height:100dvh;max-height:100%;max-width:100%;margin:auto';
-      frame.title='Панель управления';
+      frame.title=label;
       frame.style.cssText='display:block;width:100%;height:100%;border:0';
-      frame.src='/admin';
+      frame.src=path;
       frame.referrerPolicy='no-referrer';
       const leave=event=>{
         if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data==='close-control')dialog.close();
@@ -67,6 +73,7 @@
       document.body.append(dialog);
       dialog.showModal();
     };
+    return item;
   }
   if('BroadcastChannel' in window)new BroadcastChannel('rc-session-change').onmessage=()=>showControl(null);
   addEventListener('pageshow',e=>{
@@ -76,6 +83,7 @@
     }
   });
   const icons={
+    envelope:'M5 4.5h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Zm-2.5 2L10 12a3.3 3.3 0 0 0 4 0l7.5-5.5',
     shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6',
     trophy:'M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8m-6-2h4',
     download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',

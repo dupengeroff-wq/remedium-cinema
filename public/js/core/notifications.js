@@ -198,7 +198,13 @@
   function releaseDemo(type) {
     const demo=el('div',null,'rc-release-demo');
     demo.setAttribute('aria-label','Демонстрационный пример');
-    if(type==='sidebar'){
+    if(type==='rsvp'){
+      const preview=el('div',null,'rc-release-demo-cell');
+      const art=el('img');art.src='/posters/interstellar-157336.webp';
+      art.alt='';art.loading='lazy';art.className='rc-rsvp-art';
+      preview.append(art,el('strong','Интерстеллар'),el('small','Посмотрим вместе? ♡'));
+      demo.append(preview);
+    }else if(type==='sidebar'){
       const sample=el('span',null,'rc-sidebar-demo');
       sample.append(icon('achievement'),'Достижения');
       demo.append(el('small','ЛИЧНОЕ'),sample);

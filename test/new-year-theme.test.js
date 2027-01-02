@@ -10,7 +10,7 @@ test('New Year is selectable without altering any other theme or legacy fallback
   assert.equal(themeChoices['new-year-night'],'Новогодняя ночь');
   for(const key of Object.keys(themeChoices)) assert.deepEqual(themePreference(key),{theme:key,themeKey:key});
   for(const key of Object.keys(legacyDisplay)) assert.deepEqual(themePreference(key),{theme:legacyDisplay[key],themeKey:key});
-  assert.deepEqual(migrationFiles.slice(-6),['026_new_year_night_theme.sql','027_admin_recovery.sql','028_personal_symbols.sql','029_vk_source_reviews.sql','030_closed_room_chats.sql','031_wallet_cards.sql']);
+  assert.deepEqual(migrationFiles.slice(-7),['026_new_year_night_theme.sql','027_admin_recovery.sql','028_personal_symbols.sql','029_vk_source_reviews.sql','030_closed_room_chats.sql','031_wallet_cards.sql','032_cinema_invitations.sql']);
   assert.equal(migrationAllowed({NODE_ENV:'production',REMEDIUM_RUN_MIGRATIONS:'1',DATABASE_URL:'postgres://localhost/test'}),false);
   for(const file of ['index.html','social.html']) {
     assert.match(await read('public/'+file),/\/assets\/profile-themes\/new-year-v1\/season-v1\.css/);

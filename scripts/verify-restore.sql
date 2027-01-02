@@ -48,7 +48,8 @@ BEGIN
       ('028_personal_symbols.sql', ARRAY[]::text[]),
       ('029_vk_source_reviews.sql', ARRAY['vk_source_reviews']::text[]),
       ('030_closed_room_chats.sql', ARRAY['closed_room_chats']::text[]),
-      ('031_wallet_cards.sql', ARRAY['wallet_cards']::text[])
+      ('031_wallet_cards.sql', ARRAY['wallet_cards']::text[]),
+      ('032_cinema_invitations.sql', ARRAY['cinema_invitations']::text[])
     ) AS expected(migration, relations)
   LOOP
     known := array_append(known, required.migration);

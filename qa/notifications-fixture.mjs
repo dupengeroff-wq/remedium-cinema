@@ -115,8 +115,12 @@ try{
         'video',now()-n*interval '1 day',now()-n*interval '1 day'+interval '2 hours',
         now()-n*interval '1 day'+interval '2 hours','completed' FROM generate_series(1,106) n`);
     await db.query(`INSERT INTO watch_participants(watch_session_id,user_id,credited_seconds)
-      SELECT id,$1,5731 FROM watch_sessions WHERE room_id='scroll-qa'`,[alice]);
+      SELECT id,$1,5731 FROM watch_sessions WHERE room_id='scroll-qa'`,[process.env.RC_INVITATION_BROWSER==='1'?owner:alice]);
     await db.query("INSERT INTO film_ratings(user_id,movie_id,score) VALUES($1,'test-3',10),($1,'test-5',7)",[alice]);
+  }
+  if(process.env.RC_INVITATION_BROWSER==='1'){
+    const argon2=await import('argon2');
+    await db.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await argon2.hash(fixture.password),alice]);
   }
   const [a,a2,b,e,o]=await Promise.all([alice,alice,bob,eve,owner].map(fixture.session));
   const origin=await browserSite();

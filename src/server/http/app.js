@@ -11,6 +11,7 @@ import {mountPush} from '../modules/push/index.js';
 import {mountProfiles} from '../modules/profiles/index.js';
 import {mountNotifications} from '../modules/notifications/index.js';
 import {mountMessages} from '../modules/messages/index.js';
+import {mountInvitations} from '../modules/invitations/index.js';
 import {mountWallet} from '../modules/wallet/index.js';
 import {mountAvatars} from '../modules/avatars/index.js';
 import {mountRatings} from '../modules/ratings/index.js';
@@ -40,6 +41,7 @@ app.use('/api',(req,res,next)=>{
   }
   next();
 });
+mountInvitations(app,io,express);
 app.use('/api',express.json({limit:'24kb'}));
 mountAuth(app,session=>io.in('session:'+session).disconnectSockets(true));
 mountRecoveryRequest(app,session=>io.in('session:'+session).disconnectSockets(true));

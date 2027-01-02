@@ -54,7 +54,7 @@ function catalogFilm(m) {
   return {id,title,release_year:Number.isInteger(year)&&year>=1888&&year<=2200?year:null,
     poster_key:posterUrl(m.poster)||'https://api.streamx.qzz.io/img/poster/medium/'+id+'/img'};
 }
-async function searchMovies(name){
+export async function searchMovies(name){
   const result=await stream('search',{q:name,type:'movie'});
   return (Array.isArray(result?.metas)?result.metas:[]).map(catalogFilm).filter(Boolean).slice(0,8);
 }

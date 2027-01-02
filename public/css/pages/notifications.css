@@ -193,3 +193,5 @@ a.rc-notifications-item:hover{background:color-mix(in srgb,var(--notice-line) 9%
 .rc-sidebar-demo{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rc-radius-card,12px);background:color-mix(in srgb,var(--notice-line) 14%,transparent);font-size:14px}
 .rc-sidebar-demo svg{width:20px;height:20px}
 .rc-sidebar-demo::after{content:"";margin-inline-start:auto;width:6px;height:6px;border-radius:50%;background:var(--notice-line)}
+
+.rc-release-demo img.rc-rsvp-art{width:80px;aspect-ratio:2/3;object-fit:contain}

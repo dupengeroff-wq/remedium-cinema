@@ -70,7 +70,7 @@ function present(row,accountId) {
     }
     case 'system':
       ({title,description}=row.metadata);
-      href=systemLink(row.metadata.href);
+      href=row.source_key.startsWith('cinema-rsvp:')?'/invitations?answers':systemLink(row.metadata.href);
       releaseVersion=releaseFor(row.source_key)?.version;
       break;
   }
